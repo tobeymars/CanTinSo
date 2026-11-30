@@ -185,3 +185,20 @@ export const assignCentralKitchenSchools = (kitchenId: string, schoolIds: string
     method: "POST",
     body: JSON.stringify({schoolIds}),
   });
+
+export type GuardianStudent = {id:string;code:string;name:string;classroom:{name:string}|null};
+export type GuardianLink = {
+ id:string;studentId:string;guardianId:string;verifiedAt:string;
+ student:GuardianStudent & {status:string};
+ guardian:{id:string;email:string;fullName:string;isActive:boolean};
+};
+export type GuardianRegistrationResult={
+ guardian:{id:string;email:string;fullName:string;isActive:boolean};
+ linked:number;activationToken:string|null;activationExpiresHours:number|null;message:string;
+};
+export const getGuardianStudents=()=>request<GuardianStudent[]>('/users/parents/eligible-students');
+export const getGuardianLinks=()=>request<GuardianLink[]>('/users/parents');
+export const registerGuardian=(input:{email:string;fullName:string;studentIds:string[]})=>
+ request<GuardianRegistrationResult>('/users/parents',{method:'POST',body:JSON.stringify(input)});
+export const unlinkGuardian=(linkId:string)=>
+ request<{success:boolean}>('/users/parents/links/'+encodeURIComponent(linkId),{method:'DELETE'});
