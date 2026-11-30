@@ -109,11 +109,11 @@ export default function ParentAccountManagement(){
       <strong>Chọn học sinh liên kết</strong>
       <span className="parent-guardian-selection-count">{studentIds.length} đã chọn</span>
      </div>
-     <label className="parent-guardian-search">
-      <Search size={17}/>
-      <input value={studentSearch} onChange={e=>setStudentSearch(e.target.value)} placeholder="Tìm theo tên, mã học sinh hoặc lớp…" aria-label="Tìm học sinh"/>
+     <div className="parent-guardian-search">
+      <Search size={18} aria-hidden="true" className="parent-guardian-search-icon"/>
+      <input type="search" value={studentSearch} onChange={e=>setStudentSearch(e.target.value)} placeholder="Tìm theo tên, mã học sinh hoặc lớp…" aria-label="Tìm học sinh"/>
       {studentSearch&&<button type="button" onClick={()=>setStudentSearch('')} aria-label="Xóa nội dung tìm kiếm"><X size={16}/></button>}
-     </label>
+     </div>
      <div className="parent-guardian-list" role="group" aria-label="Danh sách học sinh được liên kết">
       {available.map(student=>{
        const checked=studentIds.includes(student.id);
