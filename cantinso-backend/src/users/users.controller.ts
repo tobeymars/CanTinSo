@@ -51,6 +51,10 @@ export class UsersController {
     return this.users.assignCentralKitchenSchools(user,id,body?.schoolIds);
   }
 
+  @Get('parents/eligible-students')
+  @Roles('SCHOOL_ADMIN')
+  eligibleGuardianStudents(@CurrentUser() user:AuthUser){return this.users.eligibleGuardianStudents(user)}
+
   @Get('parents')
   @Roles('SCHOOL_ADMIN')
   parentRoster(@CurrentUser() user:AuthUser){return this.users.parentRoster(user)}
