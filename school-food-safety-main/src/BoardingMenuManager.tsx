@@ -96,7 +96,7 @@ function KitchenEditor({ item, lockedType, school, onClose, onSave }: { item?: K
         <label className="meal-field">Người phụ trách <span aria-hidden="true">*</span><input maxLength={100} value={draft.managerName} onChange={event => setDraft(current => ({ ...current, managerName: event.target.value }))} placeholder="Nhập họ tên người phụ trách" /></label>
         <label className="kitchen-active-toggle"><input type="checkbox" checked={draft.active} onChange={event => setDraft(current => ({ ...current, active: event.target.checked }))} /><span><strong>Đang hoạt động</strong><small>Bếp đang hoạt động mới được chọn khi lập thực đơn.</small></span></label>
         {error && <p className="form-error" role="alert">{error}</p>}
-        <p className="demo-note">Bếp mới được gắn với {school.name}. Thay đổi chỉ lưu trên trình duyệt và chưa thay thế hồ sơ pháp lý của đơn vị.</p>
+        
       </div>
       <footer className="meal-editor-footer"><span>Thông tin bếp không phải kết quả xác minh điều kiện an toàn thực phẩm.</span><div><button type="button" className="outline" onClick={onClose}>Hủy</button><button className="primary">{item ? 'Lưu thay đổi' : 'Thêm bếp'}</button></div></footer>
     </form>
@@ -565,7 +565,7 @@ function DemoBoardingMenuManager({ school, selectedDate, managementScope = 'ALL'
         </label>
         {choiceError && <div className="parent-weekly-choice-error parent-choice-inline-error" role="alert">{choiceError}</div>}
         <div className="parent-choice-dialog-list">{parentChoiceDishes.map(dish => { const current = parentChoiceSelection?.dish?.id === dish.id; return <button type="button" key={dish.id} className={current ? 'current' : ''} disabled={current} aria-label={current ? `Món đang áp dụng ${dish.name}` : `Chọn món ${dish.name}`} onClick={() => { if (chooseFromCalendar(dish)) setParentChoiceTarget(null) }}><img src={dishImage(dish.name, dish.mealType, dish.imageUrl)} alt=""/><span><small>{defaultMealDish(parentChoiceDishes)?.id === dish.id ? 'MÓN MẶC ĐỊNH' : 'MÓN LỰA CHỌN'}</small><strong>{dish.name}</strong><em>{dish.portionWeightGrams ? `${dish.portionWeightGrams.toLocaleString('vi-VN')} g / suất` : 'Chưa có định lượng'}</em></span>{current ? <span className="parent-choice-current"><CheckCircle2 size={15}/>{parentChoiceSelection?.explicit ? 'Đã chọn' : 'Đang áp dụng'}</span> : <span className="parent-choice-select">Chọn món này<ChevronRight size={15}/></span>}</button> })}</div>
-        <footer><CircleHelp size={15}/><span>Lựa chọn chỉ lưu trên trình duyệt này, chưa gửi đơn đặt món cho bếp.</span></footer>
+        
       </div>
     </Modal>}
     {!locked&&editor && <MealEditor target={editor} week={week} items={items.filter(item => item.schoolId === school.id && item.gradeLevel === grade)} kitchens={schoolKitchens} managementScope={managementScope} ageBand={ageBand} gradeLevel={grade} kitchenProposals={kitchenProposals.filter(item=>item.schoolId===school.id)} onClose={() => setEditor(null)} onSave={save} />}
