@@ -46,6 +46,67 @@ export class SupervisionService {
     if (!['CENTRAL_KITCHEN','SCHOOL_KITCHEN','SCHOOL_ADMIN','UBND_ADMIN'].includes(user.role)) throw new ForbiddenException();
     return { schoolId, kitchenId, serviceDate, mealType };
   }
+  /** Only published, student-school-scoped data. Never return the raw operation JSON,
+   * check evidence, internal notes, actor IDs, supplier records or pending photos. */
+  async parentPublic(user: AuthUser, schoolId: string, date: string, mealType: string) {
+    if(user.role!=='PARENT')throw new ForbiddenException('Chỉ phụ huynh được xem bản giám sát công khai.');
+    if(!/^[0-9a-f-]{36}$/i.test(schoolId)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)
+       ||!['BREAKFAST','LUNCH','SNACK'].includes(mealType))
+      throw new BadRequestException('Trường, ngày hoặc bữa không hợp lệ.');
+    const serviceDate=new Date(date+'T00:00:00.000Z');
+    if(Number.isNaN(serviceDate.getTime())||serviceDate.toISOString().slice(0,10)!==date)
+      throw new BadRequestException('Ngày không hợp lệ.');
+    const allowed=await this.prisma.studentGuardianLink.findFirst({
+      where:{guardianId:user.sub,student:{schoolId,status:'ACTIVE'}},select:{id:true},
+    });
+    if(!allowed)throw new ForbiddenException('Tài khoản không có học sinh đang học tại trường này.');
+    const next=new Date(serviceDate);next.setUTCDate(next.getUTCDate()+1);
+    const [plan,meal,inspection,assignment,onsite]=await Promise.all([
+      this.prisma.mealPlan.findFirst({
+        where:{schoolId,serviceDate,mealType,revisions:{some:{status:'APPROVED'}}},
+        select:{revisions:{where:{status:'APPROVED'},orderBy:{revisionNo:'desc'},take:1,
+          select:{ageGroups:{select:{plannedServings:true}},items:{select:{dishVersion:{select:{dish:{select:{name:true}}}}}}}}},
+      }),
+      this.prisma.supervisionMeal.findFirst({where:{schoolId,serviceDate,mealType},select:{checks:true,stages:true}}),
+      this.prisma.publicInspectionRecord.findMany({
+        where:{schoolId,serviceDate,mealType,status:'PUBLISHED'},
+        orderBy:{publishedAt:'desc'},
+        select:{id:true,title:true,recordNumber:true,authority:true,inspectedAt:true,publishedAt:true,
+          scope:true,summary:true,findingCount:true,outcome:true},
+      }),
+      this.prisma.kitchenSchoolAssignment.findFirst({
+        where:{schoolId,isActive:true,startsAt:{lt:next},OR:[{endsAt:null},{endsAt:{gte:serviceDate}}]},
+        orderBy:{startsAt:'desc'},select:{kitchen:{select:{name:true,type:true}}},
+      }),
+      this.prisma.kitchen.findFirst({where:{schoolId,isActive:true},select:{name:true,type:true}}),
+    ]);
+    const kitchen=assignment?.kitchen??onsite;
+    const revision=plan?.revisions[0];
+    const sourceStages=asObject(meal?.stages);
+    const stageIds=kitchen?.type==='CENTRAL'?['DISPATCHED','ARRIVED','PLATED','READY']:['PLATED','READY'];
+    const publicStages=stageIds.map(id=>{
+      const raw=asObject(sourceStages[id]);
+      const confirmed=raw.confirmed===true;
+      return {status:id,confirmed,
+        time:confirmed&&typeof raw.time==='string'?raw.time:null,
+        photos:confirmed&&id==='READY'?
+          asArray(raw.photos).filter((p):p is string=>typeof p==='string'&&p.startsWith('data:image/')).slice(0,3):[],
+      };
+    });
+    const sourceChecks=asObject(meal?.checks);
+    const checkStatuses=checkIds.map(id=>({id,confirmed:sourceChecks[id]?.status==='confirmed'
+      ||sourceChecks[id]?.status==='CONFIRMED'}));
+    return {
+      schoolId,serviceDate:date,mealType,kitchenName:kitchen?.name??null,
+      kitchenMode:kitchen?.type==='CENTRAL'?'CENTRAL_KITCHEN':'ON_SITE',
+      menu:revision?{servings:revision.ageGroups.reduce((total,row)=>total+row.plannedServings,0),
+        dishes:revision.items.map(row=>row.dishVersion.dish.name)}:null,
+      stages:publicStages,checks:checkStatuses,
+      inspections:inspection.map(item=>({...item,inspectedAt:item.inspectedAt.toISOString().slice(0,10),
+        publishedAt:item.publishedAt?.toISOString()??null})),
+    };
+  }
+
   async context(user: AuthUser, schoolId: string, date: string, mealType: string) {
     const scope = await this.scope(user, schoolId, date, mealType);
     const [plan, lots, kitchen, legalDocuments, issues, school] = await Promise.all([
