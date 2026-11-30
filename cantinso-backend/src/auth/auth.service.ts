@@ -40,9 +40,17 @@ export class AuthService {
   if(!user?.isActive||user.role!=='PARENT')throw new BadRequestException('Chỉ tài khoản phụ huynh được xem học sinh liên kết.');
   return this.prisma.studentGuardianLink.findMany({
    where:{guardianId:userId,student:{status:'ACTIVE'}},
-   select:{student:{select:{id:true,code:true,name:true,schoolId:true,school:{select:{id:true,name:true}},classroom:{select:{name:true}}}}},
+   select:{student:{select:{id:true,code:true,name:true,schoolId:true,
+    school:{select:{id:true,name:true,address:true,
+      onSiteKitchen:{select:{isActive:true}},
+    }},classroom:{select:{name:true}}}}},
    orderBy:{verifiedAt:'asc'},
-  }).then(rows=>rows.map(row=>row.student));
+  }).then(rows=>rows.map(row=>({
+     id:row.student.id,code:row.student.code,name:row.student.name,schoolId:row.student.schoolId,
+     classroom:row.student.classroom,
+     school:{id:row.student.school.id,name:row.student.school.name,
+       address:row.student.school.address,mode:row.student.school.onSiteKitchen?.isActive?'ON_SITE':'CENTRAL_KITCHEN'},
+   })));
  }
  async profile(id: string) {
   const user=await this.prisma.user.findUnique({
