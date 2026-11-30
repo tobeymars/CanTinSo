@@ -34,6 +34,7 @@ export default function ParentAccountManagement(){
   if(!studentIds.length){setError('Hãy chọn ít nhất một học sinh.');return}
   if(!window.confirm('Xác nhận nhà trường đã kiểm tra quan hệ giám hộ với các học sinh được chọn?'))return;
   setSaving(true);
+  setActivationLink('');
   try{
    const response=await registerGuardian({email,fullName,studentIds});
    if(response.activationToken){
@@ -56,7 +57,7 @@ export default function ParentAccountManagement(){
    <div><span className="um-eyebrow"><Users size={15}/> QUẢN LÝ PHỤ HUYNH</span><h2>Tài khoản phụ huynh học sinh</h2>
     <p>Tạo hoặc liên kết tài khoản với học sinh đang học tại trường. Một phụ huynh có thể có nhiều con.</p></div>
    <div className="parent-accounts-actions"><button type="button" className="um-secondary" onClick={()=>void refresh()} disabled={loading}><RefreshCw size={16}/> Làm mới</button>
-   <button type="button" className="um-primary" onClick={()=>{setOpen(true);setError('')}}><Plus size={17}/> Thêm phụ huynh</button></div>
+   <button type="button" className="um-primary" onClick={()=>{setOpen(true);setError('');setActivationLink('')}}><Plus size={17}/> Thêm phụ huynh</button></div>
   </header>
   {message&&<p className="parent-accounts-message" role="status">{message}</p>}
   {error&&<p className="um-error" role="alert">{error}</p>}
@@ -64,7 +65,7 @@ export default function ParentAccountManagement(){
    <strong><Link2 size={17}/> Liên kết kích hoạt (hiển thị một lần)</strong>
    <p>Gửi riêng cho phụ huynh đã xác minh. Liên kết hết hạn sau 48 giờ. Chưa có chức năng tự gửi email.</p>
    <div className="parent-accounts-activation-row"><input aria-label="Liên kết kích hoạt" value={activationLink} readOnly/>
-    <button type="button" className="um-secondary" onClick={()=>void navigator.clipboard.writeText(activationLink)}><Copy size={15}/> Sao chép</button>
+    <button type="button" className="um-secondary" onClick={()=>{void navigator.clipboard.writeText(activationLink).catch(()=>setError('Không thể sao chép tự động. Hãy chọn và sao chép liên kết trong ô.'))}}><Copy size={15}/> Sao chép</button>
    </div><button className="parent-accounts-dismiss" type="button" onClick={()=>setActivationLink('')}>Ẩn liên kết</button>
   </div>}
   <label className="parent-accounts-search"><Search size={17}/><input aria-label="Tìm tài khoản phụ huynh" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Tìm phụ huynh, email hoặc mã học sinh…"/></label>
