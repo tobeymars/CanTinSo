@@ -109,7 +109,7 @@ export default function FeedbackForm({ school, kind, close }: { school: School; 
             {photoError && <p className="error" role="alert">{photoError}</p>}
           </fieldset>
           <div className="privacy"><ShieldCheck size={18} /><p>Ý kiến và ảnh được tiếp nhận riêng tư. Không gửi ảnh có thông tin cá nhân của học sinh nếu không cần thiết.</p></div>
-          {demo && <p className="demo-note">Hồ sơ và ảnh hiện chỉ lưu trên trình duyệt này, chưa gửi tới nhà trường.</p>}
+          
           {send.error && <p role="alert" className="error">{send.error.message}</p>}
           <button className="primary full" disabled={send.isPending || isPreparingPhotos}><Send size={16} />{send.isPending ? 'Đang gửi…' : isPreparingPhotos ? 'Đang xử lý ảnh…' : 'Gửi ý kiến'}</button>
         </form>
