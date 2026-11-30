@@ -85,12 +85,12 @@ export function MealJourneyProgress({
           {status === 'READY' && liveSupervision && <div className="journey-ready-evidence">{readyPhoto ? <button type="button" className="journey-ready-photo" onClick={onReadyPhotoClick} aria-label="Xem ảnh bếp ghi nhận trước khi giao món"><img src={readyPhoto} alt="Ảnh thực tế bếp ghi nhận" loading="lazy"/><span>Ảnh thực tế bếp đã ghi nhận</span></button> : <p className="muted">Chưa có ảnh thực tế bếp ghi nhận.</p>}</div>}
           {status === 'READY' && !liveSupervision && <div className="journey-ready-evidence">
             <button type="button" className="journey-ready-photo" onClick={onReadyPhotoClick} aria-label="Xem ảnh bước Sẵn sàng phục vụ">
-              <img src={readyPhoto ?? placeholderPhoto} onError={e => {e.currentTarget.src=placeholderPhoto}} alt={readyPhoto ? 'Ảnh thực tế được duyệt công khai' : 'Ảnh minh họa DEMO tại bước Sẵn sàng phục vụ'} loading="lazy"/>
-              <span><Utensils size={12}/>{readyPhoto ? 'Ảnh đã được xác nhận công khai (DEMO)' : 'Ảnh minh họa DEMO · Chưa có ảnh được duyệt'}</span>
+              <img src={readyPhoto ?? placeholderPhoto} onError={e => {e.currentTarget.src=placeholderPhoto}} alt={readyPhoto ? 'Ảnh thực tế được duyệt công khai' : 'Ảnh minh họa tại bước Sẵn sàng phục vụ'} loading="lazy"/>
+              <span><Utensils size={12}/>{readyPhoto ? 'Ảnh đã được xác nhận công khai' : 'Ảnh minh họa · Chưa có ảnh được duyệt'}</span>
             </button>
             {mode === 'CENTRAL_KITCHEN' && readyEvent?.confirmed && (samplePortion ? <a className="journey-ready-qr" href={portionTraceUrl(samplePortion.publicToken)} aria-label={`Mở chi tiết QR món ${samplePortion.dishName}`}>
               <span className="journey-ready-qr-code"><QRCodeSVG value={portionTraceUrl(samplePortion.publicToken)} size={104} level="M" marginSize={1}/></span>
-              <span className="journey-ready-qr-copy"><small>QR TỪNG MÓN · DEMO</small><strong>{samplePortion.dishName}</strong><em>{mealLabel} · {portionDate}</em><em>{activePortions.length.toLocaleString('vi-VN')} món có QR</em><span>Quét xem hồ sơ riêng của món <ExternalLink size={12}/></span></span>
+              <span className="journey-ready-qr-copy"><small>QR TỪNG MÓN</small><strong>{samplePortion.dishName}</strong><em>{mealLabel} · {portionDate}</em><em>{activePortions.length.toLocaleString('vi-VN')} món có QR</em><span>Quét xem hồ sơ riêng của món <ExternalLink size={12}/></span></span>
             </a> : <div className="journey-ready-qr-empty"><QrCode size={22}/><span><strong>QR từng món chưa được phát hành</strong><small>Bếp trung tâm cần phát hành đúng một QR cho mỗi món của bữa.</small></span></div>)}
           </div>}
         </div>
