@@ -1,0 +1,18 @@
+.parent-public-supervision{display:grid;gap:20px;min-width:0}
+.parent-supervision-checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;padding:0 20px 20px}
+.parent-supervision-check{display:flex;align-items:flex-start;gap:11px;padding:15px;border:1px solid var(--border,#e0e7f1);border-radius:12px;background:var(--surface-alt,#f7f9fc);min-width:0}
+.parent-supervision-check>svg{flex:0 0 20px;color:var(--primary,#2768b3)}
+.parent-supervision-check span{display:grid;gap:6px;min-width:0}
+.parent-supervision-check strong{font-weight:800;color:var(--text,#23364d);font-size:13px;line-height:1.4}
+.parent-supervision-check small{color:var(--muted,#687a92);font-size:11px;line-height:1.5}
+.parent-supervision-summary{display:flex;gap:12px;flex-wrap:wrap;padding:0 20px 20px}
+.parent-supervision-summary span{display:flex;align-items:center;gap:8px;padding:11px 13px;background:var(--surface-alt,#f3f7fd);border:1px solid var(--border,#e1e7f0);border-radius:9px;color:var(--text,#30435a);font-size:12px;font-weight:700}
+.parent-supervision-summary svg{color:var(--primary,#286bb8)}
+.parent-supervision-inspections{padding:0 20px 14px;display:grid;gap:12px}
+.parent-supervision-inspections .inspection-record{margin:0}
+.parent-supervision-photo-overlay{position:fixed;inset:0;z-index:400;background:rgba(12,25,44,.78);padding:20px;display:grid;place-items:center}
+.parent-supervision-photo-dialog{background:var(--surface,#fff);color:var(--text,#1e314a);width:min(100%,900px);max-height:94dvh;overflow:auto;padding:20px;border-radius:16px;position:relative}
+.parent-supervision-photo-dialog>button{position:absolute;top:15px;right:15px;display:grid;place-items:center;background:var(--surface-alt,#f1f5f9);border:0;border-radius:9px;width:34px;height:34px;cursor:pointer}
+.parent-supervision-photo-dialog h3{margin:0 40px 16px 0;font-size:17px}
+.parent-supervision-photo-dialog img{display:block;max-width:100%;max-height:75dvh;object-fit:contain;margin:auto;border-radius:10px}
+@media(max-width:600px){.parent-supervision-checks{grid-template-columns:1fr;padding:0 14px 14px}.parent-supervision-inspections{padding:0 14px 14px}.parent-supervision-summary{padding:0 14px 14px}}
