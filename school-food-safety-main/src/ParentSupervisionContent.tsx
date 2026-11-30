@@ -41,11 +41,12 @@ export default function ParentSupervisionContent({school,date,mealType}:Props){
  if(query.isError)return <div className="error-panel" role="alert"><strong>Chưa tải được giám sát {mealNames[mealType]}</strong><p>{query.error instanceof Error?query.error.message:'Vui lòng thử lại.'} Không hiển thị dữ liệu DEMO thay thế.</p><button type="button" className="outline" onClick={()=>void query.refetch()}>Thử lại</button></div>;
  if(!record)return null;
  const orderedStages=stages.filter(step=>record.kitchenMode==='CENTRAL_KITCHEN'||['PLATED','READY'].includes(step.id));
- const stageEvents:DayData['events']=orderedStages.map(stage=>{
+ const stageEvents:DayData['events']=orderedStages.flatMap(stage=>{
   const row=record.stages.find(item=>item.status===stage.id);
-  return {status:stage.id,label:stage.title,time:row?.confirmed?(row.time??''): '',
-   actor:row?.confirmed?'Đơn vị phụ trách đã xác nhận':'Chưa có người ghi nhận',
-   confirmed:!!row?.confirmed,photos:row?.confirmed?row.photos:[],hasReportedPhotos:!!row?.confirmed&&row.photos.length>0};
+  if(!row?.confirmed)return [];
+  return [{status:stage.id,label:stage.title,time:row.time??'',
+   actor:'Đơn vị phụ trách đã xác nhận',confirmed:true,
+   photos:row.photos,hasReportedPhotos:row.photos.length>0}];
  });
  const readyPhoto=stageEvents.find(event=>event.status==='READY'&&event.confirmed)?.photos[0];
  const viewSchool={...school,mode:record.kitchenMode};
@@ -53,13 +54,13 @@ export default function ParentSupervisionContent({school,date,mealType}:Props){
   dishes:record.menu?.dishes??[],dishDetails:[],events:stageEvents,
   kitchen:record.kitchenName??'Chưa có thông tin bếp',photo:'',updatedAt:'',
   transportDistanceKm:record.transportDistanceKm??null,transportDurationMinutes:record.transportDurationMinutes??null,mealUseByAt:null,publicInspection:null};
- const verifiedCount=stageEvents.filter(event=>event.confirmed).length;
+ const verifiedCount=stageEvents.length;
  const checkCount=record.checks.filter(check=>check.confirmed).length;
  return <div className="parent-public-supervision">
   <section className="supervision-meal-overview" aria-label="Tổng quan giám sát công khai">
    <div><small>Suất dự kiến · {mealNames[mealType]}</small><strong>{record.menu?record.menu.servings.toLocaleString('vi-VN'):'—'}</strong></div>
    <div><small>Món trong thực đơn</small><strong>{record.menu?record.menu.dishes.length:'—'}</strong></div>
-   <div><small>Mốc vận hành xác nhận</small><strong>{verifiedCount}/{stageEvents.length}</strong></div>
+   <div><small>Mốc vận hành xác nhận</small><strong>{verifiedCount}/{orderedStages.length}</strong></div>
    <div><small>Hồ sơ kiểm tra công khai</small><strong>{record.inspections.length?'Có hồ sơ tham khảo':'Chưa có hồ sơ theo bữa'}</strong></div>
   </section>
   <section className="card supervision-checklist" aria-label="Trạng thái kiểm thực và lưu mẫu">
