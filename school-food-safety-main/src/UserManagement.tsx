@@ -12,6 +12,7 @@ import {
 import { getStoredUser } from "./lib/authApi";
 import "./UserManagement.css";
 import CentralKitchenManagement from "./CentralKitchenManagement";
+import ParentAccountManagement from "./ParentAccountManagement";
 
 type Role = "UBND_ADMIN" | "SCHOOL_ADMIN" | "SCHOOL_KITCHEN" | "SCHOOL_STAFF";
 type FormState = { fullName: string; email: string; password: string; role: Role; wardId: string; schoolId: string };
@@ -195,7 +196,7 @@ export default function UserManagement() {
           <h2>{isSuperAdmin ? "Danh sách tài khoản" : "Quản lý tài khoản"}</h2>
           <p>{isSuperAdmin
             ? "Theo dõi tài khoản, phân quyền theo đơn vị và quản lý trạng thái truy cập."
-            : "Tạo và quản lý tài khoản Bếp tại trường, Nhân viên trường thuộc đơn vị của bạn."}</p>
+            : "Tạo và quản lý tài khoản Bếp tại trường, Nhân viên trường và Phụ huynh học sinh thuộc phạm vi nhà trường."}</p>
         </div>
         <button className="um-primary" onClick={openCreate}><Plus size={17} /> Thêm tài khoản</button>
       </div>
@@ -290,6 +291,7 @@ export default function UserManagement() {
         </form>
       </div>}
     </section>}
+    {!isSuperAdmin && !isWardAdmin && <ParentAccountManagement />}
     </>
   );
 }
