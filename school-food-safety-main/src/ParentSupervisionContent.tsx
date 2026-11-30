@@ -52,7 +52,7 @@ export default function ParentSupervisionContent({school,date,mealType}:Props){
  const data:DayData={serviceDate:date,mealType,servings:record.menu?.servings??0,suppliers:0,
   dishes:record.menu?.dishes??[],dishDetails:[],events:stageEvents,
   kitchen:record.kitchenName??'Chưa có thông tin bếp',photo:'',updatedAt:'',
-  transportDistanceKm:null,transportDurationMinutes:null,mealUseByAt:null,publicInspection:null};
+  transportDistanceKm:record.transportDistanceKm??null,transportDurationMinutes:record.transportDurationMinutes??null,mealUseByAt:null,publicInspection:null};
  const verifiedCount=stageEvents.filter(event=>event.confirmed).length;
  const checkCount=record.checks.filter(check=>check.confirmed).length;
  return <div className="parent-public-supervision">
@@ -69,10 +69,13 @@ export default function ParentSupervisionContent({school,date,mealType}:Props){
     <p className="muted">Thông tin đã được đơn vị vận hành xác nhận. Phụ huynh chỉ xem, không thực hiện kiểm thực hoặc phê duyệt.</p>
    </div></header>
    <div className="parent-supervision-checks">{checks.map(check=>{
-    const confirmed=record.checks.some(row=>row.id===check.id&&row.confirmed);
-    return <article key={check.id} className="parent-supervision-check">
-     {confirmed?<CheckCircle2 size={20}/>:<Clock3 size={20}/>}
-     <span><strong>{check.title}</strong><small>{confirmed?'Bếp đã ghi nhận':'Chưa có kết quả xác nhận để công khai'}</small></span>
+    const status=record.checks.find(row=>row.id===check.id)?.status??'not_reported';
+    const confirmed=status==='confirmed';
+    return <article key={check.id} className={'parent-supervision-check'+(status==='needs_attention'?' needs-attention':'')}>
+     {confirmed?<CheckCircle2 size={20}/>:status==='needs_attention'?<AlertCircle size={20}/>:<Clock3 size={20}/>}
+     <span><strong>{check.title}</strong><small>{confirmed?'Bếp đã ghi nhận đạt':
+       status==='needs_attention'?'Có vấn đề cần xử lý':
+       status==='revision_requested'?'Đang điều chỉnh hồ sơ':'Chưa có kết quả xác nhận để công khai'}</small></span>
     </article>;
    })}</div>
   </section>
