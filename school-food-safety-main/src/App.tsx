@@ -265,7 +265,7 @@ function MealPortionSummary({ data }: { data: DayData }) {
             <h3>Nguyên liệu cho bữa ăn hôm nay</h3>
           </div>
         </div>
-        <span className="meal-portion-demo">Ước tính</span>
+        
       </div>
       {data.dishDetails.length === 0 ? (
         <p className="meal-portion-empty">
@@ -1825,12 +1825,7 @@ function Shell() {
                     </NavLink>
                   ))}
                 </div>
-                <span className="updated">
-                  <span />{" "}
-                  {demo
-                    ? "Thông tin tham khảo · Không thay thế kết quả chính thức"
-                    : "Được cập nhật bởi nhà trường"}
-                </span>
+                
               </div>
               {query.isLoading || !data ? (
                 <div
