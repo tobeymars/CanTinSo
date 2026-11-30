@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CheckCircle2, CircleHelp, Utensils } from 'lucide-react'
+import { CheckCircle2, Utensils } from 'lucide-react'
 import { boardingMenuRepository, defaultMealDish, gradeForSchool, parentMealChoiceRepository, PARENT_MEAL_CHOICES_EVENT, PARENT_MEAL_CHOICES_KEY, BOARDING_MENU_STORAGE_KEY } from './lib/boardingMenu'
 import type { BoardingDish } from './lib/boardingMenu'
 import { dishImage } from './lib/dishImages'
