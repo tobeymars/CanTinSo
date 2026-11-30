@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma, MealType } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser } from '../common/current-user.decorator';
@@ -63,7 +63,7 @@ export class SupervisionService {
     const next=new Date(serviceDate);next.setUTCDate(next.getUTCDate()+1);
     const [plan,meal,inspection,assignment,onsite]=await Promise.all([
       this.prisma.mealPlan.findFirst({
-        where:{schoolId,serviceDate,mealType,revisions:{some:{status:'APPROVED'}}},
+        where:{schoolId,serviceDate,mealType:mealType as MealType,revisions:{some:{status:'APPROVED'}}},
         select:{revisions:{where:{status:'APPROVED'},orderBy:{revisionNo:'desc'},take:1,
           select:{ageGroups:{select:{plannedServings:true}},items:{select:{dishVersion:{select:{dish:{select:{name:true}}}}}}}}},
       }),
