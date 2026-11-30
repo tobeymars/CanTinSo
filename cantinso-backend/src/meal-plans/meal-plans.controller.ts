@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { AuthUser, CurrentUser } from '../common/current-user.decorator';
 import { Roles } from '../common/roles.decorator';
@@ -23,6 +23,12 @@ export class MealPlansController {
   @Roles('CENTRAL_KITCHEN', 'SCHOOL_KITCHEN')
   revokeQr(@CurrentUser() user: AuthUser, @Param('mealPlanId') id: string, @Body() body: { reason?: string }) {
     return this.qr.revoke(user, id, body?.reason ?? '');
+  }
+
+  @Get('parent-week')
+  @Roles('PARENT')
+  parentWeek(@CurrentUser() user: AuthUser, @Query('studentId') studentId: string, @Query('week') week: string) {
+    return this.mealPlans.parentWeek(user, studentId, week);
   }
 
   @Get('age-groups')
