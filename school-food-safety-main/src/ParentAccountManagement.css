@@ -46,18 +46,18 @@
 .parent-guardian-section-heading strong{font-size:13px;font-weight:800}
 .parent-guardian-step{display:grid;place-items:center;width:25px;height:25px;flex:0 0 25px;border-radius:8px;background:#eaf2ff;color:#1f62b7;font-size:11px;font-weight:800}
 .parent-guardian-input-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:15px}
-.parent-guardian-field{display:flex;flex-direction:column;gap:8px;min-width:0;font-size:12px;font-weight:700;line-height:1.4;color:var(--text,#2c3d56)}
+.parent-guardian-modal label.parent-guardian-field{display:flex;flex-direction:column;gap:8px;min-width:0;margin:0;font-size:12px;font-weight:700;line-height:1.4;color:var(--text,#2c3d56)}
 .parent-guardian-field i{font-style:normal;color:#d74b4b}
 .parent-guardian-field input{display:block;width:100%;min-width:0;height:44px;padding:0 13px;background:var(--surface,#fff);color:var(--text,#203450);border:1px solid var(--border,#dbe2ec);border-radius:10px;outline:none;font:inherit;font-size:13px;font-weight:500}
 .parent-guardian-field input::placeholder,.parent-guardian-search input::placeholder{color:#91a0b3}
 .parent-guardian-field input:focus,.parent-guardian-search:focus-within{border-color:#3678cc;box-shadow:0 0 0 3px rgba(47,119,209,.12)}
 .parent-guardian-students-heading{margin-top:23px}
 .parent-guardian-selection-count{margin-left:auto;font-size:11px;font-weight:750;color:#2763ad;background:#edf4ff;padding:6px 10px;border-radius:999px}
-.parent-guardian-search{display:flex;align-items:center;gap:10px;padding:0 12px;height:43px;background:var(--surface,#fff);border:1px solid var(--border,#dae2ed);border-radius:10px;color:#8290a2;margin-bottom:11px}
-.parent-guardian-search input{flex:1;min-width:0;height:100%;border:0;outline:0;box-shadow:none;background:transparent;color:var(--text,#243650);font-size:13px}
-.parent-guardian-search button{border:0;background:transparent;color:#73869f;padding:4px;cursor:pointer}
+.parent-guardian-modal .parent-guardian-search{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;width:100%;padding:0 13px;height:44px;min-height:44px;margin:0 0 12px;background:var(--surface,#fff);border:1px solid var(--border,#dae2ed);border-radius:10px;color:#8290a2}
+.parent-guardian-modal .parent-guardian-search input{display:block;flex:1 1 auto;width:0;min-width:0;height:42px;min-height:0;padding:0;margin:0;border:0;border-radius:0;outline:0;box-shadow:none;background:transparent;color:var(--text,#243650);font-size:13px;line-height:42px;font-weight:500}
+.parent-guardian-modal .parent-guardian-search-icon{display:block;flex:0 0 18px;width:18px;height:18px;color:#8290a2}.parent-guardian-modal .parent-guardian-search button{display:grid;place-items:center;flex:0 0 26px;width:26px;height:26px;padding:0;margin:0;border:0;background:transparent;color:#73869f;cursor:pointer}
 .parent-guardian-list{min-height:108px;max-height:240px;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--border,#e1e7f0);border-radius:12px;padding:5px;background:var(--surface,#fff);display:flex;flex-direction:column;gap:3px}
-.parent-guardian-student{display:flex!important;align-items:center!important;flex-direction:row!important;gap:12px!important;padding:10px 12px!important;min-height:62px!important;width:100%;max-width:100%;margin:0!important;border:1px solid transparent;border-radius:9px;cursor:pointer;line-height:1.35;text-align:left;color:var(--text,#25364e)}
+.parent-guardian-modal label.parent-guardian-student{display:flex!important;align-items:center!important;flex-direction:row!important;gap:12px!important;padding:10px 12px!important;min-height:62px!important;width:100%;max-width:100%;margin:0!important;border:1px solid transparent;border-radius:9px;cursor:pointer;line-height:1.35;text-align:left;color:var(--text,#25364e)}
 .parent-guardian-student:hover{background:var(--surface-alt,#f3f7fc)}
 .parent-guardian-student.is-selected{background:#eff6ff;border-color:#c9dcf7}
 .parent-guardian-student input[type="checkbox"]{display:block!important;appearance:auto!important;position:static!important;flex:0 0 17px!important;width:17px!important;min-width:17px!important;max-width:17px!important;height:17px!important;min-height:17px!important;max-height:17px!important;margin:0!important;padding:0!important;border-radius:4px!important;accent-color:#2168bf;box-shadow:none!important}
@@ -94,3 +94,10 @@
  .parent-guardian-modal-buttons{width:100%}
  .parent-guardian-modal-buttons button{flex:1;padding:0 10px}
 }
+
+/* Keep controls protected from broad form label/input rules in App.css. */
+.parent-guardian-modal .parent-guardian-search input:focus{outline:0!important;border:0!important;box-shadow:none!important}
+.parent-guardian-modal .parent-guardian-student input[type="checkbox"]{margin:0!important}
+.parent-guardian-modal label.parent-guardian-student{margin:0!important;font-size:13px!important;font-weight:500!important}
+.parent-guardian-modal-body::-webkit-scrollbar,.parent-guardian-list::-webkit-scrollbar{width:7px}
+.parent-guardian-modal-body::-webkit-scrollbar-thumb,.parent-guardian-list::-webkit-scrollbar-thumb{background:#c5ceda;border-radius:999px}
