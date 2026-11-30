@@ -81,25 +81,64 @@ export default function ParentAccountManagement(){
     </div>)}</div>
    </article>)}
   </div>}
-  {open&&<div className="um-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setOpen(false)}}>
-   <form className="um-modal parent-accounts-dialog" onSubmit={e=>void submit(e)}>
-    <div className="um-modal-head"><div><span className="um-modal-kicker">XÁC MINH QUAN HỆ GIÁM HỘ</span><h3>Thêm phụ huynh</h3>
-     <p>Nếu email đã có tài khoản phụ huynh, hệ thống sẽ liên kết học sinh, không tạo trùng tài khoản.</p></div>
-     <button type="button" onClick={()=>setOpen(false)} aria-label="Đóng"><X size={20}/></button></div>
-    <label>Họ và tên phụ huynh<input required minLength={2} maxLength={120} value={fullName} onChange={e=>setFullName(e.target.value)}/></label>
-    <label>Email đăng nhập<input required type="email" maxLength={254} value={email} onChange={e=>setEmail(e.target.value)}/></label>
-    <label>Tìm học sinh<input value={studentSearch} onChange={e=>setStudentSearch(e.target.value)} placeholder="Tên, mã học sinh hoặc lớp…"/></label>
-    <div className="parent-accounts-students" role="group" aria-label="Chọn học sinh được liên kết">
-     {available.map(student=><label key={student.id} className="parent-student-option">
-      <input type="checkbox" checked={studentIds.includes(student.id)} disabled={!studentIds.includes(student.id)&&studentIds.length>=20}
-       onChange={e=>setStudentIds(prev=>e.target.checked?[...prev,student.id]:prev.filter(id=>id!==student.id))}/>
-      <span><strong>{student.name}</strong><small>{student.code} · {student.classroom?.name??'Chưa xếp lớp'}</small></span>
-     </label>)}
-     {!available.length&&<p className="parent-accounts-empty">Không có học sinh phù hợp.</p>}
+  {open&&<div className="parent-guardian-overlay" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!saving)setOpen(false)}}>
+   <form className="parent-guardian-modal" role="dialog" aria-modal="true" aria-labelledby="parent-guardian-title" onSubmit={e=>void submit(e)}>
+    <header className="parent-guardian-modal-head">
+     <div className="parent-guardian-modal-symbol"><Users size={22}/></div>
+     <div className="parent-guardian-modal-heading">
+      <span className="parent-guardian-modal-kicker">TÀI KHOẢN PHỤ HUYNH</span>
+      <h3 id="parent-guardian-title">Thêm phụ huynh học sinh</h3>
+      <p>Tạo mới hoặc liên kết tài khoản đã có với học sinh của trường.</p>
+     </div>
+     <button type="button" className="parent-guardian-close" onClick={()=>setOpen(false)} disabled={saving} aria-label="Đóng cửa sổ"><X size={19}/></button>
+    </header>
+    <div className="parent-guardian-modal-body">
+     <div className="parent-guardian-section-heading"><span className="parent-guardian-step">01</span><strong>Thông tin phụ huynh</strong></div>
+     <div className="parent-guardian-input-grid">
+      <label className="parent-guardian-field">
+       <span>Họ và tên phụ huynh <i>*</i></span>
+       <input required minLength={2} maxLength={120} autoComplete="name" value={fullName} placeholder="Nhập họ và tên" onChange={e=>setFullName(e.target.value)}/>
+      </label>
+      <label className="parent-guardian-field">
+       <span>Email đăng nhập <i>*</i></span>
+       <input required type="email" maxLength={254} autoComplete="email" value={email} placeholder="vidu@email.com" onChange={e=>setEmail(e.target.value)}/>
+      </label>
+     </div>
+     <div className="parent-guardian-section-heading parent-guardian-students-heading">
+      <span className="parent-guardian-step">02</span>
+      <strong>Chọn học sinh liên kết</strong>
+      <span className="parent-guardian-selection-count">{studentIds.length} đã chọn</span>
+     </div>
+     <label className="parent-guardian-search">
+      <Search size={17}/>
+      <input value={studentSearch} onChange={e=>setStudentSearch(e.target.value)} placeholder="Tìm theo tên, mã học sinh hoặc lớp…" aria-label="Tìm học sinh"/>
+      {studentSearch&&<button type="button" onClick={()=>setStudentSearch('')} aria-label="Xóa nội dung tìm kiếm"><X size={16}/></button>}
+     </label>
+     <div className="parent-guardian-list" role="group" aria-label="Danh sách học sinh được liên kết">
+      {available.map(student=>{
+       const checked=studentIds.includes(student.id);
+       return <label key={student.id} className={'parent-guardian-student'+(checked?' is-selected':'')}>
+        <input type="checkbox" checked={checked} disabled={!checked&&studentIds.length>=20}
+         onChange={e=>setStudentIds(prev=>e.target.checked?[...prev,student.id]:prev.filter(id=>id!==student.id))}/>
+        <span className="parent-guardian-student-avatar">{student.name.trim().charAt(0).toLocaleUpperCase('vi')}</span>
+        <span className="parent-guardian-student-info">
+         <strong>{student.name}</strong><small>Mã: {student.code} <span aria-hidden="true">·</span> {student.classroom?.name??'Chưa xếp lớp'}</small>
+        </span>
+        {checked&&<CheckCircle2 className="parent-guardian-student-check" size={17}/>}
+       </label>;
+      })}
+      {!available.length&&<div className="parent-guardian-list-empty">Không tìm thấy học sinh phù hợp.</div>}
+     </div>
+     <p className="parent-guardian-note"><CheckCircle2 size={16}/> Nhà trường cần xác minh quan hệ giám hộ trước khi cấp quyền truy cập cho phụ huynh.</p>
+     {error&&<p className="parent-guardian-error" role="alert">{error}</p>}
     </div>
-    <p className="parent-accounts-tip"><CheckCircle2 size={15}/> Đã chọn {studentIds.length} học sinh. BGH phải xác minh quan hệ giám hộ trước khi lưu.</p>
-    {error&&<p className="um-error" role="alert">{error}</p>}
-    <div className="um-modal-actions"><button type="button" className="um-secondary" onClick={()=>setOpen(false)}>Hủy</button><button type="submit" className="um-primary" disabled={saving||!studentIds.length}>{saving?'Đang lưu…':'Tạo / liên kết tài khoản'}</button></div>
+    <footer className="parent-guardian-modal-footer">
+     <span>{studentIds.length>0?`Đã chọn ${studentIds.length} học sinh`:'Vui lòng chọn ít nhất 1 học sinh'}</span>
+     <div className="parent-guardian-modal-buttons">
+      <button type="button" className="parent-guardian-cancel" onClick={()=>setOpen(false)} disabled={saving}>Hủy</button>
+      <button type="submit" className="parent-guardian-submit" disabled={saving||!studentIds.length}>{saving?'Đang lưu…':'Tạo / liên kết tài khoản'}</button>
+     </div>
+    </footer>
    </form>
   </div>}
  </section>;
