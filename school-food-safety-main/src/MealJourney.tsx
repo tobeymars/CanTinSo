@@ -101,13 +101,14 @@ export function MealJourneyProgress({
 }
 
 /** Dùng đúng cùng giao diện nhật ký cho các vai trò ở mục Giám sát & an toàn. */
-export function MealJourneyPanel({school, serviceDate, mealType='LUNCH', data, role, onReadyPhotoClick}: {
+export function MealJourneyPanel({school, serviceDate, mealType='LUNCH', data, role, onReadyPhotoClick, publicQrs}: {
   school: School
   serviceDate?: string
   mealType?: MealType
   data: DayData
   role?: ViewRole
   onReadyPhotoClick: () => void
+  publicQrs?: Array<{token:string;dishName:string;ageGroup:string}>
 }) {
   return <section className="card detail-section shared-operation-journal" aria-label="Nhật ký vận hành dùng chung">
     <div className="card-header"><div>
@@ -120,5 +121,18 @@ export function MealJourneyPanel({school, serviceDate, mealType='LUNCH', data, r
       <div><span className="transport-icon"><Timer size={18}/></span><span><small>Thời gian vận chuyển thực tế</small><strong>{data.transportDurationMinutes !== null ? `${data.transportDurationMinutes} phút` : 'Chờ đủ mốc giao nhận'}</strong></span></div>
     </div>}
     <MealJourneyProgress data={data} mode={school.mode} role={role} schoolId={school.id} serviceDate={serviceDate} mealType={mealType} onReadyPhotoClick={onReadyPhotoClick}/>
+    {publicQrs && school.mode==='CENTRAL_KITCHEN' && data.events.some(item=>item.status==='READY'&&item.confirmed) && (
+      <div className="journey-ready-evidence parent-public-qr" aria-label="Mã QR truy xuất từng món đã phát hành">
+       {publicQrs.length?publicQrs.map(qr=>{
+        const url='/truy-xuat-suat/'+encodeURIComponent(qr.token);
+        return <a className="journey-ready-qr" key={qr.token} href={url} aria-label={'Truy xuất QR món '+qr.dishName}>
+         <span className="journey-ready-qr-code"><QRCodeSVG value={window.location.origin+url} size={88} level="M" marginSize={1}/></span>
+         <span className="journey-ready-qr-copy"><small>QR TỪNG MÓN · ĐÃ PHÁT HÀNH</small><strong>{qr.dishName}</strong>
+          <em>{qr.ageGroup} · {serviceDate}</em><span>Xem nguồn gốc và dinh dưỡng <ExternalLink size={12}/></span></span>
+        </a>;
+       }):<div className="journey-ready-qr-empty"><QrCode size={22}/><span><strong>QR từng món chưa được phát hành</strong>
+         <small>Chưa có mã truy xuất còn hiệu lực cho nhóm lớp của học sinh.</small></span></div>}
+      </div>
+    )}
   </section>
 }
