@@ -4,7 +4,7 @@ import { AlertCircle, CalendarDays, ChevronLeft, ChevronRight, GraduationCap, Ut
 import { getMyChildren } from './lib/authApi';
 import { getParentWeeklyMenu } from './lib/mealPlanApi';
 import { addDays, mondayOfWeek, weekFromMonday } from './lib/boardingMenu';
-import { compactDateLabel, weekdayLabel } from './lib/dates';
+import { compactDateLabel } from './lib/dates';
 import './ParentWeeklyMenu.css';
 
 const mealLabels:Record<string,string>={BREAKFAST:'Bữa sáng',LUNCH:'Bữa trưa',SNACK:'Bữa xế',DINNER:'Bữa tối'};
