@@ -1,4 +1,5 @@
 import { NotificationsModule } from './notifications/notifications.module';
+import { ParentFeedbackModule } from './parent-feedback/parent-feedback.module';
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { PrismaModule } from "./prisma/prisma.module";
@@ -18,6 +19,7 @@ import { KitchenLegalModule } from "./kitchen-legal/kitchen-legal.module";
     ConfigModule.forRoot({ isGlobal: true }),
     PrismaModule,
     NotificationsModule,
+    ParentFeedbackModule,
     AuthModule,
     StudentsModule,
     AttendanceModule,
