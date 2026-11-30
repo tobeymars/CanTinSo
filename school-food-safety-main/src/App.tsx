@@ -60,7 +60,7 @@ import { demoData, demo, demoMealViewer, schools as demoSchools } from "./lib/da
 import type { DayData, PublicInspection, School } from "./lib/data";
 import { centralKitchenRouteAccess, useUI } from "./lib/store";
 import { getManagedSchools, getMySchoolOverview, getMyAssignedSchool } from "./lib/usersApi";
-import { getStoredUser } from "./lib/authApi";
+import { getStoredUser, getMyChildren } from "./lib/authApi";
 import { getSupplyKitchens } from "./lib/supplyApi";
 import { fetchMyKitchenContext } from "./lib/myKitchenApi";
 import type { ViewRole } from "./lib/store";
@@ -1036,6 +1036,7 @@ function Shell() {
       setDate(todayInVietnam());
     }
   }, [isAuthenticatedWorkspace, date, setDate]);
+  const isRealParent = storedUser?.role === "PARENT";
   const isRealSchoolAdmin = storedUser?.role === "SCHOOL_ADMIN";
   const schoolWarehouseQuery=useQuery({queryKey:["school-owned-warehouse"],queryFn:getSupplyKitchens,enabled:isRealSchoolAdmin});
   const schoolHasOwnKitchen=!!schoolWarehouseQuery.data?.some(k=>k.type==="SCHOOL");
@@ -1046,8 +1047,18 @@ function Shell() {
   // SCHOOL_KITCHEN without kitchenId is school-side meal receiving staff, not a kitchen operator.
   const isSchoolKitchenReceiver = storedUser?.role === "SCHOOL_KITCHEN" && !storedUser.kitchenId;
   const schoolQuery = useQuery({
-    queryKey: ["schools", isWardWorkspace ? "ward-scoped" : isRealSchoolAdmin ? "school-account" : isSchoolKitchenReceiver ? "receiver-account" : isRealOnSiteKitchen ? "on-site-kitchen-account" : "demo", isRealSchoolAdmin ? date : ""],
+    queryKey: ["schools", isWardWorkspace ? "ward-scoped" : isRealSchoolAdmin ? "school-account" : isSchoolKitchenReceiver ? "receiver-account" : isRealOnSiteKitchen ? "on-site-kitchen-account" : isRealParent ? "parent-linked-schools" : "demo", isRealSchoolAdmin ? date : isRealParent ? storedUser?.id : ""],
     queryFn: async (): Promise<School[]> => {
+      if (isRealParent) {
+        const children = await getMyChildren();
+        const scoped = new Map<string,School>();
+        for (const child of children) scoped.set(child.school.id,{
+          id:child.school.id,name:child.school.name,
+          address:child.school.address??'Chưa cập nhật địa chỉ',
+          mode:child.school.mode,
+        });
+        return [...scoped.values()];
+      }
       if (isWardWorkspace) {
         // UBND_ADMIN chỉ nhận danh sách trường thuộc wardId của tài khoản.
         const rows = await getManagedSchools();
@@ -1082,7 +1093,7 @@ function Shell() {
     address: "Trường được phân công phục vụ",
     mode: "CENTRAL_KITCHEN",
   }));
-  const availableSchools = isWardWorkspace || isRealSchoolAdmin || isSchoolKitchenReceiver || isRealOnSiteKitchen
+  const availableSchools = isRealParent || isWardWorkspace || isRealSchoolAdmin || isSchoolKitchenReceiver || isRealOnSiteKitchen
     ? (schoolQuery.data ?? [])
     : isRealCentralKitchen
       ? centralKitchenSchools
@@ -1094,15 +1105,15 @@ function Shell() {
       }
       return;
     }
-    if ((!isWardWorkspace && !isRealSchoolAdmin && !isSchoolKitchenReceiver && !isRealOnSiteKitchen) || !schoolQuery.data) return;
+    if ((!isRealParent && !isWardWorkspace && !isRealSchoolAdmin && !isSchoolKitchenReceiver && !isRealOnSiteKitchen) || !schoolQuery.data) return;
     if (!schoolQuery.data.some((item) => item.id === schoolId)) {
       if (schoolQuery.data[0]) setSchool(schoolQuery.data[0].id);
     }
-  }, [isWardWorkspace, isRealSchoolAdmin, isSchoolKitchenReceiver, isRealOnSiteKitchen, isRealCentralKitchen, schoolQuery.data, realKitchenQuery.isSuccess, centralKitchenSchools, schoolId, setSchool]);
+  }, [isRealParent, isWardWorkspace, isRealSchoolAdmin, isSchoolKitchenReceiver, isRealOnSiteKitchen, isRealCentralKitchen, schoolQuery.data, realKitchenQuery.isSuccess, centralKitchenSchools, schoolId, setSchool]);
   const school =
     availableSchools.find((s) => s.id === schoolId) ??
     availableSchools[0] ??
-    (isWardWorkspace || isRealSchoolAdmin || isSchoolKitchenReceiver || isRealOnSiteKitchen
+    (isRealParent || isWardWorkspace || isRealSchoolAdmin || isSchoolKitchenReceiver || isRealOnSiteKitchen
       ? { id: "", name: schoolQuery.isError ? "Không tải được trường của tài khoản" : "Đang tải trường được gán…", address: "", mode: "ON_SITE" as const }
       : isRealCentralKitchen
         ? { id: "", name: realKitchenQuery.isError ? "Không tải được trường được phân công" : "Chưa có trường được phân công", address: "", mode: "CENTRAL_KITCHEN" as const }
