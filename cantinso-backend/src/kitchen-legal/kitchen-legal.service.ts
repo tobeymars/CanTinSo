@@ -64,6 +64,75 @@ export class KitchenLegalService {
     });
   }
 
+  /**
+   * Parent-facing legal information is a projection of public fields, never the
+   * manager/ward legal records. Membership is verified on the server for the
+   * selected school and only currently assigned kitchens are considered.
+   */
+  private async parentKitchenScope(user: AuthUser, schoolId: string): Promise<string[]> {
+    if (user.role !== 'PARENT') throw new ForbiddenException('Chỉ phụ huynh được sử dụng bản công khai.');
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(schoolId))
+      throw new BadRequestException('Trường không hợp lệ.');
+    const link = await this.prisma.studentGuardianLink.findFirst({
+      where: { guardianId: user.sub, student: { schoolId, status: 'ACTIVE' } },
+      select: { id: true },
+    });
+    if (!link) throw new ForbiddenException('Không có học sinh đang học tại trường này được liên kết.');
+    const now = new Date();
+    const kitchens = await this.prisma.kitchen.findMany({
+      where: {
+        isActive: true,
+        OR: [
+          { schoolId, type: 'SCHOOL' },
+          { schools: { some: {
+            schoolId, isActive: true, startsAt: { lte: now },
+            OR: [{ endsAt: null }, { endsAt: { gte: now } }],
+          } } },
+        ],
+      },
+      select: { id: true },
+    });
+    return kitchens.map(row => row.id);
+  }
+
+  async listParentPublic(user: AuthUser, schoolId: string) {
+    const kitchenIds = await this.parentKitchenScope(user, schoolId);
+    if (!kitchenIds.length) return [];
+    return this.prisma.kitchenLegalDocument.findMany({
+      where: { kitchenId: { in: kitchenIds } },
+      select: {
+        id: true, kitchenId: true, title: true, category: true,
+        applicability: true, status: true, documentNumber: true,
+        issuer: true, issuedAt: true, expiresAt: true, updatedAt: true,
+        publicSummary: true,
+        kitchen: { select: { id: true, name: true } },
+      },
+      orderBy: [{ updatedAt: 'desc' }],
+    });
+  }
+
+  async getParentPublic(user: AuthUser, schoolId: string, id: string) {
+    const kitchenIds = await this.parentKitchenScope(user, schoolId);
+    const doc = await this.prisma.kitchenLegalDocument.findFirst({
+      where: { id, kitchenId: { in: kitchenIds } },
+      select: {
+        id: true, kitchenId: true, title: true, category: true,
+        applicability: true, status: true, documentNumber: true,
+        issuer: true, issuedAt: true, expiresAt: true, updatedAt: true,
+        publicSummary: true,
+        kitchen: { select: { id: true, name: true } },
+        events: {
+          select: { id: true, action: true, createdAt: true },
+          orderBy: { createdAt: 'desc' }, take: 30,
+        },
+      },
+    });
+    if (!doc) throw new NotFoundException('Không có hồ sơ công khai của bếp phục vụ trường.');
+    // Compatible with the existing read-only BGH/UBND details UI. Never
+    // expose attachments, event actors, internal notes, or their raw bytes.
+    return { ...doc, note: '', attachments: [] };
+  }
+
   get(user: AuthUser, id: string) { return this.getDocument(user, id); }
 
   private validate(data: any) {
