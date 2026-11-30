@@ -7,6 +7,7 @@ export type ParentPublicSupervision={
  menu:{servings:number;dishes:string[]}|null;
  stages:Array<{status:string;confirmed:boolean;time:string|null;photos:string[]}>;
  checks:Array<{id:string;confirmed:boolean}>;
+ qrs:Array<{token:string;dishName:string;ageGroup:string}>;
  inspections:Array<{id:string;title:string;recordNumber:string;authority:string;inspectedAt:string;
  publishedAt:string|null;scope:string;summary:string;findingCount:number;outcome:'follow_up_required'|'no_follow_up'}>;
 };
