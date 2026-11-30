@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { AlertCircle, CalendarDays, ChevronLeft, ChevronRight, GraduationCap, Utensils } from 'lucide-react';
+import { AlertCircle, CalendarDays, ChevronLeft, ChevronRight, GraduationCap, Utensils, Coffee, Cookie, CheckCircle2 } from 'lucide-react';
 import { getMyChildren } from './lib/authApi';
 import { getParentWeeklyMenu } from './lib/mealPlanApi';
 import { addDays, mondayOfWeek, weekFromMonday } from './lib/boardingMenu';
@@ -8,7 +8,9 @@ import { compactDateLabel, weekdayLabel } from './lib/dates';
 import './ParentWeeklyMenu.css';
 
 const mealLabels:Record<string,string>={BREAKFAST:'Bữa sáng',LUNCH:'Bữa trưa',SNACK:'Bữa xế',DINNER:'Bữa tối'};
-const order=['BREAKFAST','LUNCH','SNACK','DINNER'];
+const order=['BREAKFAST','LUNCH','SNACK'];
+const mealIcons={BREAKFAST:Coffee,LUNCH:Utensils,SNACK:Cookie} as const;
+const dayLabels=['Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7','Chủ nhật'];
 
 type Props={ schoolId:string; selectedDate:string; onSelectDate:(date:string)=>void };
 export default function ParentWeeklyMenu({schoolId,selectedDate,onSelectDate}:Props){
@@ -67,21 +69,34 @@ export default function ParentWeeklyMenu({schoolId,selectedDate,onSelectDate}:Pr
       <div className="parent-weekly-timetable" role="table" aria-label="Thực đơn tuần của học sinh theo từng bữa">
        <div className="parent-weekly-timetable-corner" role="columnheader">Bữa ăn</div>
        {days.map((date,i)=><button type="button" role="columnheader" key={date}
-        className={'parent-weekly-timetable-day'+(date===selectedDate?' is-active':'')}
+        className={'parent-weekly-timetable-day parent-weekly-day-color-'+i+(date===selectedDate?' is-active':'')}
         onClick={()=>onSelectDate(date)} title={'Xem ngày '+compactDateLabel(date)}>
-        <span>{i===6?'Chủ nhật':weekdayLabel(date)}</span><strong>{date.slice(8,10)}/{date.slice(5,7)}</strong>
+        <span className="parent-weekly-day-topline" aria-hidden="true"/>
+        <span className="parent-weekly-day-label">{dayLabels[i]}</span>
+        <strong className="parent-weekly-day-date">{date.slice(8,10)}-{date.slice(5,7)}</strong>
+        <small>{i===6?'Cuối tuần':'Kế hoạch'}</small>
        </button>)}
-       {order.filter(type=>type!=='DINNER').map(type=><div className="parent-weekly-timetable-row" role="row" key={type}>
-        <div className="parent-weekly-timetable-meal-title" role="rowheader"><Utensils size={17}/><strong>{mealLabels[type]}</strong></div>
+       {order.map(type=>{
+        const Icon=mealIcons[type as keyof typeof mealIcons];
+        return <div className="parent-weekly-timetable-row" role="row" key={type}>
+        <div className="parent-weekly-timetable-meal-title" role="rowheader">
+         <span className={'parent-weekly-meal-icon parent-weekly-meal-icon-'+type.toLowerCase()}><Icon size={20}/></span>
+         <strong>{mealLabels[type]}</strong>
+         <small>{type==='BREAKFAST'?'Bữa sáng':type==='LUNCH'?'Bữa chính':'Bữa phụ'}</small>
+        </div>
         {days.map(date=>{
           const item=byDate.get(date)?.find(meal=>meal.mealType===type);
           return <div className={'parent-weekly-timetable-cell'+(date===selectedDate?' is-active':'')} role="cell" key={date}>
            {item?.dishes.length
-            ? <ul>{item.dishes.map(dish=><li key={dish.id}>{dish.name}</li>)}</ul>
-            : <span className="parent-weekly-timetable-no-menu">Chưa có thực đơn được duyệt</span>}
+            ? <div className="parent-weekly-dish-stack">{item.dishes.map((dish,index)=><div className="parent-weekly-dish-card" key={dish.id}>
+                <span className="parent-weekly-dish-number">{index+1}</span>
+                <span className="parent-weekly-dish-info"><strong>{dish.name}</strong><small>{dish.isDefault?'Món mặc định':'Món lựa chọn'}</small></span>
+                {dish.isDefault&&<CheckCircle2 size={15} className="parent-weekly-dish-check" aria-label="Món mặc định"/>}
+              </div>)}</div>
+            : <div className="parent-weekly-empty-meal"><span className="parent-weekly-empty-icon"><CalendarDays size={19}/></span><strong>Chưa có thực đơn</strong><small>{date===days[6]?'Cuối tuần':'Chưa nhận được lịch bữa ăn cho ngày này'}</small></div>}
           </div>;
         })}
-       </div>)}
+       </div>})}
       </div>
      </div>}
     <p className="parent-weekly-footer">Thực đơn chỉ hiển thị cho nhóm lớp của học sinh được BGH xác minh. Không thể chuyển sang nhóm lớp khác.</p>
