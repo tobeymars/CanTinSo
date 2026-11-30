@@ -28,8 +28,6 @@ const SessionContext = createContext<SessionContextValue | null>(null);
 /** Authenticated account actions rendered inside the main sidebar, not floating over pages. */
 export function AuthSessionProfile() {
   const session = useContext(SessionContext);
-  if (!session) return null;
-  const {user,signOut} = session;
   const [changingPassword,setChangingPassword]=useState(false);
   const [oldPassword,setOldPassword]=useState('');
   const [newPassword,setNewPassword]=useState('');
@@ -48,6 +46,8 @@ export function AuthSessionProfile() {
     }catch(e){setPasswordError(e instanceof Error?e.message:'Không thể đổi mật khẩu.')}
     finally{setPasswordBusy(false)}
   };
+  if (!session) return null;
+  const {user,signOut} = session;
   return <div className="auth-sidebar-profile" aria-label="Tài khoản đang đăng nhập">
     <span className="auth-sidebar-avatar" aria-hidden="true">{(user.fullName || user.email).trim().slice(0,1).toLocaleUpperCase('vi')}</span>
     <span className="auth-sidebar-user" title={user.fullName || user.email}>
