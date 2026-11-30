@@ -55,6 +55,6 @@ export default function ParentMealChoice({ schoolId, date }: { schoolId: string;
     })}</div><div className="parent-choice-result"><CheckCircle2 size={18} /><span>{selected.explicit ? 'Đã chọn cho học sinh' : 'Áp dụng mặc định'}: <strong>{selected.dish?.name ?? 'Chưa có món'}</strong>{selected.replaced ? ' · Món đã chọn trước đó không còn, đã chuyển về mặc định.' : ''}</span></div></>}
     {notice && <p className="parent-choice-notice" role="status">{notice}</p>}
     {error && <p className="field-error" role="alert">{error}</p>}
-    <p className="parent-choice-disclaimer"><CircleHelp size={15} />Lựa chọn chỉ lưu trên trình duyệt, chưa gửi đơn đặt món cho bếp.</p>
+    
   </section>
 }
