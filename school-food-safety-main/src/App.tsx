@@ -61,6 +61,7 @@ import type { DayData, PublicInspection, School } from "./lib/data";
 import { centralKitchenRouteAccess, useUI } from "./lib/store";
 import { getManagedSchools, getMySchoolOverview, getMyAssignedSchool } from "./lib/usersApi";
 import { getStoredUser, getMyChildren } from "./lib/authApi";
+import { listMyFeedback } from "./lib/parentFeedbackApi";
 import { getSupplyKitchens } from "./lib/supplyApi";
 import { fetchMyKitchenContext } from "./lib/myKitchenApi";
 import type { ViewRole } from "./lib/store";
@@ -1169,9 +1170,10 @@ function Shell() {
       !!schoolQuery.data,
   });
   const feedback = useQuery({
-    queryKey: ["feedback"],
-    queryFn: demoData.feedback,
+    queryKey: isRealParent ? ["parent-feedback", storedUser?.id] : ["feedback"],
+    queryFn: () => isRealParent ? listMyFeedback() : demoData.feedback(),
     enabled: location.pathname === "/phan-anh",
+    refetchInterval: isRealParent ? 15000 : false,
   });
   const data = query.data;
   const supervisionData = supervisionMealQuery.data;
@@ -2031,7 +2033,7 @@ function Shell() {
                                   : "Phản ánh chất lượng"}
                               </strong>
                               <Badge amber>
-                                Đã tiếp nhận
+                                {'reply' in f && f.reply ? 'Đã phản hồi' : 'Đã tiếp nhận'}
                               </Badge>
                             </div>
                             <p>{f.content}</p>
@@ -2053,10 +2055,10 @@ function Shell() {
                               {f.id} ·{" "}
                               {new Date(f.createdAt).toLocaleString("vi-VN")}
                             </small>
-                            {demoData.reply(f.id) && (
+                            {('reply' in f ? f.reply : demoData.reply(f.id)) && (
                               <blockquote className="parent-reply">
-                                <strong>Phản hồi minh họa từ nhà trường</strong>
-                                <p>{demoData.reply(f.id)}</p>
+                                <strong>Phản hồi từ nhà trường</strong>
+                                <p>{'reply' in f ? f.reply : demoData.reply(f.id)}</p>
                               </blockquote>
                             )}
                           </article>
