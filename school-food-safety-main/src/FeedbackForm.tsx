@@ -76,7 +76,7 @@ export default function FeedbackForm({ school, kind, close }: { school: School; 
       {result ? (
         <div className="success-state">
           <span className="success-icon"><Check /></span>
-          <p>{demo ? 'Đã lưu vào trình duyệt DEMO, chưa gửi đến nhà trường.' : 'Nhà trường đã tiếp nhận hồ sơ của bạn.'}</p>
+          <p>{demo ? 'Đã lưu trên trình duyệt, chưa gửi đến nhà trường.' : 'Nhà trường đã tiếp nhận hồ sơ của bạn.'}</p>
           <div className="case-code">{result.id}</div>
           <p className="muted">Bạn có thể xem lại tại Phản ánh & góp ý.</p>
           <button className="primary" onClick={close}>Hoàn tất</button>
