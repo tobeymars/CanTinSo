@@ -78,7 +78,7 @@ export class SupervisionService {
     });
     const permittedGroups=new Set(ageGroups.map(g=>g.id));
     const next=new Date(serviceDate);next.setUTCDate(next.getUTCDate()+1);
-    const [plan,meal,inspection,assignment,onsite]=await Promise.all([
+    const [plan,meal,inspection,assignment,onsite,school]=await Promise.all([
       this.prisma.mealPlan.findFirst({
         where:{schoolId,serviceDate,mealType:mealType as MealType,revisions:{some:{status:'APPROVED'}}},
         select:{id:true,revisions:{where:{status:'APPROVED'},orderBy:{revisionNo:'desc'},take:1,
@@ -95,9 +95,10 @@ export class SupervisionService {
       }),
       this.prisma.kitchenSchoolAssignment.findFirst({
         where:{schoolId,isActive:true,startsAt:{lt:next},OR:[{endsAt:null},{endsAt:{gte:serviceDate}}]},
-        orderBy:{startsAt:'desc'},select:{kitchen:{select:{name:true,type:true}}},
+        orderBy:{startsAt:'desc'},select:{kitchen:{select:{name:true,type:true,address:true}}},
       }),
-      this.prisma.kitchen.findFirst({where:{schoolId,isActive:true},select:{name:true,type:true}}),
+      this.prisma.kitchen.findFirst({where:{schoolId,isActive:true},select:{name:true,type:true,address:true}}),
+      this.prisma.school.findUnique({where:{id:schoolId},select:{address:true}}),
     ]);
     const kitchen=assignment?.kitchen??onsite;
     const revision=plan?.revisions[0];
@@ -130,10 +131,28 @@ export class SupervisionService {
       };
     });
     const sourceChecks=asObject(meal?.checks);
-    const checkStatuses=checkIds.map(id=>({id,confirmed:sourceChecks[id]?.status==='confirmed'
-      ||sourceChecks[id]?.status==='CONFIRMED'}));
+    const checkStatuses=checkIds.map(id=>{
+      const raw=sourceChecks[id]?.status;
+      const status=raw==='confirmed'||raw==='CONFIRMED'?'confirmed':
+        raw==='reported'?'needs_attention':raw==='revision_requested'?'revision_requested':'not_reported';
+      return {id,status,confirmed:status==='confirmed'};
+    });
+    const confirmedDispatch=asObject(sourceStages.DISPATCHED);
+    const confirmedArrival=asObject(sourceStages.ARRIVED);
+    const minutes=(value:unknown):number|null=>{
+      if(typeof value!=='string'||!/^\\d{2}:\\d{2}$/.test(value))return null;
+      const [h,m]=value.split(':').map(Number);
+      return h<=23&&m<=59?h*60+m:null;
+    };
+    const depart=confirmedDispatch.confirmed===true?minutes(asObject(confirmedDispatch.dispatch).dispatchTime):null;
+    const arrive=confirmedArrival.confirmed===true?minutes(asObject(confirmedArrival.arrival).arrivalTime):null;
+    const transportDurationMinutes=kitchen?.type==='CENTRAL'&&depart!==null&&arrive!==null&&arrive>=depart
+      ? arrive-depart:null;
+    const transportDistanceKm=kitchen?.type==='CENTRAL'
+      ? await estimatedDrivingDistanceKm(kitchen.address,school?.address):null;
     return {
       schoolId,serviceDate:date,mealType,kitchenName:kitchen?.name??null,
+      transportDurationMinutes,transportDistanceKm,
       kitchenMode:kitchen?.type==='CENTRAL'?'CENTRAL_KITCHEN':'ON_SITE',
       menu:eligibleAgeGroups.length?{servings:eligibleAgeGroups.reduce((total,row)=>total+row.plannedServings,0),
         dishes:eligibleDishes.map(row=>row.dishVersion.dish.name)}:null,
