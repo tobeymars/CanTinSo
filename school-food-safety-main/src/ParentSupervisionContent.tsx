@@ -38,7 +38,7 @@ export default function ParentSupervisionContent({school,date,mealType}:Props){
  },[school.id,qc]);
  const record=query.data;
  if(query.isPending)return <div className="loading-grid" role="status" aria-label="Đang tải giám sát công khai"><div className="skeleton"/><div className="skeleton"/></div>;
- if(query.isError)return <div className="error-panel" role="alert"><strong>Chưa tải được giám sát {mealNames[mealType]}</strong><p>{query.error instanceof Error?query.error.message:'Vui lòng thử lại.'} Không hiển thị dữ liệu DEMO thay thế.</p><button type="button" className="outline" onClick={()=>void query.refetch()}>Thử lại</button></div>;
+ if(query.isError)return <div className="error-panel" role="alert"><strong>Chưa tải được giám sát {mealNames[mealType]}</strong><p>{query.error instanceof Error?query.error.message:'Vui lòng thử lại.'} Không hiển thị dữ liệu chưa xác nhận thay thế.</p><button type="button" className="outline" onClick={()=>void query.refetch()}>Thử lại</button></div>;
  if(!record)return null;
  const orderedStages=stages.filter(step=>record.kitchenMode==='CENTRAL_KITCHEN'||['PLATED','READY'].includes(step.id));
  const stageEvents:DayData['events']=orderedStages.flatMap(stage=>{
