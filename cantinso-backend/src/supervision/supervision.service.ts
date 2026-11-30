@@ -50,7 +50,7 @@ export class SupervisionService {
    * check evidence, internal notes, actor IDs, supplier records or pending photos. */
   async parentPublic(user: AuthUser, schoolId: string, date: string, mealType: string) {
     if(user.role!=='PARENT')throw new ForbiddenException('Chỉ phụ huynh được xem bản giám sát công khai.');
-    if(!/^[0-9a-f-]{36}$/i.test(schoolId)||!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)
+    if(!/^[0-9a-f-]{36}$/i.test(schoolId)||!/^\d{4}-\d{2}-\d{2}$/.test(date)
        ||!['BREAKFAST','LUNCH','SNACK'].includes(mealType))
       throw new BadRequestException('Trường, ngày hoặc bữa không hợp lệ.');
     const serviceDate=new Date(date+'T00:00:00.000Z');
