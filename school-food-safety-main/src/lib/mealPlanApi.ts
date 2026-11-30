@@ -84,3 +84,15 @@ export async function createAndSubmitMealPlan(input: { schoolId: string; service
 export async function decideMealPlan(revisionId: string, decision: 'approve' | 'return', note = '') {
   return request(`/meal-plans/${revisionId}/${decision}`, { method: 'POST', body: JSON.stringify({ note }) });
 }
+
+/** Parent view: server verifies the selected child and chooses the age group.
+ * Do not accept a client-supplied school or grade as an authorization filter. */
+export type ParentWeeklyMenu = {
+ student:{id:string;name:string;schoolId:string;className:string|null;grade:number|null};
+ ageGroup:{id:string;code:string;name:string}|null;
+ requiresGrade:boolean;
+ days:Array<{date:string;mealType:string;plannedServings:number;dishes:Array<{id:string;name:string;mealSlot:string;isDefault:boolean}>}>;
+};
+export function getParentWeeklyMenu(studentId:string,monday:string):Promise<ParentWeeklyMenu>{
+ return request<ParentWeeklyMenu>('/meal-plans/parent-week?studentId='+encodeURIComponent(studentId)+'&week='+encodeURIComponent(monday));
+}
