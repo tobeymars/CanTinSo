@@ -56,16 +56,35 @@ export class SupervisionService {
     const serviceDate=new Date(date+'T00:00:00.000Z');
     if(Number.isNaN(serviceDate.getTime())||serviceDate.toISOString().slice(0,10)!==date)
       throw new BadRequestException('Ngày không hợp lệ.');
-    const allowed=await this.prisma.studentGuardianLink.findFirst({
-      where:{guardianId:user.sub,student:{schoolId,status:'ACTIVE'}},select:{id:true},
+    const allowed=await this.prisma.studentGuardianLink.findMany({
+      where:{guardianId:user.sub,student:{schoolId,status:'ACTIVE'}},
+      select:{student:{select:{classroom:{select:{grade:true,name:true}}}}},
     });
-    if(!allowed)throw new ForbiddenException('Tài khoản không có học sinh đang học tại trường này.');
+    if(!allowed.length)throw new ForbiddenException('Tài khoản không có học sinh đang học tại trường này.');
+    const codes=new Set<string>();
+    for(const link of allowed){
+      const classroom=link.student.classroom;
+      const name=classroom?.name?.trim()??'';
+      const match=/^(?:lớp\s*)?(1[0-2]|[1-9])(?=[A-Za-zÀ-ỹ0-9.\s-]|$)/iu.exec(name);
+      const grade=classroom?.grade??(match?Number(match[1]):null);
+      const code=grade===1||grade===2?'GRADES_1_2':grade===3||grade===4?'GRADES_3_4':
+        grade===5?'GRADES_5':grade===6?'AGES_10_11':
+        grade!==null&&grade>=7&&grade<=9?'GRADES_6_9':
+        grade!==null&&grade>=10&&grade<=12?'GRADES_10_12':null;
+      if(code)codes.add(code);
+    }
+    const ageGroups=await this.prisma.mealPlanAgeGroup.findMany({
+      where:{code:{in:[...codes]}},select:{id:true},
+    });
+    const permittedGroups=new Set(ageGroups.map(g=>g.id));
     const next=new Date(serviceDate);next.setUTCDate(next.getUTCDate()+1);
     const [plan,meal,inspection,assignment,onsite]=await Promise.all([
       this.prisma.mealPlan.findFirst({
         where:{schoolId,serviceDate,mealType:mealType as MealType,revisions:{some:{status:'APPROVED'}}},
-        select:{revisions:{where:{status:'APPROVED'},orderBy:{revisionNo:'desc'},take:1,
-          select:{ageGroups:{select:{plannedServings:true}},items:{select:{dishVersion:{select:{dish:{select:{name:true}}}}}}}}},
+        select:{id:true,revisions:{where:{status:'APPROVED'},orderBy:{revisionNo:'desc'},take:1,
+          select:{id:true,ageGroups:{select:{ageGroupId:true,plannedServings:true}},
+            items:{select:{portions:{select:{ageGroupId:true}},
+              dishVersion:{select:{dish:{select:{name:true}}}}}}}}},
       }),
       this.prisma.supervisionMeal.findFirst({where:{schoolId,serviceDate,mealType},select:{checks:true,stages:true}}),
       this.prisma.publicInspectionRecord.findMany({
@@ -82,6 +101,23 @@ export class SupervisionService {
     ]);
     const kitchen=assignment?.kitchen??onsite;
     const revision=plan?.revisions[0];
+    const eligibleAgeGroups=revision?.ageGroups.filter(g=>permittedGroups.has(g.ageGroupId))??[];
+    const eligibleDishes=eligibleAgeGroups.length?revision?.items.filter(item=>
+      item.portions.length===0 || item.portions.some(p=>permittedGroups.has(p.ageGroupId)))??[]:[];
+    // Only return QR codes for the linked children's age groups, and never for
+    // a previous or revoked revision.
+    const latest=plan?await this.prisma.mealPlanRevision.findFirst({
+      where:{mealPlanId:plan.id},orderBy:{revisionNo:'desc'},
+      select:{id:true,status:true},
+    }):null;
+    const qrRows=plan&&revision&&latest?.id===revision.id&&latest.status==='APPROVED'
+      &&permittedGroups.size?await this.prisma.dishQr.findMany({
+        where:{mealPlanId:plan.id,revisionId:revision.id,revokedAt:null,
+          ageGroupId:{in:[...permittedGroups]}},
+        take:50,orderBy:{issuedAt:'asc'},
+        select:{publicToken:true,ageGroup:{select:{name:true}},
+          revisionItem:{select:{dishVersion:{select:{dish:{select:{name:true}}}}}}},
+      }):[];
     const sourceStages=asObject(meal?.stages);
     const stageIds=kitchen?.type==='CENTRAL'?['DISPATCHED','ARRIVED','PLATED','READY']:['PLATED','READY'];
     const publicStages=stageIds.map(id=>{
@@ -99,8 +135,10 @@ export class SupervisionService {
     return {
       schoolId,serviceDate:date,mealType,kitchenName:kitchen?.name??null,
       kitchenMode:kitchen?.type==='CENTRAL'?'CENTRAL_KITCHEN':'ON_SITE',
-      menu:revision?{servings:revision.ageGroups.reduce((total,row)=>total+row.plannedServings,0),
-        dishes:revision.items.map(row=>row.dishVersion.dish.name)}:null,
+      menu:eligibleAgeGroups.length?{servings:eligibleAgeGroups.reduce((total,row)=>total+row.plannedServings,0),
+        dishes:eligibleDishes.map(row=>row.dishVersion.dish.name)}:null,
+      qrs:qrRows.map(row=>({token:row.publicToken,dishName:row.revisionItem.dishVersion.dish.name,
+        ageGroup:row.ageGroup.name})),
       stages:publicStages,checks:checkStatuses,
       inspections:inspection.map(item=>({...item,inspectedAt:item.inspectedAt.toISOString().slice(0,10),
         publishedAt:item.publishedAt?.toISOString()??null})),
