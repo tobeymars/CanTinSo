@@ -87,3 +87,15 @@
 @media(max-width:720px){
   .auth-sidebar-profile{padding:15px 3px 18px}
 }
+
+.auth-sidebar-change-password{background:transparent!important;color:inherit!important;border:1px solid #ffffff55!important;margin-bottom:6px}
+.auth-change-password-backdrop{position:fixed;inset:0;z-index:400;display:grid;place-items:center;padding:20px;background:#14253aa8}
+.auth-change-password-dialog{width:min(100%,430px);display:grid;gap:13px;padding:26px;background:#fff;color:#203451;border-radius:16px;box-shadow:0 18px 50px #18243435;text-align:left}
+.auth-change-password-dialog h3{margin:0 0 5px;font-size:21px}
+.auth-change-password-dialog label{display:grid;gap:6px;font-size:12px;font-weight:700}
+.auth-change-password-dialog input{width:100%;padding:12px;border:1px solid #d4deea;border-radius:9px;color:#192d45}
+.auth-change-password-dialog p[role="alert"]{font-size:12px;color:#ad2929}
+.auth-change-password-dialog>div{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+.auth-change-password-dialog button{padding:10px 15px;border-radius:9px;border:1px solid #d5ddec;cursor:pointer}
+.auth-change-password-dialog button[type="submit"]{background:#175fbd;border-color:#175fbd;color:#fff;font-weight:700}
+.auth-change-password-dialog button:disabled{opacity:.5}
