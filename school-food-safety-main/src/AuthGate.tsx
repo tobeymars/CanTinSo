@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import LoginPage from "./LoginPage";
+import ParentActivationPage from "./ParentActivationPage";
 import "./AuthGate.css";
 import { useUI, type ActiveViewRole } from "./lib/store";
 import { clearSession, getAccessToken, validateSession, type AuthUser } from "./lib/authApi";
@@ -44,12 +45,13 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [checking, setChecking] = useState(true);
   const isPublicTrace = location.pathname.startsWith("/truy-xuat-suat/");
+  const isParentActivation=location.pathname==="/kich-hoat-phu-huynh";
   const setRole = useUI(state => state.setRole);
   const hasWorkspace = !!user && !!workspaceByBackendRole[user.role];
 
   useEffect(() => {
     let active = true;
-    if (isPublicTrace) { setChecking(false); return; }
+    if (isPublicTrace||isParentActivation) { setChecking(false); return; }
     if (!getAccessToken()) { setUser(null); setChecking(false); return; }
     setChecking(true);
     validateSession()
@@ -62,8 +64,9 @@ export default function AuthGate({ children }: { children: ReactNode }) {
       .catch(() => { if (active) { clearSession(); setUser(null); } })
       .finally(() => { if (active) setChecking(false); });
     return () => { active = false; };
-  }, [location.pathname, isPublicTrace, setRole]);
+  }, [location.pathname, isPublicTrace, isParentActivation, setRole]);
 
+  if (isParentActivation) return <ParentActivationPage/>;
   if (isPublicTrace) return <>{children}</>;
   if (checking) return <div className="login-loading">Đang kiểm tra phiên đăng nhập...</div>;
   if (!user) return <LoginPage onSuccess={value => { setUser(value); applyWorkspace(value, setRole); }} />;
