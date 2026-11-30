@@ -16,3 +16,8 @@
 .parent-supervision-photo-dialog h3{margin:0 40px 16px 0;font-size:17px}
 .parent-supervision-photo-dialog img{display:block;max-width:100%;max-height:75dvh;object-fit:contain;margin:auto;border-radius:10px}
 @media(max-width:600px){.parent-supervision-checks{grid-template-columns:1fr;padding:0 14px 14px}.parent-supervision-inspections{padding:0 14px 14px}.parent-supervision-summary{padding:0 14px 14px}}
+
+.parent-supervision-check.needs-attention{background:#fff6f2;border-color:#f0cbbd}
+.parent-supervision-check.needs-attention>svg{color:#b84c2e}
+.parent-public-qr{display:flex;flex-wrap:wrap;gap:10px;padding:14px 20px 20px}
+.parent-public-qr .journey-ready-qr{max-width:min(100%,380px)}
