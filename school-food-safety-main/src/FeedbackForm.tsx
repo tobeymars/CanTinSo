@@ -7,6 +7,8 @@ import { Check, ImagePlus, School as SchoolIcon, Send, ShieldCheck, X } from 'lu
 import { z } from 'zod'
 import Select from './components/ui/Select'
 import { demo, demoData } from './lib/data'
+import { getStoredUser } from './lib/authApi'
+import { submitParentFeedback } from './lib/parentFeedbackApi'
 import type { Feedback, FeedbackAttachment, School } from './lib/data'
 import { MAX_FEEDBACK_PHOTOS, prepareFeedbackPhoto } from './lib/feedback-images'
 
@@ -43,11 +45,15 @@ export default function FeedbackForm({ school, kind, close }: { school: School; 
     resolver: zodResolver(feedbackSchema),
     defaultValues: { kind: kind === 'MENU_SUGGESTION' ? 'MENU_SUGGESTION' : 'MEAL_QUALITY_REPORT', content: '' },
   })
+  const isRealParent=getStoredUser()?.role==='PARENT'
   const send = useMutation({
-    mutationFn: (values: FeedbackInput) => demoData.sendFeedback({ ...values, schoolId: school.id, attachments }),
+    mutationFn: (values: FeedbackInput) => isRealParent
+      ? submitParentFeedback({ ...values, schoolId: school.id, attachments })
+      : demoData.sendFeedback({ ...values, schoolId: school.id, attachments }),
     onSuccess: item => {
       setResult(item)
       void cache.invalidateQueries({ queryKey: ['feedback'] })
+      void cache.invalidateQueries({ queryKey: ['parent-feedback'] })
     },
   })
 
@@ -76,7 +82,7 @@ export default function FeedbackForm({ school, kind, close }: { school: School; 
       {result ? (
         <div className="success-state">
           <span className="success-icon"><Check /></span>
-          <p>{demo ? 'Đã lưu trên trình duyệt, chưa gửi đến nhà trường.' : 'Nhà trường đã tiếp nhận hồ sơ của bạn.'}</p>
+          <p>{isRealParent ? 'Đã gửi ý kiến đến nhà trường.' : 'Đã lưu trên trình duyệt, chưa gửi đến nhà trường.'}</p>
           <div className="case-code">{result.id}</div>
           <p className="muted">Bạn có thể xem lại tại Phản ánh & góp ý.</p>
           <button className="primary" onClick={close}>Hoàn tất</button>
