@@ -37,6 +37,104 @@ export class MealPlansService {
     return user.kitchenId;
   }
 
+  /**
+   * Parent-facing week view. The guardian/student relationship is checked in
+   * PostgreSQL, never inferred from schoolId or a client-provided age group.
+   * Only an approved revision and its matching age-group portions are exposed.
+   */
+  async parentWeek(user: AuthUser, studentId: string, week: string) {
+    if (user.role !== 'PARENT') throw new ForbiddenException('Chỉ phụ huynh được truy cập thực đơn học sinh.');
+    if (!/^[0-9a-f-]{36}$/i.test(studentId || '')) throw new BadRequestException('Mã học sinh không hợp lệ.');
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(week || '')) throw new BadRequestException('Ngày đầu tuần không hợp lệ.');
+    const start = new Date(week + 'T00:00:00.000Z');
+    if (Number.isNaN(start.getTime()) || start.toISOString().slice(0,10) !== week || start.getUTCDay() !== 1)
+      throw new BadRequestException('Vui lòng gửi ngày thứ Hai đầu tuần.');
+    const link = await this.prisma.studentGuardianLink.findFirst({
+      where: { guardianId: user.sub, studentId, student: { status: 'ACTIVE' } },
+      select: { student: { select: {
+        id: true, name: true, schoolId: true, code: true,
+        classroom: { select: { id: true, name: true, grade: true } },
+      } } },
+    });
+    if (!link) throw new ForbiddenException('Học sinh không nằm trong danh sách liên kết của phụ huynh.');
+    const student = link.student;
+    const grade = student.classroom?.grade;
+    // Do not guess a grade from the name of a class. A missing grade must
+    // be corrected in School > Classroom Management before publishing menus.
+    const code = grade === 1 || grade === 2 ? 'GRADES_1_2'
+      : grade === 3 || grade === 4 ? 'GRADES_3_4'
+      : grade === 5 ? 'GRADES_5'
+      : grade === 6 ? 'AGES_10_11'
+      : grade !== null && grade !== undefined && grade >= 7 && grade <= 9 ? 'GRADES_6_9'
+      : grade !== null && grade !== undefined && grade >= 10 && grade <= 12 ? 'GRADES_10_12'
+      : null;
+    const next = new Date(start);
+    next.setUTCDate(next.getUTCDate() + 7);
+    if (!code) return {
+      student: { id: student.id, name: student.name, schoolId: student.schoolId,
+        className: student.classroom?.name ?? null, grade: grade ?? null },
+      ageGroup: null, requiresGrade: true, days: [],
+    };
+    const group = await this.prisma.mealPlanAgeGroup.findUnique({
+      where: { code }, select: { id: true, code: true, name: true },
+    });
+    if (!group || !group.id) return {
+      student: { id: student.id, name: student.name, schoolId: student.schoolId,
+        className: student.classroom?.name ?? null, grade },
+      ageGroup: null, requiresGrade: true, days: [],
+    };
+    const plans = await this.prisma.mealPlan.findMany({
+      where: {
+        schoolId: student.schoolId, serviceDate: { gte: start, lt: next },
+        revisions: { some: { status: 'APPROVED', ageGroups: { some: { ageGroupId: group.id } } } },
+      },
+      select: {
+        serviceDate: true, mealType: true,
+        revisions: {
+          where: { status: 'APPROVED', ageGroups: { some: { ageGroupId: group.id } } },
+          orderBy: { revisionNo: 'desc' }, take: 1,
+          select: {
+            revisionNo: true,
+            ageGroups: { where: { ageGroupId: group.id }, select: { plannedServings: true } },
+            items: {
+              orderBy: [{ mealSlot: 'asc' }, { sequence: 'asc' }],
+              select: {
+                id: true, mealSlot: true, isDefault: true,
+                portions: { select: { ageGroupId: true } },
+                dishVersion: {
+                  select: {
+                    id: true, dish: { select: { name: true } },
+                    recipeSnapshot: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      orderBy: [{ serviceDate: 'asc' }, { mealType: 'asc' }],
+    });
+    return {
+      student: { id: student.id, name: student.name, schoolId: student.schoolId,
+        className: student.classroom?.name ?? null, grade },
+      ageGroup: group, requiresGrade: false,
+      days: plans.flatMap(plan => {
+        const revision = plan.revisions[0];
+        if (!revision) return [];
+        // A row with portions explicitly scoped to other age groups is not public for this child.
+        const items = revision.items.filter(item =>
+          item.portions.length === 0 || item.portions.some(portion => portion.ageGroupId === group.id));
+        return [{
+          date: plan.serviceDate.toISOString().slice(0,10),
+          mealType: plan.mealType,
+          plannedServings: revision.ageGroups[0]?.plannedServings ?? 0,
+          dishes: items.map(item => ({ id: item.id, name: item.dishVersion.dish.name,
+            mealSlot: item.mealSlot, isDefault: item.isDefault })),
+        }];
+      }),
+    };
+  }
+
   async list(user: AuthUser) {
     // School-side receiving staff: only the school's approved menus, never the
     // central kitchen's plans for other assigned schools or draft revisions.
