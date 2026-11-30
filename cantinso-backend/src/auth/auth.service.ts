@@ -2,9 +2,48 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service';
 import * as bcrypt from 'bcrypt';
+import { createHash } from 'crypto';
+import { BadRequestException } from '@nestjs/common';
 @Injectable()
 export class AuthService {
  constructor(private prisma: PrismaService, private jwt: JwtService) {}
+ async activateParent(token:string,password:string){
+  if(!/^[a-f0-9]{64}$/.test(token)||typeof password!=='string'||password.length<8||password.length>100)
+    throw new BadRequestException('Liên kết hoặc mật khẩu không hợp lệ.');
+  const tokenHash=createHash('sha256').update(token).digest('hex');
+  const entry=await this.prisma.parentActivationToken.findUnique({
+    where:{tokenHash},include:{user:{select:{role:true}}},
+  });
+  if(!entry||entry.usedAt||entry.expiresAt<=new Date()||entry.user.role!=='PARENT')
+    throw new BadRequestException('Liên kết kích hoạt đã hết hạn hoặc đã sử dụng.');
+  const passwordHash=await bcrypt.hash(password,12);
+  return this.prisma.$transaction(async tx=>{
+    const consumed=await tx.parentActivationToken.updateMany({
+      where:{id:entry.id,usedAt:null,expiresAt:{gt:new Date()}},data:{usedAt:new Date()},
+    });
+    if(consumed.count!==1)throw new BadRequestException('Liên kết đã được sử dụng.');
+    await tx.user.update({where:{id:entry.userId},data:{passwordHash,isActive:true}});
+    return {success:true,message:'Đã kích hoạt tài khoản. Bạn có thể đăng nhập.'};
+  });
+ }
+ async changeOwnPassword(userId:string,currentPassword:string,newPassword:string){
+  if(typeof newPassword!=='string'||newPassword.length<8||newPassword.length>100)
+    throw new BadRequestException('Mật khẩu mới phải từ 8 đến 100 ký tự.');
+  const user=await this.prisma.user.findUnique({where:{id:userId},select:{passwordHash:true,isActive:true}});
+  if(!user?.isActive||typeof currentPassword!=='string'||!(await bcrypt.compare(currentPassword,user.passwordHash)))
+    throw new BadRequestException('Mật khẩu hiện tại không đúng.');
+  await this.prisma.user.update({where:{id:userId},data:{passwordHash:await bcrypt.hash(newPassword,12)}});
+  return {success:true};
+ }
+ async parentChildren(userId:string){
+  const user=await this.prisma.user.findUnique({where:{id:userId},select:{role:true,isActive:true}});
+  if(!user?.isActive||user.role!=='PARENT')throw new BadRequestException('Chỉ tài khoản phụ huynh được xem học sinh liên kết.');
+  return this.prisma.studentGuardianLink.findMany({
+   where:{guardianId:userId,student:{status:'ACTIVE'}},
+   select:{student:{select:{id:true,code:true,name:true,schoolId:true,school:{select:{id:true,name:true}},classroom:{select:{name:true}}}}},
+   orderBy:{verifiedAt:'asc'},
+  }).then(rows=>rows.map(row=>row.student));
+ }
  async profile(id: string) {
   const user=await this.prisma.user.findUnique({
     where:{id},
