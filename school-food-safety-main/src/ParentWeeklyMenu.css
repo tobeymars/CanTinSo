@@ -32,3 +32,22 @@
 @media(max-width:1250px){.parent-weekly-days{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:700px){.parent-weekly-menu{padding:15px}.parent-weekly-days{grid-template-columns:repeat(2,minmax(0,1fr))}.parent-weekly-group{width:100%}}
 @media(max-width:400px){.parent-weekly-days{grid-template-columns:1fr}.parent-weekly-day{gap:9px}}
+
+/* Keep the familiar seven-column timetable visible for verified parent accounts. */
+.parent-weekly-timetable-scroll{width:100%;max-width:100%;overflow-x:auto;border:1px solid var(--border,#e3eaf3);border-radius:14px;scrollbar-width:thin;background:var(--surface,#fff)}
+.parent-weekly-timetable{display:grid;grid-template-columns:128px repeat(7,minmax(150px,1fr));min-width:1178px}
+.parent-weekly-timetable-corner,.parent-weekly-timetable-day{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:75px;padding:12px 9px;border:0;border-bottom:1px solid var(--border,#e3eaf3);background:var(--surface-alt,#f3f6fa);color:var(--text,#20314b)}
+.parent-weekly-timetable-corner{position:sticky;left:0;z-index:3;text-transform:uppercase;font-size:11px;font-weight:800;letter-spacing:.04em}
+.parent-weekly-timetable-day{border-left:1px solid var(--border,#e3eaf3);font-size:11px;cursor:pointer}
+.parent-weekly-timetable-day span{color:var(--muted,#61718a);font-weight:700}
+.parent-weekly-timetable-day strong{font-size:15px;font-variant-numeric:tabular-nums}
+.parent-weekly-timetable-day.is-active{background:#e9f2ff;color:#1a5aa8}
+.parent-weekly-timetable-row{display:contents}
+.parent-weekly-timetable-meal-title{position:sticky;left:0;z-index:2;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:9px;min-height:125px;padding:13px 9px;border-bottom:1px solid var(--border,#e3eaf3);background:var(--surface-alt,#f3f6fa);font-size:12px;color:var(--text,#263b56);text-align:center}
+.parent-weekly-timetable-meal-title svg{color:#2c6ec4}
+.parent-weekly-timetable-cell{display:flex;align-items:flex-start;min-height:125px;padding:13px 11px;border-left:1px solid var(--border,#e3eaf3);border-bottom:1px solid var(--border,#e3eaf3);overflow-wrap:anywhere}
+.parent-weekly-timetable-cell.is-active{background:color-mix(in srgb,var(--surface,#fff) 90%,#d9eaff)}
+.parent-weekly-timetable-cell ul{padding:0;margin:0;list-style:none;width:100%;display:grid;gap:7px}
+.parent-weekly-timetable-cell li{font-size:12px;line-height:1.4;font-weight:600;padding:9px 10px;border:1px solid var(--border,#e3eaf3);border-radius:9px;background:var(--surface-alt,#f7f9fc)}
+.parent-weekly-timetable-no-menu{display:block;align-self:center;margin:auto;text-align:center;font-size:11px;color:var(--muted,#79869a);line-height:1.5}
+.parent-weekly-timetable-day:focus-visible{outline:2px solid #2869ba;outline-offset:-3px}
