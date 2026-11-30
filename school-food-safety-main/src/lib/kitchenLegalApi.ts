@@ -21,6 +21,14 @@ function normalize(row: any): KitchenLegalRecord {
   return { ...row, issuedAt: day(row.issuedAt), expiresAt: day(row.expiresAt), updatedAt: day(row.updatedAt), custom: true,
     attachments: Array.isArray(row.attachments) ? row.attachments.map((a: any) => ({ ...a, type: a.mimeType, addedAt: a.createdAt })) : [] }
 }
+/** Public projection only. The backend validates the parent's linked student
+ * at the selected school and redacts evidence, attachments and internal notes. */
+export async function listParentKitchenLegal(schoolId: string): Promise<KitchenLegalRecord[]> {
+  return (await request<any[]>('/parent-public?schoolId='+encodeURIComponent(schoolId))).map(normalize)
+}
+export async function getParentKitchenLegal(schoolId: string, id: string): Promise<KitchenLegalRecord> {
+  return normalize(await request<any>('/parent-public/'+encodeURIComponent(id)+'?schoolId='+encodeURIComponent(schoolId)))
+}
 export async function listKitchenLegal(): Promise<KitchenLegalRecord[]> { return (await request<any[]>('')).map(normalize) }
 export async function getKitchenLegal(id: string): Promise<KitchenLegalRecord> { return normalize(await request<any>(`/${encodeURIComponent(id)}`)) }
 export async function saveKitchenLegal(value: LegalDocument): Promise<KitchenLegalRecord> {
