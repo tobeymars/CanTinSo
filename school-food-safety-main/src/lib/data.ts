@@ -1,4 +1,5 @@
 import readyServingDemo from '../assets/ready-service-demo.jpg'
+import {getStoredUser} from './authApi'
 import { boardingMenuRepository, defaultMealDish, gradeForSchool, parentMealChoiceRepository } from './boardingMenu'
 import type { BoardingMealType } from './boardingMenu'
 import { dishImage } from './dishImages'
@@ -204,6 +205,14 @@ export const demoData = {
   /** Không truyền `viewer` (hoặc phụ huynh): chỉ trả ảnh đã được BGH xác nhận. */
   day: async (school: School, date: string, viewer?: Actor, mealType: BoardingMealType = 'LUNCH'): Promise<DayData> => {
     await pause()
+    // A genuine PARENT account must never inherit invented DEMO serving times,
+    // quantities or confirmations while the public meal reader is pending.
+    if(getStoredUser()?.role==='PARENT')return {
+      serviceDate:date,mealType,servings:0,suppliers:0,dishes:[],dishDetails:[],
+      events:[],kitchen:'Đang cập nhật bếp phục vụ',photo:readyServingDemo,updatedAt:'—',
+      transportDistanceKm:null,transportDurationMinutes:null,
+      publicInspection:null,mealUseByAt:null,
+    };
     const showUnconfirmedPhotos = viewer ? canViewUnconfirmedMealPhotos(viewer, mealScope(school)) : false
     const stored = JSON.parse(localStorage.getItem('demo-admin-meals') ?? '[]') as {schoolId:string;date:string;mealType?:BoardingMealType;servings:number;dishes:string[];portions?:Record<string,number>;events:{status:string;time:string;confirmed:boolean;photos?:unknown;actorLabel?:unknown}[]}[]
     // Bản ghi cũ thiếu mealType mặc định là LUNCH. Không sử dụng nhật ký của bữa khác.
