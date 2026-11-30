@@ -126,6 +126,8 @@ model User {
   notifications UserNotification[]
   guardianStudents StudentGuardianLink[]
   activationTokens ParentActivationToken[]
+  submittedFeedbacks ParentSchoolFeedback[] @relation("ParentFeedbackAuthor")
+  feedbackReplies ParentSchoolFeedback[] @relation("ParentFeedbackResponder")
   fullName     String   @map("full_name")
   role         UserRole @default(SCHOOL_STAFF)
   isActive     Boolean  @default(true) @map("is_active")
@@ -188,6 +190,7 @@ model School {
   supervisionMeals     SupervisionMeal[]
   foodSafetyChecks     FoodSafetyCheck[]
   publicInspectionRecords PublicInspectionRecord[]
+  parentFeedbacks ParentSchoolFeedback[]
   hikvisionEnrollments HikvisionStudentEnrollment[]
   createdAt            DateTime                     @default(now()) @map("created_at")
   updatedAt            DateTime                     @updatedAt @map("updated_at")
@@ -1083,4 +1086,27 @@ model ParentActivationToken {
   user User @relation(fields:[userId],references:[id],onDelete:Cascade)
   @@index([userId,expiresAt])
   @@map("parent_activation_tokens")
+}
+
+/** Private parent-to-school feedback. Attachments are compressed JPEG data URLs,
+ * never exposed to users outside the guardian and school administration. */
+model ParentSchoolFeedback {
+  id String @id @default(uuid()) @db.Uuid
+  schoolId String @map("school_id") @db.Uuid
+  parentId String @map("parent_id") @db.Uuid
+  kind String
+  content String
+  attachments Json @default("[]")
+  status String @default("RECEIVED")
+  reply String?
+  repliedById String? @map("replied_by_id") @db.Uuid
+  repliedAt DateTime? @map("replied_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  school School @relation(fields:[schoolId],references:[id],onDelete:Restrict)
+  parent User @relation("ParentFeedbackAuthor",fields:[parentId],references:[id],onDelete:Restrict)
+  repliedBy User? @relation("ParentFeedbackResponder",fields:[repliedById],references:[id],onDelete:SetNull)
+  @@index([schoolId,createdAt])
+  @@index([parentId,createdAt])
+  @@map("parent_school_feedbacks")
 }
