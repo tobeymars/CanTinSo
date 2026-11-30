@@ -4,9 +4,10 @@ const BASE=import.meta.env.VITE_API_BASE_URL||'http://localhost:3000/api/v1';
 export type ParentPublicSupervision={
  schoolId:string;serviceDate:string;mealType:'BREAKFAST'|'LUNCH'|'SNACK';
  kitchenName:string|null;kitchenMode:'CENTRAL_KITCHEN'|'ON_SITE';
+ transportDistanceKm:number|null;transportDurationMinutes:number|null;
  menu:{servings:number;dishes:string[]}|null;
  stages:Array<{status:string;confirmed:boolean;time:string|null;photos:string[]}>;
- checks:Array<{id:string;confirmed:boolean}>;
+ checks:Array<{id:string;confirmed:boolean;status:'confirmed'|'needs_attention'|'revision_requested'|'not_reported'}>;
  qrs:Array<{token:string;dishName:string;ageGroup:string}>;
  inspections:Array<{id:string;title:string;recordNumber:string;authority:string;inspectedAt:string;
  publishedAt:string|null;scope:string;summary:string;findingCount:number;outcome:'follow_up_required'|'no_follow_up'}>;
