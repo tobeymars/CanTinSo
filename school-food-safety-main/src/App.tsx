@@ -980,10 +980,7 @@ function Login({ close }: { close: () => void }) {
           </button>
         ))}
       </div>
-      <p className="demo-note">
-        DEMO · Thao tác chỉ lưu trên trình duyệt hiện tại, không gửi tới đơn vị
-        thật.
-      </p>
+
     </Dialog>
   );
 }
@@ -1534,7 +1531,7 @@ function Shell() {
               <div className="hero-bottom">
                 <span>
                   <span className="live-dot" />
-                  {isRealSchoolAdmin || isRealKitchenAccount || isSchoolKitchenReceiver ? "Dữ liệu hệ thống" : demo ? "Thông tin tham khảo" : "Thông tin công khai"}
+                  {isRealSchoolAdmin || isRealKitchenAccount || isSchoolKitchenReceiver ? "Dữ liệu hệ thống" : demo ? null : "Thông tin công khai"}
                 </span>
                 <span className="hero-separator" />
                 <span>
@@ -1647,12 +1644,7 @@ function Shell() {
                       </NavLink>
                     ))}
                   </div>
-                  <span className="updated">
-                    <span />{" "}
-                    {isAuthenticatedWorkspace ? "Dữ liệu hệ thống · Theo phạm vi tài khoản" : demo
-                      ? "Thông tin theo phạm vi vai trò"
-                      : "Dữ liệu theo phạm vi được cấp"}
-                  </span>
+
                 </div>
               )}
               {role === "culture_social_office" && location.pathname === "/thuc-don" && (
