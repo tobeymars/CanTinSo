@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Delete, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { CurrentUser, AuthUser } from '../common/current-user.decorator';
 import { Roles } from '../common/roles.decorator';
@@ -49,6 +49,22 @@ export class UsersController {
   @Roles('SUPER_ADMIN', 'UBND_ADMIN')
   assignCentralKitchenSchools(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() body: {schoolIds?:string[]}) {
     return this.users.assignCentralKitchenSchools(user,id,body?.schoolIds);
+  }
+
+  @Get('parents')
+  @Roles('SCHOOL_ADMIN')
+  parentRoster(@CurrentUser() user:AuthUser){return this.users.parentRoster(user)}
+
+  @Post('parents')
+  @Roles('SCHOOL_ADMIN')
+  registerGuardian(@CurrentUser() user:AuthUser,@Body() body:{email?:string;fullName?:string;studentIds?:string[]}){
+    return this.users.registerGuardian(user,body);
+  }
+
+  @Delete('parents/links/:linkId')
+  @Roles('SCHOOL_ADMIN')
+  unlinkGuardian(@CurrentUser() user:AuthUser,@Param('linkId') linkId:string){
+    return this.users.unlinkGuardian(user,linkId);
   }
 
   @Get()
