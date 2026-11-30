@@ -86,7 +86,7 @@ export class SupervisionService {
             items:{select:{portions:{select:{ageGroupId:true}},
               dishVersion:{select:{dish:{select:{name:true}}}}}}}}},
       }),
-      this.prisma.supervisionMeal.findFirst({where:{schoolId,serviceDate,mealType},select:{checks:true,stages:true}}),
+      this.prisma.supervisionMeal.findFirst({where:{schoolId,serviceDate,mealType},select:{checks:true,stages:true,approvals:true}}),
       this.prisma.publicInspectionRecord.findMany({
         where:{schoolId,serviceDate,mealType,status:'PUBLISHED'},
         orderBy:{publishedAt:'desc'},
@@ -120,13 +120,17 @@ export class SupervisionService {
           revisionItem:{select:{dishVersion:{select:{dish:{select:{name:true}}}}}}},
       }):[];
     const sourceStages=asObject(meal?.stages);
+    const recordedChecks=asObject(meal?.checks);
+    const latestApproval=asArray(meal?.approvals).at(-1);
+    const photoPublished=typeof latestApproval?.snapshot==='string'
+      && latestApproval.snapshot===canonical({checks:recordedChecks,journey:sourceStages});
     const stageIds=kitchen?.type==='CENTRAL'?['DISPATCHED','ARRIVED','PLATED','READY']:['PLATED','READY'];
     const publicStages=stageIds.map(id=>{
       const raw=asObject(sourceStages[id]);
       const confirmed=raw.confirmed===true;
       return {status:id,confirmed,
         time:confirmed&&typeof raw.time==='string'?raw.time:null,
-        photos:confirmed&&id==='READY'?
+        photos:photoPublished&&confirmed&&id==='READY'?
           asArray(raw.photos).filter((p):p is string=>typeof p==='string'&&p.startsWith('data:image/')).slice(0,3):[],
       };
     });
