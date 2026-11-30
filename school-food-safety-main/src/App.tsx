@@ -1114,7 +1114,7 @@ function Shell() {
     availableSchools.find((s) => s.id === schoolId) ??
     availableSchools[0] ??
     (isRealParent || isWardWorkspace || isRealSchoolAdmin || isSchoolKitchenReceiver || isRealOnSiteKitchen
-      ? { id: "", name: schoolQuery.isError ? "Không tải được trường của tài khoản" : "Đang tải trường được gán…", address: "", mode: "ON_SITE" as const }
+      ? { id: "", name: schoolQuery.isError ? "Không tải được trường của tài khoản" : isRealParent && schoolQuery.isSuccess && !schoolQuery.data?.length ? "Chưa có học sinh được liên kết" : "Đang tải trường được gán…", address: "", mode: "ON_SITE" as const }
       : isRealCentralKitchen
         ? { id: "", name: realKitchenQuery.isError ? "Không tải được trường được phân công" : "Chưa có trường được phân công", address: "", mode: "CENTRAL_KITCHEN" as const }
         : demoSchools[0]!);
