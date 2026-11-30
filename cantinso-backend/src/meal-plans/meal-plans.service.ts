@@ -62,7 +62,7 @@ export class MealPlansService {
     // When missing, parse only the explicit numeric grade prefix (1A2, 1A, Lớp 10A1).
     // Never infer a grade from a student's age or free-text substring.
     const className = student.classroom?.name?.trim() ?? '';
-    const classMatch = /^(?:lớp\\s*)?(1[0-2]|[1-9])(?=[A-Za-zÀ-ỹ0-9.\\s-]|$)/iu.exec(className);
+    const classMatch = /^(?:lớp\s*)?(1[0-2]|[1-9])(?=[A-Za-zÀ-ỹ0-9.\s-]|$)/iu.exec(className);
     const grade = student.classroom?.grade ?? (classMatch ? Number(classMatch[1]) : null);
     const code = grade === 1 || grade === 2 ? 'GRADES_1_2'
       : grade === 3 || grade === 4 ? 'GRADES_3_4'
