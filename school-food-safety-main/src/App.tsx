@@ -2033,7 +2033,7 @@ function Shell() {
                                   : "Phản ánh chất lượng"}
                               </strong>
                               <Badge amber>
-                                {'reply' in f && f.reply ? 'Đã phản hồi' : 'Đã tiếp nhận'}
+                                {'reply' in f && typeof f.reply==='string' && f.reply ? 'Đã phản hồi' : 'Đã tiếp nhận'}
                               </Badge>
                             </div>
                             <p>{f.content}</p>
@@ -2055,10 +2055,10 @@ function Shell() {
                               {f.id} ·{" "}
                               {new Date(f.createdAt).toLocaleString("vi-VN")}
                             </small>
-                            {('reply' in f ? f.reply : demoData.reply(f.id)) && (
+                            {(('reply' in f && typeof f.reply==='string') ? f.reply : demoData.reply(f.id)) && (
                               <blockquote className="parent-reply">
                                 <strong>Phản hồi từ nhà trường</strong>
-                                <p>{'reply' in f ? f.reply : demoData.reply(f.id)}</p>
+                                <p>{('reply' in f && typeof f.reply==='string') ? f.reply : demoData.reply(f.id)}</p>
                               </blockquote>
                             )}
                           </article>
