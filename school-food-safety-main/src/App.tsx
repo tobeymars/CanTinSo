@@ -99,6 +99,7 @@ const RealDishQrTracePage = lazy(() => import("./RealDishQrTracePage"));
 const BoardingMenuManager = lazy(() => import("./BoardingMenuManager"));
 const RealBoardingMenuManager = lazy(() => import("./RealBoardingMenuManager"));
 const ParentWeeklyMenu = lazy(() => import("./ParentWeeklyMenu"));
+const ParentSupervisionContent = lazy(() => import("./ParentSupervisionContent"));
 const KitchenDishCatalog = lazy(() => import("./KitchenDishCatalog"));
 const DishApprovalInbox = lazy(() => import("./DishApprovalInbox"));
 const FeedbackForm = lazy(() => import("./FeedbackForm"));
@@ -854,7 +855,7 @@ function SupervisionSection({
               const summary = dailyMenuError
                 ? "Chưa tải được thực đơn"
                 : isServerSupervisionScope({schoolId:school.id,serviceDate:date,mealType:option.value})
-                  ? "Xem thực đơn được duyệt"
+                  ? getStoredUser()?.role === 'PARENT' ? 'Xem dữ liệu giám sát công khai' : "Xem thực đơn được duyệt"
                   : dailyMenuLoading || !dailyMenu
                     ? "Đang tải thực đơn…"
                     : dishNames || "Chưa cập nhật món";
@@ -877,7 +878,11 @@ function SupervisionSection({
         </div>
       </section>
       <SupervisionDateNotice date={date} serverMode={isServerSupervisionScope({schoolId:school.id,serviceDate:date,mealType})}/>
-      {error ? (
+      {getStoredUser()?.role === 'PARENT' ? (
+        <Suspense fallback={<div className="loading-grid" role="status" aria-label="Đang tải giám sát công khai"><div className="skeleton"/></div>}>
+          <ParentSupervisionContent school={school} date={date} mealType={mealType}/>
+        </Suspense>
+      ) : error ? (
         <div className="error-panel" role="alert"><strong>Chưa tải được giám sát {mealLabel}</strong><p>Không sử dụng dữ liệu của bữa khác để thay thế.</p><button type="button" className="outline" onClick={onRetry}>Thử lại</button></div>
       ) : loading || !data ? (
         <div className="loading-grid" role="status" aria-label={`Đang tải giám sát ${mealLabel}`}><div className="skeleton"/><div className="skeleton"/></div>
@@ -1140,13 +1145,13 @@ function Shell() {
     queryFn: () => demoData.day(school, date, undefined, supervisionMealType),
     enabled:
       location.pathname === "/giam-sat" &&
-      !!schoolQuery.data && !isSchoolKitchenReceiver && !isRealOnSiteKitchen && !isRealCentralKitchen,
+      !!schoolQuery.data && !isRealParent && !isSchoolKitchenReceiver && !isRealOnSiteKitchen && !isRealCentralKitchen,
   });
   const supervisionDailyMenuQuery = useQuery({
     queryKey: ["supervision-daily-menu", school.id, date],
     queryFn: () => Promise.all(parentMealOptions.map(option =>
       demoData.day(school, date, demoMealViewer("parent", school), option.value))),
-    enabled: location.pathname === "/giam-sat" && !!schoolQuery.data && !isSchoolKitchenReceiver && !isRealOnSiteKitchen && !isRealCentralKitchen,
+    enabled: location.pathname === "/giam-sat" && !!schoolQuery.data && !isRealParent && !isSchoolKitchenReceiver && !isRealOnSiteKitchen && !isRealCentralKitchen,
   });
   /** Vai trò tác nghiệp và phụ huynh dùng chung cấu trúc bảng; chế độ công khai chỉ đọc dữ liệu được phép hiển thị. */
   const sharedAdminArea =
@@ -1686,10 +1691,10 @@ function Shell() {
                     <SupervisionSection
                       school={school}
                       date={date}
-                      data={(isSchoolKitchenReceiver || isRealOnSiteKitchen || isRealCentralKitchen) ? emptyRealSupervisionDay(date,supervisionMealType) : supervisionData}
+                      data={(isRealParent || isSchoolKitchenReceiver || isRealOnSiteKitchen || isRealCentralKitchen) ? emptyRealSupervisionDay(date,supervisionMealType) : supervisionData}
                       dailyMenu={supervisionDailyMenuQuery.data}
-                      dailyMenuLoading={(isSchoolKitchenReceiver || isRealOnSiteKitchen || isRealCentralKitchen) ? false : supervisionDailyMenuQuery.isLoading}
-                      dailyMenuError={(isSchoolKitchenReceiver || isRealOnSiteKitchen || isRealCentralKitchen) ? false : supervisionDailyMenuQuery.isError}
+                      dailyMenuLoading={(isRealParent || isSchoolKitchenReceiver || isRealOnSiteKitchen || isRealCentralKitchen) ? false : supervisionDailyMenuQuery.isLoading}
+                      dailyMenuError={(isRealParent || isSchoolKitchenReceiver || isRealOnSiteKitchen || isRealCentralKitchen) ? false : supervisionDailyMenuQuery.isError}
                       mealType={supervisionMealType}
                       role={role}
                       onMealTypeChange={setSupervisionMealType}
