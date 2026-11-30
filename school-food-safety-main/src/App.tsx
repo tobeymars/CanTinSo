@@ -98,6 +98,7 @@ const PortionTracePage = lazy(() => import("./PortionTracePage"));
 const RealDishQrTracePage = lazy(() => import("./RealDishQrTracePage"));
 const BoardingMenuManager = lazy(() => import("./BoardingMenuManager"));
 const RealBoardingMenuManager = lazy(() => import("./RealBoardingMenuManager"));
+const ParentWeeklyMenu = lazy(() => import("./ParentWeeklyMenu"));
 const KitchenDishCatalog = lazy(() => import("./KitchenDishCatalog"));
 const DishApprovalInbox = lazy(() => import("./DishApprovalInbox"));
 const FeedbackForm = lazy(() => import("./FeedbackForm"));
@@ -1161,7 +1162,7 @@ function Shell() {
         })),
       ),
     enabled:
-      role === "parent" &&
+      role === "parent" && !isRealParent &&
       location.pathname === "/bua-an" &&
       !!schoolQuery.data,
   });
@@ -1842,7 +1843,11 @@ function Shell() {
                     <>
                       {location.pathname === "/bua-an" && (
                         <>
-                          {weeklyQuery.isError ? (
+                          {isRealParent ? (
+                            <Suspense fallback={<div className="loading-grid" role="status" aria-label="Đang tải thực đơn học sinh"><div className="skeleton"/></div>}>
+                              <ParentWeeklyMenu schoolId={school.id} selectedDate={date} onSelectDate={selectWeeklyDay}/>
+                            </Suspense>
+                          ) : weeklyQuery.isError ? (
                             <div className="error-panel" role="alert">
                               <strong>Chưa tải được thực đơn tuần</strong>
                               <p>Vui lòng kiểm tra kết nối và thử lại.</p>
