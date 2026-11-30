@@ -51,7 +51,7 @@ export default function PortionQrPanel({role,school,date}:{role:ViewRole;school:
     try {
       const created=portionQrDemo.issue({actor,scope,idempotencyKey:crypto.randomUUID(),schoolName:school.name,kitchenName,dishNames:dishes})
       setSelectedToken(created[0]?.publicToken??null)
-      setNotice(`Đã phát hành ${created.length.toLocaleString('vi-VN')} QR DEMO, mỗi mã gắn với đúng một món của ${mealLabels[mealType].toLocaleLowerCase('vi-VN')}.`)
+      setNotice(`Đã phát hành ${created.length.toLocaleString('vi-VN')} QR, mỗi mã gắn với đúng một món của ${mealLabels[mealType].toLocaleLowerCase('vi-VN')}.`)
     } catch(caught) {
       const code=caught instanceof Error?caught.message:''
       setError(code==='ACTIVE_BATCH_EXISTS'?'Bữa ăn đã có QR món đang hoạt động. Muốn thay đổi thực đơn QR, hãy thu hồi lô cũ và phát hành lại.':code==='FORBIDDEN'?'Tài khoản này không phải bếp trung tâm được gán.':'Không thể phát hành QR món ăn. Vui lòng kiểm tra thực đơn và thử lại.')
