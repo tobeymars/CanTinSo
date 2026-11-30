@@ -63,22 +63,27 @@ export default function ParentWeeklyMenu({schoolId,selectedDate,onSelectDate}:Pr
     {menuQuery.isLoading?<div className="parent-weekly-state" role="status">Đang tải thực đơn đã duyệt…</div>:
      menuQuery.isError?<div className="parent-weekly-state error"><AlertCircle size={18}/> Không tải được thực đơn tuần của học sinh. <button onClick={()=>void menuQuery.refetch()}>Thử lại</button></div>:
      menuQuery.data?.requiresGrade?<div className="parent-weekly-state error"><AlertCircle size={18}/> Học sinh chưa được gán lớp hoặc khối lớp hợp lệ. BGH cần cập nhật thông tin lớp trước khi xem thực đơn.</div>:
-     <div className="parent-weekly-days">{days.map((date,i)=>{
-      const meals=byDate.get(date)??[];
-      return <article key={date} className={'parent-weekly-day'+(date===selectedDate?' selected':'')}>
-       <div className="parent-weekly-day-head">
-        <span className="parent-weekly-day-number"><small>{i===6?'CN':`T${i+2}`}</small><strong>{date.slice(8)}</strong></span>
-        <div><strong>{weekdayLabel(date)}</strong><small>{compactDateLabel(date)}</small></div>
-       </div>
-       <div className="parent-weekly-meals">
-        {meals.length?meals.slice().sort((a,b)=>order.indexOf(a.mealType)-order.indexOf(b.mealType)).map(meal=><div key={meal.mealType} className="parent-weekly-meal">
-         <strong><Utensils size={13}/>{mealLabels[meal.mealType]??meal.mealType}</strong>
-         {meal.dishes.length?<ul>{meal.dishes.map(dish=><li key={dish.id}>{dish.name}</li>)}</ul>:<span>Chưa có món áp dụng cho nhóm lớp này</span>}
-        </div>):<p className="parent-weekly-no-menu">Chưa có thực đơn được duyệt</p>}
-       </div>
-       <button type="button" className="parent-weekly-open-day" onClick={()=>onSelectDate(date)}>Xem ngày này <ChevronRight size={15}/></button>
-      </article>;
-     })}</div>}
+     <div className="parent-weekly-timetable-scroll" role="region" tabIndex={0} aria-label="Thời khóa biểu thực đơn trong tuần, cuộn ngang để xem đủ 7 ngày">
+      <div className="parent-weekly-timetable" role="table" aria-label="Thực đơn tuần của học sinh theo từng bữa">
+       <div className="parent-weekly-timetable-corner" role="columnheader">Bữa ăn</div>
+       {days.map((date,i)=><button type="button" role="columnheader" key={date}
+        className={'parent-weekly-timetable-day'+(date===selectedDate?' is-active':'')}
+        onClick={()=>onSelectDate(date)} title={'Xem ngày '+compactDateLabel(date)}>
+        <span>{i===6?'Chủ nhật':weekdayLabel(date)}</span><strong>{date.slice(8,10)}/{date.slice(5,7)}</strong>
+       </button>)}
+       {order.filter(type=>type!=='DINNER').map(type=><div className="parent-weekly-timetable-row" role="row" key={type}>
+        <div className="parent-weekly-timetable-meal-title" role="rowheader"><Utensils size={17}/><strong>{mealLabels[type]}</strong></div>
+        {days.map(date=>{
+          const item=byDate.get(date)?.find(meal=>meal.mealType===type);
+          return <div className={'parent-weekly-timetable-cell'+(date===selectedDate?' is-active':'')} role="cell" key={date}>
+           {item?.dishes.length
+            ? <ul>{item.dishes.map(dish=><li key={dish.id}>{dish.name}</li>)}</ul>
+            : <span className="parent-weekly-timetable-no-menu">Chưa có thực đơn được duyệt</span>}
+          </div>;
+        })}
+       </div>)}
+      </div>
+     </div>}
     <p className="parent-weekly-footer">Thực đơn chỉ hiển thị cho nhóm lớp của học sinh được BGH xác minh. Không thể chuyển sang nhóm lớp khác.</p>
    </>}
  </section>;
