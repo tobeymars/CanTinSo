@@ -265,7 +265,7 @@ function MealPortionSummary({ data }: { data: DayData }) {
             <h3>Nguyên liệu cho bữa ăn hôm nay</h3>
           </div>
         </div>
-        <span className="meal-portion-demo">DEMO · Ước tính</span>
+        <span className="meal-portion-demo">Ước tính</span>
       </div>
       {data.dishDetails.length === 0 ? (
         <p className="meal-portion-empty">
@@ -467,14 +467,14 @@ function MealDayDetail({
             alt={
               readyPhoto
                 ? "Ảnh mốc Sẵn sàng phục vụ đã công khai"
-                : "Ảnh minh họa bữa ăn DEMO"
+                : "Ảnh minh họa bữa ăn"
             }
           />
           <span className={`photo-demo ${readyPhoto ? "actual" : ""}`}>
             <span />
             {readyPhoto
               ? `Ảnh thực tế khi sẵn sàng · ${readyEvent?.time}`
-              : "Ảnh minh họa DEMO · Chưa có ảnh xác minh"}
+              : "Ảnh minh họa · Chưa có ảnh xác minh"}
           </span>
           <span className="photo-tag">
             <Utensils size={13} />{" "}
@@ -496,7 +496,7 @@ function MealDayDetail({
                 ? readyEvent?.confirmed
                   ? "Đã xác nhận"
                   : "Đã báo cáo"
-                : "Kế hoạch DEMO"}
+                : "Kế hoạch"}
             </Badge>
           </div>
           <div className="dish-list">
@@ -613,7 +613,7 @@ function PublicInspectionCard({
   return (
     <section
       className="card detail-section public-inspection-card"
-      aria-label="Hồ sơ kiểm tra công khai DEMO"
+      aria-label="Hồ sơ kiểm tra công khai"
     >
       <div className="card-header">
         <div>
@@ -624,7 +624,7 @@ function PublicInspectionCard({
       </div>
       <article className="inspection-record">
         <div className="inspection-record-top">
-          <span className="inspection-demo-label">DEMO</span>
+          
           <span className="inspection-published">
             <CheckCircle2 size={14} />
             Đã chốt · Đã công khai
@@ -691,7 +691,7 @@ function PublicInspectionCard({
       <div className="privacy">
         <CircleHelp size={20} />
         <p>
-          Đây là dữ liệu minh họa, không phải biên bản thật. Kết quả chỉ phản
+          Thông tin tham khảo, không phải biên bản kiểm tra chính thức. Kết quả chỉ phản
           ánh phạm vi và thời điểm kiểm tra được nêu, không tự động chứng minh
           an toàn cho từng suất ăn.
         </p>
@@ -771,7 +771,7 @@ function SupervisionMealContent({
   return (
     <>
       {serverMode && (contextQuery.isLoading || serverQuery.isLoading) && <p className="muted" role="status">Đang tải thực đơn, kho và nhật ký từ hệ thống…</p>}
-      {serverMode && (contextQuery.isError || serverQuery.isError) && <p className="error" role="alert">Không đọc được dữ liệu giám sát từ máy chủ. Không sử dụng dữ liệu DEMO để thay thế.</p>}
+      {serverMode && (contextQuery.isError || serverQuery.isError) && <p className="error" role="alert">Không đọc được dữ liệu giám sát từ máy chủ. Vui lòng thử lại.</p>}
       <section className="supervision-meal-overview" aria-label={`Tổng quan giám sát ${mealLabel}`}>
         <div><small>Suất dự kiến · {mealLabel}</small><strong>{effectiveData.servings.toLocaleString("vi-VN")}</strong></div>
         <div><small>Món trong thực đơn</small><strong>{effectiveData.dishes.length.toLocaleString("vi-VN")}</strong></div>
@@ -793,8 +793,8 @@ function SupervisionMealContent({
               url: publishedPhoto ?? placeholderPhoto,
               title: `Ảnh bước Sẵn sàng phục vụ · ${mealLabel}`,
               description: publishedPhoto
-                ? "Ảnh được ghi nhận và đã công khai trong chế độ DEMO."
-                : "Ảnh minh họa DEMO; chưa có ảnh thực tế được duyệt công khai.",
+                ? "Ảnh đã được ghi nhận và công khai."
+                : "Ảnh minh họa; chưa có ảnh thực tế được duyệt công khai.",
             })
           }
         />
@@ -1289,7 +1289,7 @@ function Shell() {
             <small>
               {role === "parent"
                 ? "Đồng hành cùng nhà trường"
-                : isRealSchoolAdmin ? "Quản lý trường được phân công" : isAuthenticatedWorkspace ? "Không gian quản lý" : "Không gian làm việc DEMO"}
+                : isRealSchoolAdmin ? "Quản lý trường được phân công" : isAuthenticatedWorkspace ? "Không gian quản lý" : "Không gian làm việc"}
             </small>
           </div>
           <span className="small-dot" />
@@ -1338,7 +1338,7 @@ function Shell() {
           ) : (
             <button className="profile" onClick={() => setModal("login")}>
               <span className="avatar">PH</span>
-              <span>{displayRole}<small>Chuyển không gian DEMO</small></span>
+              <span>{displayRole}<small>Chuyển không gian</small></span>
               <LogIn size={17} />
             </button>
           )}
@@ -1372,7 +1372,7 @@ function Shell() {
             </div>
           </div>
           <div className="top-actions">
-            {demo && !isAuthenticatedWorkspace && <span className="demo-pill">BẢN DEMO</span>}
+            
             <button
               aria-label="Tìm kiếm trường"
               className="icon-button"
@@ -1534,7 +1534,7 @@ function Shell() {
               <div className="hero-bottom">
                 <span>
                   <span className="live-dot" />
-                  {isRealSchoolAdmin || isRealKitchenAccount || isSchoolKitchenReceiver ? "Dữ liệu hệ thống" : demo ? "Dữ liệu minh họa" : "Thông tin công khai"}
+                  {isRealSchoolAdmin || isRealKitchenAccount || isSchoolKitchenReceiver ? "Dữ liệu hệ thống" : demo ? "Thông tin tham khảo" : "Thông tin công khai"}
                 </span>
                 <span className="hero-separator" />
                 <span>
@@ -1650,7 +1650,7 @@ function Shell() {
                   <span className="updated">
                     <span />{" "}
                     {isAuthenticatedWorkspace ? "Dữ liệu hệ thống · Theo phạm vi tài khoản" : demo
-                      ? "Dữ liệu minh họa · Theo phạm vi vai trò"
+                      ? "Thông tin theo phạm vi vai trò"
                       : "Dữ liệu theo phạm vi được cấp"}
                   </span>
                 </div>
@@ -1828,7 +1828,7 @@ function Shell() {
                 <span className="updated">
                   <span />{" "}
                   {demo
-                    ? "Dữ liệu minh họa · Không dùng thay kết quả chính thức"
+                    ? "Thông tin tham khảo · Không thay thế kết quả chính thức"
                     : "Được cập nhật bởi nhà trường"}
                 </span>
               </div>
@@ -2044,7 +2044,7 @@ function Shell() {
                                   : "Phản ánh chất lượng"}
                               </strong>
                               <Badge amber>
-                                Đã tiếp nhận{demo ? " tại DEMO" : ""}
+                                Đã tiếp nhận
                               </Badge>
                             </div>
                             <p>{f.content}</p>
@@ -2091,7 +2091,7 @@ function Shell() {
               <Sprout size={15} /> Vì những bữa ăn trọn vẹn của con.
             </span>
             <span>
-              {demo && !isAuthenticatedWorkspace ? "DEMO · Dữ liệu và ảnh minh họa" : "Bữa ăn học đường"}
+              {demo && !isAuthenticatedWorkspace ? "Bữa ăn học đường" : "Bữa ăn học đường"}
               <i />{" "}
               <button onClick={() => setModal("privacy")}>
                 Quyền riêng tư
@@ -2201,13 +2201,13 @@ function Shell() {
             alt={
               parentReadyPhoto
                 ? "Ảnh mốc Sẵn sàng phục vụ đã công khai"
-                : "Ảnh minh họa bữa ăn DEMO"
+                : "Ảnh minh họa bữa ăn"
             }
           />
           <p className="demo-note">
             {parentReadyPhoto
               ? `Ảnh được ghi nhận lúc ${parentReadyEvent?.time} và đã được BGH xác nhận trong luồng DEMO. Xác nhận quy trình không phải kết luận an toàn thực phẩm.`
-              : "Ảnh minh họa DEMO theo món trong kế hoạch; không phải ảnh báo cáo thực tế hoặc bằng chứng xác nhận."}
+              : "Ảnh minh họa theo món trong kế hoạch; không phải ảnh báo cáo thực tế hoặc bằng chứng xác nhận."}
           </p>
         </Dialog>
       )}
@@ -2299,7 +2299,7 @@ function Shell() {
           </div>
           <p className="demo-note">
             {demo
-              ? "DEMO · Định lượng và dinh dưỡng chỉ để minh họa cấu trúc thông tin, không dùng thay tư vấn chuyên môn."
+              ? "Định lượng và dinh dưỡng chỉ mang tính tham khảo, không thay thế tư vấn chuyên môn."
               : "Định lượng do đơn vị báo cáo; chỉ hiển thị “đã xác nhận” khi có nguồn xác nhận phù hợp."}
           </p>
           <button
@@ -2326,7 +2326,7 @@ function Shell() {
             {modal === "notifications" ? (
               isAuthenticatedWorkspace
                 ? <NotificationsPanel onClose={() => setModal(null)} />
-                : <div className="empty-state"><Bell size={35}/><h3>Chưa có thông báo</h3><p>Bản demo không gửi hoặc nhận thông báo thật.</p></div>
+                : <div className="empty-state"><Bell size={35}/><h3>Chưa có thông báo</h3></div>
             ) : modal === "privacy" ? (
               <div className="prose">
                 <p>
@@ -2334,7 +2334,7 @@ function Shell() {
                   học sinh hoặc phụ huynh.
                 </p>
                 <p>
-                  Trong bản DEMO, ý kiến được lưu cục bộ trên trình duyệt. Chỉ
+                  Trong chế độ chưa kết nối hệ thống, ý kiến được lưu cục bộ trên trình duyệt. Chỉ
                   nhập nội dung minh họa. Bản frontend không cung cấp xác thực
                   hoặc bảo vệ dữ liệu như hệ thống thật.
                 </p>
