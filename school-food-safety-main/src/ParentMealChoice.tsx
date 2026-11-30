@@ -36,15 +36,15 @@ export default function ParentMealChoice({ schoolId, date }: { schoolId: string;
     try {
       parentMealChoiceRepository.select(scope, dishId)
       localStorage.setItem(`demo-student-code-${schoolId}`, scope.studentCode)
-      setNotice('Đã lưu món cho học sinh trong bản DEMO trên trình duyệt này.')
+      setNotice('Đã lưu lựa chọn tạm thời trên trình duyệt này.')
       setError('')
       setRevision(value => value + 1)
     } catch (caught) { setError(caught instanceof Error ? caught.message : 'Không lưu được lựa chọn.') }
   }
   if (role !== 'parent') return null
   return <section className="parent-meal-choice" aria-label="Chọn món cho học sinh">
-    <div className="parent-choice-heading"><div><span className="section-kicker">LỰA CHỌN SUẤT ĂN · DEMO</span><h3>Chọn một món cho học sinh</h3><p>Ban Giám hiệu lên tối đa 5 món bữa trưa. Chưa chọn sẽ sử dụng món mặc định.</p></div><Utensils size={24} /></div>
-    <label className="parent-choice-student">Mã học sinh <span>(mô phỏng, có thể nhập mã khác để chọn cho học sinh khác)</span><input aria-label="Mã học sinh để chọn món" value={studentCode} maxLength={60} onChange={event => { setStudentCode(event.target.value); setNotice(''); setError('') }} placeholder="VD: HS-DEMO-01" /></label>
+    <div className="parent-choice-heading"><div><span className="section-kicker">LỰA CHỌN SUẤT ĂN</span><h3>Chọn một món cho học sinh</h3><p>Ban Giám hiệu lên tối đa 5 món bữa trưa. Chưa chọn sẽ sử dụng món mặc định.</p></div><Utensils size={24} /></div>
+    <label className="parent-choice-student">Mã học sinh <span>(chỉ sử dụng trong chế độ chưa kết nối tài khoản)</span><input aria-label="Mã học sinh để chọn món" value={studentCode} maxLength={60} onChange={event => { setStudentCode(event.target.value); setNotice(''); setError('') }} placeholder="VD: HS-DEMO-01" /></label>
     {!dishes.length ? <p className="parent-choice-empty">Ban Giám hiệu chưa lên món bữa trưa cho ngày này.</p> : <><div className="parent-choice-grid">{dishes.map(dish => {
       const picked = selected.dish?.id === dish.id
       return <button type="button" key={dish.id} className={`parent-choice-dish ${picked ? 'picked' : ''}`} onClick={() => choose(dish.id)} aria-pressed={picked}>
@@ -55,6 +55,6 @@ export default function ParentMealChoice({ schoolId, date }: { schoolId: string;
     })}</div><div className="parent-choice-result"><CheckCircle2 size={18} /><span>{selected.explicit ? 'Đã chọn cho học sinh' : 'Áp dụng mặc định'}: <strong>{selected.dish?.name ?? 'Chưa có món'}</strong>{selected.replaced ? ' · Món đã chọn trước đó không còn, đã chuyển về mặc định.' : ''}</span></div></>}
     {notice && <p className="parent-choice-notice" role="status">{notice}</p>}
     {error && <p className="field-error" role="alert">{error}</p>}
-    <p className="parent-choice-disclaimer"><CircleHelp size={15} />Đây là lựa chọn DEMO lưu cục bộ theo mã học sinh, chưa liên kết tài khoản/phê duyệt suất ăn thực tế và chưa gửi đơn đặt món cho bếp.</p>
+    <p className="parent-choice-disclaimer"><CircleHelp size={15} />Lựa chọn chỉ lưu trên trình duyệt, chưa gửi đơn đặt món cho bếp.</p>
   </section>
 }
