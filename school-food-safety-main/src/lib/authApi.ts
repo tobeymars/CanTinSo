@@ -92,3 +92,30 @@ export async function validateSession(): Promise<AuthUser> {
   sessionStorage.setItem(USER_KEY, JSON.stringify(user));
   return user;
 }
+
+export type LinkedChild = {
+  id:string;code:string;name:string;schoolId:string;
+  classroom:{name:string}|null;
+  school:{id:string;name:string;address:string|null;mode:'CENTRAL_KITCHEN'|'ON_SITE'};
+};
+export async function getMyChildren():Promise<LinkedChild[]>{
+  const token=getAccessToken();
+  if(!token)throw new Error('Chưa đăng nhập.');
+  const response=await fetch(`${API_BASE_URL}/auth/my-children`,{
+    headers:{Authorization:`Bearer ${token}`},
+  });
+  if(!response.ok)throw new Error('Không thể tải thông tin học sinh được liên kết.');
+  return response.json() as Promise<LinkedChild[]>;
+}
+export async function changeOwnPassword(currentPassword:string,newPassword:string):Promise<void>{
+  const token=getAccessToken();
+  if(!token)throw new Error('Chưa đăng nhập.');
+  const response=await fetch(`${API_BASE_URL}/auth/change-password`,{
+    method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},
+    body:JSON.stringify({currentPassword,newPassword}),
+  });
+  if(!response.ok){
+    const result=await response.json().catch(()=>null);
+    throw new Error(Array.isArray(result?.message)?result.message.join(', '):result?.message||'Không thể đổi mật khẩu.');
+  }
+}
