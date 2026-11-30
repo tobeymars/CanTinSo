@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
-import {Check,MessageSquareText,Users} from 'lucide-react';
+import {Check,Users} from 'lucide-react';
 import {listSchoolFeedback,replySchoolFeedback} from './lib/parentFeedbackApi';
 import './SchoolFeedbackInbox.css';
 
