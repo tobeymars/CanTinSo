@@ -47,6 +47,15 @@ export class UsersService {
     return actor.schoolId;
   }
 
+  async eligibleGuardianStudents(actor:AuthUser){
+    const schoolId=this.guardianSchool(actor);
+    return this.prisma.student.findMany({
+      where:{schoolId,status:'ACTIVE'},
+      select:{id:true,code:true,name:true,classroom:{select:{name:true}}},
+      orderBy:[{name:'asc'},{code:'asc'}],take:3000,
+    });
+  }
+
   async parentRoster(actor:AuthUser){
     const schoolId=this.guardianSchool(actor);
     return this.prisma.studentGuardianLink.findMany({
