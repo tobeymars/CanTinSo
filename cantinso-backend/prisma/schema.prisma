@@ -124,6 +124,8 @@ model User {
   email        String   @unique
   passwordHash String   @map("password_hash")
   notifications UserNotification[]
+  guardianStudents StudentGuardianLink[]
+  activationTokens ParentActivationToken[]
   fullName     String   @map("full_name")
   role         UserRole @default(SCHOOL_STAFF)
   isActive     Boolean  @default(true) @map("is_active")
@@ -279,6 +281,7 @@ model Student {
   classroom            Classroom?                   @relation(fields: [classroomId], references: [id], onDelete: SetNull)
   attendanceEvents     AttendanceEvent[]
   hikvisionEnrollments HikvisionStudentEnrollment[]
+  guardians StudentGuardianLink[]
 
   @@unique([schoolId, code])
   @@index([schoolId, name])
@@ -1053,4 +1056,31 @@ model UserNotification {
   createdAt DateTime @default(now()) @map("created_at")
   @@index([recipientId,readAt,createdAt])
   @@map("user_notifications")
+}
+
+/** A guardian may have children at multiple schools; verification is school-specific. */
+model StudentGuardianLink {
+  id String @id @default(uuid()) @db.Uuid
+  studentId String @map("student_id") @db.Uuid
+  guardianId String @map("guardian_id") @db.Uuid
+  verifiedById String @map("verified_by_id") @db.Uuid
+  verifiedAt DateTime @default(now()) @map("verified_at")
+  student Student @relation(fields:[studentId],references:[id],onDelete:Cascade)
+  guardian User @relation(fields:[guardianId],references:[id],onDelete:Cascade)
+  @@unique([studentId,guardianId])
+  @@index([guardianId])
+  @@map("student_guardian_links")
+}
+
+/** Activation secret is never stored in plaintext. */
+model ParentActivationToken {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  tokenHash String @unique @map("token_hash")
+  expiresAt DateTime @map("expires_at")
+  usedAt DateTime? @map("used_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  @@index([userId,expiresAt])
+  @@map("parent_activation_tokens")
 }
