@@ -45,7 +45,7 @@ export class MealPlansService {
   async parentWeek(user: AuthUser, studentId: string, week: string) {
     if (user.role !== 'PARENT') throw new ForbiddenException('Chỉ phụ huynh được truy cập thực đơn học sinh.');
     if (!/^[0-9a-f-]{36}$/i.test(studentId || '')) throw new BadRequestException('Mã học sinh không hợp lệ.');
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(week || '')) throw new BadRequestException('Ngày đầu tuần không hợp lệ.');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(week || '')) throw new BadRequestException('Ngày đầu tuần không hợp lệ.');
     const start = new Date(week + 'T00:00:00.000Z');
     if (Number.isNaN(start.getTime()) || start.toISOString().slice(0,10) !== week || start.getUTCDay() !== 1)
       throw new BadRequestException('Vui lòng gửi ngày thứ Hai đầu tuần.');
@@ -58,9 +58,12 @@ export class MealPlansService {
     });
     if (!link) throw new ForbiddenException('Học sinh không nằm trong danh sách liên kết của phụ huynh.');
     const student = link.student;
-    const grade = student.classroom?.grade;
-    // Do not guess a grade from the name of a class. A missing grade must
-    // be corrected in School > Classroom Management before publishing menus.
+    // Existing classes were created with classroom.grade = null.
+    // When missing, parse only the explicit numeric grade prefix (1A2, 1A, Lớp 10A1).
+    // Never infer a grade from a student's age or free-text substring.
+    const className = student.classroom?.name?.trim() ?? '';
+    const classMatch = /^(?:lớp\\s*)?(1[0-2]|[1-9])(?=[A-Za-zÀ-ỹ0-9.\\s-]|$)/iu.exec(className);
+    const grade = student.classroom?.grade ?? (classMatch ? Number(classMatch[1]) : null);
     const code = grade === 1 || grade === 2 ? 'GRADES_1_2'
       : grade === 3 || grade === 4 ? 'GRADES_3_4'
       : grade === 5 ? 'GRADES_5'
