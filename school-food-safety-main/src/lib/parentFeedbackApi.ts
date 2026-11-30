@@ -1,0 +1,22 @@
+import { getAccessToken } from './authApi';
+import type { Feedback,FeedbackAttachment } from './data';
+const BASE=import.meta.env.VITE_API_BASE_URL||'http://localhost:3000/api/v1';
+async function request<T>(path:string,init:RequestInit={}):Promise<T>{
+ const token=getAccessToken();
+ if(!token)throw new Error('Vui lòng đăng nhập.');
+ const response=await fetch(BASE+'/parent-feedback'+path,{
+  ...init,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token,...init.headers},
+ });
+ if(!response.ok){
+  const body=await response.json().catch(()=>null);
+  throw new Error(Array.isArray(body?.message)?body.message.join(', '):body?.message||'Không thể xử lý ý kiến.');
+ }
+ return response.json() as Promise<T>;
+}
+export type SchoolFeedback=Feedback&{reply:string|null;repliedAt:string|null};
+export const listMyFeedback=()=>request<SchoolFeedback[]>('/mine');
+export const listSchoolFeedback=()=>request<SchoolFeedback[]>('/school');
+export const submitParentFeedback=(input:{schoolId:string;kind:'MENU_SUGGESTION'|'MEAL_QUALITY_REPORT';content:string;attachments:FeedbackAttachment[]})=>
+ request<SchoolFeedback>('',{method:'POST',body:JSON.stringify(input)});
+export const replySchoolFeedback=(id:string,reply:string)=>
+ request<SchoolFeedback>('/'+encodeURIComponent(id)+'/reply',{method:'PATCH',body:JSON.stringify({reply})});
