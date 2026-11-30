@@ -1,0 +1,8 @@
+.school-feedback-inbox{min-width:0}
+.school-feedback-notice{display:flex;align-items:center;gap:8px;margin:12px 20px;padding:10px 13px;background:#edf9ef;color:#17633c;border-radius:9px;font-size:13px}
+.school-feedback-error{margin:12px 20px;padding:10px 13px;border-radius:9px;background:#fff0ef;color:#a53230;font-size:13px}
+.school-feedback-inbox .feedback-record{margin:12px 20px;padding:18px;border:1px solid var(--border,#e0e8ef);border-radius:13px}
+.school-feedback-inbox .feedback-record-photos{display:flex;flex-wrap:wrap;gap:10px}
+.school-feedback-inbox .feedback-record-photos img{max-width:190px;max-height:155px;object-fit:cover;border-radius:10px}
+.school-feedback-inbox .reply-form{margin-top:12px}
+@media(max-width:600px){.school-feedback-inbox .feedback-record{margin:10px;padding:13px}}
