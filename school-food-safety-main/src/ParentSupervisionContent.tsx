@@ -99,7 +99,7 @@ export default function ParentSupervisionContent({school,date,mealType}:Props){
   </section>
   <div className="content-grid">
    <MealJourneyPanel school={viewSchool} serviceDate={date} mealType={mealType} data={data} role="parent"
-    onReadyPhotoClick={()=>{if(readyPhoto)setPreview(readyPhoto)}}/>
+    publicQrs={record.qrs??[]} onReadyPhotoClick={()=>{if(readyPhoto)setPreview(readyPhoto)}}/>
    <section className="card detail-section public-inspection-card" aria-label="Kết quả kiểm tra công khai">
     <header className="card-header"><div><div className="section-kicker">KẾT QUẢ CÓ THẨM QUYỀN</div><h2>Kiểm tra công khai · {mealNames[mealType]}</h2></div><ShieldCheck/></header>
     {!record.inspections.length?<div className="empty-state"><FileCheck2 size={38}/>
