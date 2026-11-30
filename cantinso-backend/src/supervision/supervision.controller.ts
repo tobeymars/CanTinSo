@@ -9,6 +9,12 @@ import { PublicInspectionService } from './public-inspection.service';
 @UseGuards(JwtAuthGuard,RolesGuard)
 export class SupervisionController {
  constructor(private readonly service:SupervisionService,private readonly inspections:PublicInspectionService){}
+ @Get('parent-public/:schoolId/:date/:mealType')
+ @Roles('PARENT')
+ parentPublic(@CurrentUser() user:AuthUser,@Param('schoolId') schoolId:string,
+   @Param('date') date:string,@Param('mealType') mealType:string){
+   return this.service.parentPublic(user,schoolId,date,mealType);
+ }
  @Get(':schoolId/:date/:mealType/inspections')
  @Roles('CENTRAL_KITCHEN','SCHOOL_KITCHEN','SCHOOL_ADMIN','UBND_ADMIN')
  inspectionsList(@CurrentUser() user:AuthUser,@Param('schoolId') schoolId:string,@Param('date') date:string,@Param('mealType') mealType:string){return this.inspections.list(user,schoolId,date,mealType)}
