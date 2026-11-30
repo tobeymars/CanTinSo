@@ -2091,7 +2091,7 @@ function Shell() {
               <Sprout size={15} /> Vì những bữa ăn trọn vẹn của con.
             </span>
             <span>
-              {demo && !isAuthenticatedWorkspace ? "Bữa ăn học đường" : "Bữa ăn học đường"}
+              "Bữa ăn học đường"
               <i />{" "}
               <button onClick={() => setModal("privacy")}>
                 Quyền riêng tư
@@ -2206,7 +2206,7 @@ function Shell() {
           />
           <p className="demo-note">
             {parentReadyPhoto
-              ? `Ảnh được ghi nhận lúc ${parentReadyEvent?.time} và đã được BGH xác nhận trong luồng DEMO. Xác nhận quy trình không phải kết luận an toàn thực phẩm.`
+              ? `Ảnh được ghi nhận lúc ${parentReadyEvent?.time} và đã được xác nhận trong nhật ký. Xác nhận quy trình không phải kết luận an toàn thực phẩm.`
               : "Ảnh minh họa theo món trong kế hoạch; không phải ảnh báo cáo thực tế hoặc bằng chứng xác nhận."}
           </p>
         </Dialog>
