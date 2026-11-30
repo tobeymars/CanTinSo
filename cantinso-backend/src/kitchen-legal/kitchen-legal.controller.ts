@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Query, Patch, Post, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../common/roles.guard';
 import { Roles } from '../common/roles.decorator';
@@ -9,6 +9,17 @@ import { KitchenLegalService } from './kitchen-legal.service';
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class KitchenLegalController {
   constructor(private readonly service: KitchenLegalService) {}
+  @Get('parent-public')
+  @Roles('PARENT')
+  parentPublic(@CurrentUser() user: AuthUser, @Query('schoolId') schoolId: string) {
+    return this.service.listParentPublic(user, schoolId);
+  }
+  @Get('parent-public/:id')
+  @Roles('PARENT')
+  parentPublicDetail(@CurrentUser() user: AuthUser,
+    @Query('schoolId') schoolId: string, @Param('id') id: string) {
+    return this.service.getParentPublic(user, schoolId, id);
+  }
   @Get()
   @Roles('CENTRAL_KITCHEN', 'SCHOOL_KITCHEN', 'SCHOOL_ADMIN', 'UBND_ADMIN')
   list(@CurrentUser() user: AuthUser) { return this.service.list(user); }
