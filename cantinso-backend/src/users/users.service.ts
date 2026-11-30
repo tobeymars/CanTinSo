@@ -83,17 +83,20 @@ export class UsersService {
     const found=await this.prisma.user.findUnique({where:{email},select:{id:true,role:true,isActive:true,fullName:true}});
     if(found&&found.role!==UserRole.PARENT)
       throw new ConflictException('Email đã thuộc tài khoản vai trò khác, không thể tự động chuyển thành phụ huynh.');
-    const secret=found?null:randomBytes(32).toString('hex');
+    const secret=found?.isActive?null:randomBytes(32).toString('hex');
     const result=await this.prisma.$transaction(async tx=>{
       const guardian=found??await tx.user.create({
         data:{email,fullName:name,passwordHash:await bcrypt.hash(randomBytes(32).toString('hex'),12),role:UserRole.PARENT,isActive:false,schoolId:null,wardId:null,kitchenId:null},
         select:{id:true,role:true,isActive:true,fullName:true},
       });
       await tx.studentGuardianLink.createMany({data:ids.map(studentId=>({studentId,guardianId:guardian.id,verifiedById:actor.sub})),skipDuplicates:true});
-      if(secret)await tx.parentActivationToken.create({data:{
+      if(secret){
+       await tx.parentActivationToken.deleteMany({where:{userId:guardian.id,usedAt:null}});
+       await tx.parentActivationToken.create({data:{
         userId:guardian.id,tokenHash:createHash('sha256').update(secret).digest('hex'),
         expiresAt:new Date(Date.now()+48*60*60*1000),
       }});
+      }
       return {guardian:{id:guardian.id,email,fullName:guardian.fullName,isActive:guardian.isActive},linked:ids.length};
     });
     return {...result,activationToken:secret,activationExpiresHours:secret?48:null,
