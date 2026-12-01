@@ -26,7 +26,7 @@ export async function getParentOverviewDay(
   const approved = week.requiresGrade ? undefined :
     week.days.find(item => item.date === date && item.mealType === mealType);
   const dishDetails: DishDetail[] = (approved?.dishes ?? []).map(dish => {
-    const ingredients: IngredientPortion[] = (dish.ingredients ?? []).flatMap(line => {
+    const ingredients: IngredientPortion[] = (dish.ingredients ?? []).flatMap<IngredientPortion>(line => {
       const unit = line.unitCode.trim().toLowerCase();
       const quantity = line.quantity;
       if (!Number.isFinite(quantity) || quantity < 0) return [];
