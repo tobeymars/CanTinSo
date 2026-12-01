@@ -953,3 +953,12 @@ form .feedback-photo-picker.disabled{cursor:not-allowed;opacity:.6}
   .supervision-checklist > .supervision-context-summary{margin:0 15px 12px;column-gap:9px}
   .supervision-checklist .supervision-context-link{margin-left:0}
 }
+
+/* Empty photo on a live parent account: preserve the existing image frame
+   without displaying a demo meal as if it were a confirmed kitchen photo. */
+.meal-photo:disabled{cursor:default;opacity:1}
+.meal-photo-real-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;width:100%;height:100%;background:#edf2f8;color:#50647c;text-align:center}
+.meal-photo-real-empty strong{font-size:13px;font-weight:650}
+.meal-photo:has(.meal-photo-real-empty):after{display:none}
+.meal-photo:has(.meal-photo-real-empty) .photo-demo{color:#425875}
+.meal-photo:has(.meal-photo-real-empty) .photo-demo>span{background:#425875}
