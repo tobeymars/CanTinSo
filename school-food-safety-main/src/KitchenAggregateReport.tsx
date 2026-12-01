@@ -6,12 +6,12 @@ import { listMealPlansForStatus, type MealPlanRow } from './lib/mealPlanApi';
 import { getReportStockVouchers, getSupplyLots, getSupplyFinance, type ReportStockVoucher } from './lib/supplyApi';
 import { getStoredUser } from './lib/authApi';
 import './KitchenAggregateReport.css';
+import { downloadKitchenReportExcel } from './lib/kitchenReportExcel';
 
 const day=(value?:string|null)=>value?.slice(0,10)??'';
 const fmt=(n:number)=>n.toLocaleString('vi-VN');
 const money=(n:number)=>n.toLocaleString('vi-VN',{maximumFractionDigits:0})+' đ';
 const meal=(value:string)=>({BREAKFAST:'Bữa sáng',LUNCH:'Bữa trưa',SNACK:'Bữa xế',DINNER:'Bữa tối'} as Record<string,string>)[value]??value;
-const csvCell=(value:string|number)=>'"'+String(value).replace(/"/g,'""')+'"';
 const currentRevision=(p:MealPlanRow)=>[...p.revisions].sort((a,b)=>b.revisionNo-a.revisionNo)[0];
 const counts=(p:MealPlanRow)=>currentRevision(p)?.ageGroups.reduce((sum,g)=>sum+g.plannedServings,0)??0;
 
@@ -74,23 +74,26 @@ export default function KitchenAggregateReport(){
   const loading=context.isPending||plansQuery.isPending||(valid&&vouchersQuery.isPending);
   const error=context.isError||plansQuery.isError||(valid&&vouchersQuery.isError);
   const partial=lotsQuery.isError||financeQuery.isError;
-  const exportCsv=()=>{
+  const exportExcel=()=>{
     if(error||loading||!valid)return;
-    const metadata=[
-      ['BÁO CÁO TỔNG HỢP BẾP TRUNG TÂM'],['Bếp',context.data?.kitchen.name??''],
-      ['Từ ngày',from,'Đến ngày',to],['Trường',schoolRows.find(x=>x.school.id===schoolId)?.school.name??'Tất cả trường được phân công'],
-      ['Bữa ăn',mealType?meal(mealType):'Tất cả'],['Trạng thái thực đơn',status||'Tất cả'],
-      [],['Ngày phục vụ','Trường','Bữa ăn','Phiên bản','Trạng thái duyệt','Suất dự kiến (đã duyệt)','Số phiếu xuất kho'],
-      ...rows.map(({plan,rev,issueCount})=>[day(plan.serviceDate),plan.school?.name??schoolRows.find(x=>x.school.id===plan.schoolId)?.school.name??'',meal(plan.mealType),rev?.revisionNo??'',rev?.status??'',rev?.status==='APPROVED'?counts(plan):'',issueCount]),
-      [],['Nguyên liệu','Đã xuất','Nhập hoàn','Xuất ròng','Đơn vị'],
-      ...issueTotals.map(row=>[row.ingredient,row.issued,row.returned,row.issued-row.returned,row.unit]),
-      [],['Ghi chú','Xuất ròng dựa trên phiếu xuất và nhập hoàn đã ghi sổ, tính theo ngày phục vụ; không chứng minh món đã sử dụng lô cụ thể.'],
-      ['Ghi chú','Giá trị tài chính của bếp được hiển thị riêng, không cộng chung vào báo cáo lọc theo từng trường.']
-    ];
-    const content='\uFEFF'+metadata.map(r=>r.map(csvCell).join(',')).join('\r\n');
-    const url=URL.createObjectURL(new Blob([content],{type:'text/csv;charset=utf-8;'}));
-    const anchor=document.createElement('a');anchor.href=url;anchor.download='bao-cao-bep-trung-tam-'+from+'_'+to+'.csv';anchor.click();URL.revokeObjectURL(url);
-    setNotice('Đã xuất CSV từ dữ liệu API trong phạm vi được phân quyền.');
+    downloadKitchenReportExcel({
+      kitchen:context.data?.kitchen.name??'Bếp trung tâm',
+      from,to,
+      school:schoolRows.find(row=>row.school.id===schoolId)?.school.name??'Tất cả trường được phân công',
+      meal:mealType?meal(mealType):'Tất cả',
+      status:status==='APPROVED'?'Đã duyệt':status==='SUBMITTED'?'Chờ duyệt':status==='DRAFT'?'Bản nháp':status==='RETURNED'?'Trả lại':'Tất cả',
+      plans:rows.map(({plan,rev,issueCount})=>({
+        date:day(plan.serviceDate),
+        school:plan.school?.name??schoolRows.find(row=>row.school.id===plan.schoolId)?.school.name??'',
+        meal:meal(plan.mealType),
+        revision:rev?.revisionNo??'',
+        status:rev?.status==='APPROVED'?'Đã duyệt':rev?.status==='SUBMITTED'?'Chờ duyệt':rev?.status==='RETURNED'?'Trả lại':rev?.status??'Chưa cập nhật',
+        servings:rev?.status==='APPROVED'?counts(plan):null,
+        issues:issueCount,
+      })),
+      ingredients:issueTotals.map(row=>({name:row.ingredient,issued:row.issued,returned:row.returned,unit:row.unit})),
+    });
+    setNotice('Đã xuất báo cáo Excel với 3 trang tính, dùng số liệu từ API và bộ lọc hiện tại.');
   };
   const refresh=()=>void Promise.all([
     qc.invalidateQueries({queryKey:['report-kitchen',kitchenId]}),
@@ -105,7 +108,7 @@ export default function KitchenAggregateReport(){
       <div><span className="section-kicker">BÁO CÁO VẬN HÀNH · DỮ LIỆU API</span><h2><FileBarChart2 size={23}/> Báo cáo tổng hợp bếp trung tâm</h2>
       <p>{context.data?.kitchen.name??'Bếp được phân công'} · Tổng hợp theo trường, ngày phục vụ, bữa ăn và hồ sơ kho</p></div>
       <div className="kitchen-report-actions"><button type="button" className="outline" onClick={refresh}><RefreshCw size={15}/> Làm mới</button>
-      <button type="button" className="primary" onClick={exportCsv} disabled={loading||error||!valid}><ArrowDownToLine size={15}/> Xuất CSV</button></div>
+      <button type="button" className="primary" onClick={exportExcel} disabled={loading||error||!valid}><ArrowDownToLine size={15}/> Xuất Excel</button></div>
     </header>
     <div className="card kitchen-report-filters">
       <label>Từ ngày<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label>
