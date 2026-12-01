@@ -69,6 +69,7 @@ import type { ViewRole } from "./lib/store";
 import "./App.css";
 import AuthGate, { HeaderAccountMenu } from "./AuthGate";
 import { NotificationBell, NotificationsPanel } from "./NotificationsCenter";
+import MiniCalculator from "./MiniCalculator";
 import UserManagement from "./UserManagement";
 import MobileNavigation from "./MobileNavigation";
 import Select from "./components/ui/Select";
@@ -1405,6 +1406,7 @@ function Shell() {
             >
               {dark ? <Sun size={19} /> : <Moon size={19} />}
             </button>
+            <MiniCalculator />
             {isAuthenticatedWorkspace
               ? <NotificationBell onOpen={() => setModal("notifications")} />
               : <button className="icon-button notification-button" aria-label="Thông báo" onClick={() => setModal("notifications")}><Bell size={19}/></button>}
