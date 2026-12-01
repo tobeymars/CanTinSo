@@ -10,9 +10,9 @@ import { convertReceiptQuantity, receiptUnitOptions, formatReceiptQuantity, pref
 type Line={key:number;ingredientId:string;lotCode:string;quantity:string;deliveredQuantity:string;rejectionReason:string;origin:string;producer:string;packagingStatus:'PASS'|'PENDING';sensoryStatus:'PASS'|'PENDING';unit:string;unitPrice:string;expiryDate:string;storageLocation:string}
 const blank=(key:number):Line=>({key,ingredientId:'',lotCode:'',quantity:'',deliveredQuantity:'',rejectionReason:'',origin:'',producer:'',packagingStatus:'PENDING',sensoryStatus:'PENDING',unit:'',unitPrice:'',expiryDate:'',storageLocation:''})
 const cash=(n:number)=>n.toLocaleString('vi-VN',{style:'currency',currency:'VND',maximumFractionDigits:0})
-export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,existingLots,canEdit,busy,execute,onSaved}:{
+export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,existingLots,canEdit,busy,execute,onSaved,error}:{
   kitchenId:string;ingredients:SupplyIngredient[];suppliers:SupplySupplier[];existingLots:SupplyLot[];canEdit:boolean;busy:boolean;
-  execute:(action:()=>Promise<unknown>,success:string)=>Promise<void>;onSaved:()=>void;
+  execute:(action:()=>Promise<unknown>,success:string)=>Promise<void>;onSaved:()=>void;error?:string;
 }){
   const [number,setNumber]=useState('')
   const [supplierId,setSupplierId]=useState('')
@@ -28,7 +28,24 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
   function submit(event:FormEvent){
     event.preventDefault()
     void execute(async()=>{
-      for(const line of lines){
+      const codes = lines.map(line => line.lotCode.trim())
+      const firstSeen = new Map<string, number>()
+      codes.forEach((code,index) => {
+        if(!code)throw new Error(`Dòng ${index+1}: Cần nhập mã lô.`)
+        const previous = firstSeen.get(code)
+        if(previous !== undefined)throw new Error(`Dòng ${previous+1} và dòng ${index+1} đang trùng mã lô “${code}”. Mỗi lô chỉ được khai báo một lần trong cùng phiếu nhập.`)
+        firstSeen.set(code,index)
+      })
+      for(const [index,line] of lines.entries()){
+        const existing = existingLots.find(lot => lot.lotCode === line.lotCode.trim())
+        if(existing){
+          if(existing.ingredientId !== line.ingredientId || existing.supplierId !== supplierId)
+            throw new Error(`Dòng ${index+1}: Lô ${existing.lotCode} đã thuộc nguyên liệu hoặc nhà cung cấp khác.`)
+          if(existing.status !== 'AVAILABLE' || existing.remainingQty <= 0)
+            throw new Error(`Dòng ${index+1}: Lô ${existing.lotCode} đang không đủ điều kiện nhập bổ sung.`)
+          if((existing.expiryDate?.slice(0,10)??'') !== line.expiryDate || (existing.storageLocation??'') !== line.storageLocation.trim())
+            throw new Error(`Dòng ${index+1}: Hạn sử dụng hoặc vị trí lưu của lô ${existing.lotCode} không khớp dữ liệu đã lưu.`)
+        }
         if(Number(line.unitPrice)<=0||Math.abs(Number(line.unitPrice)*1000000-Math.round(Number(line.unitPrice)*1000000))>0.0000001)throw new Error('Đơn giá phải lớn hơn 0 và có tối đa 6 chữ số thập phân.')
         const base=ingredients.find(item=>item.id===line.ingredientId)?.unit
         const normalized=base?convertReceiptQuantity(Number(line.quantity),line.unit||base,base):null
@@ -46,6 +63,7 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
   if(!canEdit)return <p className="muted">Bạn chỉ có quyền xem phiếu nhập, không được tạo chứng từ.</p>
   return <form className="supply-purchase-form" onSubmit={submit}>
     <h3>Phiếu nhập nguyên liệu · nhiều dòng hàng</h3>
+    {error && <div role="alert" className="supply-receipt-inline-error" style={{padding:'12px 14px',border:'1px solid #efb9a8',borderRadius:10,background:'#fff5f0',color:'#9a3412',fontWeight:650,margin:'10px 0 16px',lineHeight:1.5}}>Không thể ghi phiếu nhập: {error}</div>}
     <p className="muted">Nhập mã lô mới để tạo lô riêng, hoặc nhập lại đúng mã lô đã có để cộng số lượng tồn. Lô cũ chỉ được cộng khi cùng nguyên liệu, nhà cung cấp, hạn dùng, vị trí bảo quản và nguồn gốc; lô đã hết hoặc cách ly không được tự cộng. Mỗi lần nhập vẫn có số phiếu và chứng từ riêng.</p>
     <p className="muted">Có thể chọn kg/g hoặc lít/ml. Đơn giá tính trên đúng đơn vị đã chọn; hệ thống quy đổi tồn kho riêng. Khi đổi đơn vị, cả số lượng và đơn giá được quy đổi để giữ nguyên thành tiền (tối đa 6 chữ số thập phân cho đơn giá).</p>
     <div className="supply-form-grid supply-purchase-meta">
