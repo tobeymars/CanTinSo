@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { formatMoneyInput, parseMoneyInput } from './lib/moneyInput'
 import type { FormEvent } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import { createSupplyPurchase } from './lib/supplyApi'
@@ -124,7 +125,7 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
               </select>
             </label>
             <label>Đơn giá / {line.unit||'đơn vị nhập'} (VND) *
-              <input aria-label={'Đơn giá dòng '+(index+1)} type="number" required min="0.000001" step="any" value={line.unitPrice} onChange={e=>change(line.key,{unitPrice:e.target.value})} placeholder="Đơn giá theo đơn vị đã chọn"/>
+              <input aria-label={'Đơn giá dòng '+(index+1)} type="text" inputMode="decimal" autoComplete="off" required value={formatMoneyInput(line.unitPrice)} onChange={e=>change(line.key,{unitPrice:parseMoneyInput(e.target.value,6)})} placeholder="Ví dụ: 25.000 hoặc 25.000,5"/>
             </label>
             <label>Hạn sử dụng<input aria-label={'Hạn dùng dòng '+(index+1)} type="date" value={line.expiryDate} onChange={e=>change(line.key,{expiryDate:e.target.value})}/></label>
             <label>Vị trí lưu kho<input aria-label={'Vị trí dòng '+(index+1)} maxLength={120} value={line.storageLocation} onChange={e=>change(line.key,{storageLocation:e.target.value})} placeholder="Ví dụ: Kệ A1"/></label>
