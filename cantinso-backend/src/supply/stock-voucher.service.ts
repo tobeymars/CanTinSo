@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { AuthUser } from '../common/current-user.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupplyService } from './supply.service';
@@ -36,6 +36,28 @@ export class StockVoucherService {
       school:row.schoolId?schoolById.get(row.schoolId)??null:null,
       lot:row.lotId?lotById.get(row.lotId)??null:null,
       quantity:row.quantity===null?null:Number(row.quantity)}));
+  }
+  /** Complete, bounded operational report instead of the UI's latest-200 voucher list. */
+  async report(user:AuthUser,kitchenId:string,from:string,to:string){
+    if(user.role!=='CENTRAL_KITCHEN'||user.kitchenId!==kitchenId)
+      throw new ForbiddenException('Chỉ tài khoản bếp trung tâm được xem báo cáo bếp của mình.');
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(from??'')||!/^\d{4}-\d{2}-\d{2}$/.test(to??''))
+      throw new BadRequestException('Khoảng ngày báo cáo không hợp lệ.');
+    const start=new Date(from+'T00:00:00.000Z');
+    const end=new Date(to+'T00:00:00.000Z');
+    const days=(end.getTime()-start.getTime())/86400000;
+    if(!Number.isFinite(days)||days<0||days>92)
+      throw new BadRequestException('Báo cáo phiếu kho hỗ trợ tối đa 93 ngày. Hãy chia nhỏ khoảng báo cáo.');
+    const {where}=await this.scope(user,kitchenId);
+    const filter={...where,status:'POSTED',kind:{in:['ISSUE','RETURN']},serviceDate:{gte:start,lte:end}};
+    const count=await this.prisma.stockVoucher.count({where:filter});
+    if(count>10000)throw new BadRequestException('Khoảng báo cáo có trên 10.000 phiếu. Hãy chia nhỏ ngày để tránh thiếu dữ liệu.');
+    const rows=await this.prisma.stockVoucher.findMany({where:filter,
+      select:{
+        id:true,number:true,kind:true,status:true,schoolId:true,serviceDate:true,mealType:true,quantity:true,unit:true,lotId:true,
+        lot:{select:{id:true,lotCode:true,ingredientId:true,ingredient:{select:{id:true,name:true,unit:true}}}},
+      },orderBy:{postedAt:'desc'}});
+    return rows.map(row=>({...row,quantity:row.quantity===null?null:Number(row.quantity)}));
   }
   async evidence(user:AuthUser,kitchenId:string,voucherId:string,evidenceId:string){
     const {where}=await this.scope(user,kitchenId);
