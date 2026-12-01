@@ -972,3 +972,105 @@ form .feedback-photo-picker.disabled{cursor:not-allowed;opacity:.6}
 .top-account-details span:not(.avatar){font-size:12px;color:var(--muted);overflow-wrap:anywhere}
 .top-account-details small{font-size:11px;color:var(--primary);font-weight:700}
 .top-actions .icon-button:focus-visible,.top-actions .avatar:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+
+
+/* 2026-12: CanTinSo sidebar visual refinement. Keep existing navigation and access rules. */
+.sidebar{
+  width:268px;
+  padding:24px 14px 0;
+  gap:0;
+  scrollbar-color:#ffffff4d transparent;
+}
+.main-wrap{margin-left:268px}
+.sidebar .brand{
+  padding:5px 10px 2px;
+  gap:10px;
+  min-width:0;
+  white-space:normal;
+  font-size:16px;
+  line-height:1.28;
+  letter-spacing:-.3px;
+}
+.sidebar .brand>span:last-child{min-width:0}
+.sidebar .brand small{
+  white-space:normal;
+  letter-spacing:1.15px;
+  font-size:9.5px;
+  line-height:1.35;
+  margin-top:5px;
+}
+.sidebar .brand-symbol{
+  flex:0 0 39px;
+  width:39px;
+  height:43px;
+  border-radius:12px;
+}
+.sidebar .workspace{
+  margin:23px 4px 24px;
+  padding:13px 11px;
+  gap:10px;
+  min-height:65px;
+  border-radius:13px;
+}
+.sidebar .workspace-icon{flex:0 0 23px;display:grid;place-items:center}
+.sidebar .workspace>div{min-width:0;font-size:13px;line-height:1.35}
+.sidebar .workspace small{font-size:10.5px;line-height:1.45;letter-spacing:0}
+.sidebar .small-dot{flex:none;margin-left:auto}
+.sidebar .nav-label{
+  font-size:11px;
+  letter-spacing:1.55px;
+  margin:0 16px 10px;
+}
+.sidebar nav{gap:3px;min-width:0}
+.sidebar nav a,
+.sidebar.open nav a{
+  position:relative;
+  display:grid;
+  grid-template-columns:22px minmax(0,1fr) 7px;
+  align-items:center;
+  gap:10px;
+  min-width:0;
+  min-height:45px;
+  padding:10px 12px;
+  border-radius:11px;
+  font-size:13px;
+  line-height:1.38;
+  font-weight:650;
+  text-decoration:none;
+  transition:background-color .16s ease,box-shadow .16s ease;
+}
+.sidebar nav a>svg{width:19px;height:19px;flex:none;justify-self:center}
+.sidebar nav a>span:not(.nav-dot){min-width:0;overflow-wrap:normal;word-break:normal;hyphens:none}
+.sidebar nav a .nav-dot{grid-column:3;justify-self:center;margin:0;flex:none}
+.sidebar nav a.active{font-weight:750}
+.sidebar nav a:focus-visible,.sidebar .brand:focus-visible{
+  outline:2px solid var(--sidebar-heading);
+  outline-offset:2px;
+}
+.sidebar .sidebar-bottom{padding-top:24px}
+.sidebar .trust-note{padding:15px 14px}
+.sidebar .sidebar-link{min-height:55px}
+@media(min-width:761px) and (max-width:1200px){
+  .sidebar{width:228px;padding:22px 10px 0}
+  .main-wrap{margin-left:228px}
+  .sidebar .brand{font-size:14px;padding:3px 5px}
+  .sidebar .brand-symbol{width:35px;height:39px;flex-basis:35px}
+  .sidebar .brand small{font-size:9px;letter-spacing:.8px}
+  .sidebar .workspace{margin:22px 2px 19px;padding:11px 8px}
+  .sidebar nav a{font-size:12px;gap:8px;padding:9px 9px;grid-template-columns:20px minmax(0,1fr) 6px}
+  .sidebar .workspace>div{font-size:12px}
+  .sidebar .workspace small{font-size:10px}
+}
+@media(max-width:760px){
+  .sidebar,.sidebar.open{width:min(300px,calc(100vw - 28px));padding:24px 14px 0}
+  .main-wrap{margin-left:0}
+  .sidebar.open .brand{font-size:16px}
+  .sidebar.open .brand small{font-size:9.5px}
+  .sidebar .workspace,.sidebar.open .workspace{font-size:13px}
+  .sidebar.open .workspace small{font-size:10.5px}
+  .sidebar .nav-label{font-size:11px}
+  .sidebar nav a,.sidebar.open nav a{font-size:13px;min-height:46px}
+}
+@media(prefers-reduced-motion:reduce){
+  .sidebar nav a{transition:none}
+}
