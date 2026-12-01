@@ -186,13 +186,11 @@ export default function StudentManagement() {
       const version = ++requestVersion;
       try {
         if (initial) setAttendanceLoading(true);
-        const [events, studentResult] = await Promise.all([
-          getAttendanceEvents(200),
-          ...(initial ? [getStudents()] : []),
-        ]);
+        const events = await getAttendanceEvents(200);
+        const studentResult = initial ? await getStudents() : null;
         if (!controller.signal.aborted && version === requestVersion) {
           setAttendanceEvents(events);
-          if (initial && studentResult) setStudents(studentResult.data);
+          if (studentResult) setStudents(studentResult.data);
         }
       } catch (error) {
         if (!controller.signal.aborted && version === requestVersion) {
