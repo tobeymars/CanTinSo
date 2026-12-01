@@ -67,7 +67,7 @@ import { getSupplyKitchens } from "./lib/supplyApi";
 import { fetchMyKitchenContext } from "./lib/myKitchenApi";
 import type { ViewRole } from "./lib/store";
 import "./App.css";
-import AuthGate, { AuthSessionProfile, HeaderAccountMenu } from "./AuthGate";
+import AuthGate, { HeaderAccountMenu } from "./AuthGate";
 import { NotificationBell, NotificationsPanel } from "./NotificationsCenter";
 import UserManagement from "./UserManagement";
 import MobileNavigation from "./MobileNavigation";
@@ -1353,9 +1353,7 @@ function Shell() {
             Trung tâm hỗ trợ
             <ArrowRight size={15} />
           </button>
-          {isAuthenticatedWorkspace ? (
-            <AuthSessionProfile />
-          ) : (
+          {!isAuthenticatedWorkspace && (
             <button className="profile" onClick={() => setModal("login")}>
               <span className="avatar">PH</span>
               <span>{displayRole}<small>Chuyển không gian</small></span>
