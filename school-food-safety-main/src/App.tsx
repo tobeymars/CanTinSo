@@ -1128,9 +1128,11 @@ function Shell() {
         : demoSchools[0]!);
   // Bản công khai của phụ huynh là nguồn đọc chuẩn cho cả năm vai trò, bao gồm quy tắc chỉ hiện ảnh đã duyệt.
   const query = useQuery({
-    queryKey: ["day", school.id, date, role === "parent" ? (isRealParent ? storedUser?.id : "parent") : role === "culture_social_office" ? "supervisor" : "shared"],
+    queryKey: ["day", school.id, date, role === "parent" ? (isRealParent ? storedUser?.id : "parent") : role === "culture_social_office" ? "supervisor" : "shared", isRealParent ? location.pathname : ""],
     queryFn: () => isRealParent
-      ? getParentOverviewDay(school.id, date, 'LUNCH')
+      ? (["/", "/bua-an"].includes(location.pathname)
+          ? getParentOverviewDay(school.id, date, 'LUNCH')
+          : Promise.resolve(emptyRealSupervisionDay(date, 'LUNCH')))
       : demoData.day(school, date,
         role === "parent" || role === "culture_social_office" ? demoMealViewer(role, school) : undefined),
     enabled: !!school.id && !!schoolQuery.data && !isRealSchoolAdmin && !isSchoolKitchenReceiver,
@@ -1187,6 +1189,7 @@ function Shell() {
   const supervisionData = supervisionMealQuery.data;
   const parentMealData =
     parentMealType === "LUNCH" ? data : parentMealQuery.data;
+  const selectedDayData = isRealParent ? parentMealData : data;
   const parentReadyEvent = parentMealData?.events.find(event => event.status === "READY");
   const parentReadyPhoto = parentReadyEvent?.confirmed ? parentReadyEvent.photos[0] : undefined;
   const isWardAdminAccount = getStoredUser()?.role === "UBND_ADMIN";
@@ -1746,7 +1749,7 @@ function Shell() {
                   {[
                     {
                       icon: Utensils,
-                      value: data?.servings,
+                      value: selectedDayData?.dishes.length ? selectedDayData.servings : (isRealParent ? undefined : selectedDayData?.servings),
                       label: "Suất ăn hôm nay",
                       note: "Theo kế hoạch nhà trường",
                       color: "green",
@@ -1754,7 +1757,7 @@ function Shell() {
                     },
                     {
                       icon: CookingPot,
-                      value: data?.dishes.length,
+                      value: selectedDayData?.dishes.length,
                       label: "Món trong thực đơn",
                       note: "Cập nhật bởi Ban Giám hiệu",
                       color: "blue",
@@ -1762,8 +1765,8 @@ function Shell() {
                     },
                     {
                       icon: FileCheck2,
-                      value: data
-                        ? `${data.events.filter((e) => e.confirmed).length}/${data.events.length}`
+                      value: selectedDayData
+                        ? `${selectedDayData.events.filter((e) => e.confirmed).length}/${school.mode === "CENTRAL_KITCHEN" ? 4 : 2}`
                         : undefined,
                       label: "Mốc đã xác nhận",
                       note: "Theo nhật ký công khai",
