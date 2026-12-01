@@ -29,7 +29,7 @@ export default function IngredientTraceDialog({ record, stockItem, dishName, onC
   const supplier = found?.supplier
   const lot = found?.lot
   const certificate = found?.certificate
-  const message = !lotCode ? 'Chưa có mã lô để đối chiếu với phiếu xuất kho.'
+  const message = !lotCode ? 'Thực đơn hiện chỉ có tên nguyên liệu và định lượng dự kiến, chưa liên kết mã lô xuất kho. Cần bếp ghi nhận phiếu xuất kho cho đúng trường, ngày và bữa ăn để có thể truy xuất nguồn gốc.'
     : trace.data?.status === 'AMBIGUOUS' ? 'Có nhiều lô trùng mã và tên nguyên liệu; cần mã lô duy nhất.'
     : trace.data?.status === 'NOT_FOUND' ? 'Chưa tìm thấy phiếu xuất kho được phép truy xuất cho lô nguyên liệu này.'
     : null
@@ -51,7 +51,7 @@ export default function IngredientTraceDialog({ record, stockItem, dishName, onC
       Không truy xuất được hồ sơ: {trace.error instanceof Error ? trace.error.message : 'Lỗi kết nối API.'}
     </p>}
     {message && !trace.isError && <p className="ingredient-trace-feedback">{message}</p>}
-    <section className="ingredient-trace-content">
+    {found && <section className="ingredient-trace-content">
       <h3><Truck size={18}/> Nhà cung cấp</h3>
       <dl>
         <div><dt>Tên đơn vị</dt><dd>{show(supplier?.name)}</dd></div>
@@ -59,8 +59,8 @@ export default function IngredientTraceDialog({ record, stockItem, dishName, onC
         <div><dt>Địa chỉ</dt><dd><MapPin size={14}/>{show(supplier?.address)}</dd></div>
         <div><dt>Điện thoại</dt><dd><Phone size={14}/>{show(supplier?.phone)}</dd></div>
       </dl>
-    </section>
-    <section className="ingredient-trace-content ingredient-license-section">
+    </section>}
+    {found && <section className="ingredient-trace-content ingredient-license-section">
       <div className="ingredient-license-heading"><h3><ShieldCheck size={18}/> Hồ sơ giấy phép nhà cung cấp</h3><span>API</span></div>
       {certificate ? <article className="ingredient-license-card">
         <div className="ingredient-license-title">
@@ -76,8 +76,8 @@ export default function IngredientTraceDialog({ record, stockItem, dishName, onC
         </dl>
       </article> : <p className="ingredient-trace-docs-empty">Chưa có hồ sơ ATTP được liên kết và phép công khai cho lô này.</p>}
       <div className="ingredient-license-note"><Info size={16}/><span>Hồ sơ do đơn vị tải lên, chưa mặc nhiên được xác minh hoặc chứng nhận an toàn thực phẩm.</span></div>
-    </section>
-    <section className="ingredient-trace-content">
+    </section>}
+    {found && <section className="ingredient-trace-content">
       <h3><FileSearch size={18}/> Nguồn gốc & lô kho</h3>
       <dl>
         <div><dt>Mã lô</dt><dd>{show(lot?.lotCode)}</dd></div>
@@ -91,7 +91,7 @@ export default function IngredientTraceDialog({ record, stockItem, dishName, onC
         {found ? 'Đã có phiếu xuất kho liên quan trong hệ thống. Chưa xác nhận lô đã được chế biến thành món cụ thể.'
           : 'Chưa có bằng chứng xuất kho đối chiếu được với nguyên liệu đang xem.'}
       </div>
-    </section>
+    </section>}
     <section className="ingredient-trace-content">
       <h3><ClipboardCheck size={18}/> Món ăn sử dụng nguyên liệu</h3>
       <dl>
