@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { formatMoneyInput, parseMoneyInput } from './lib/moneyInput'
 import type { FormEvent } from 'react'
 import { Building2, CreditCard, Download, ReceiptText, Wallet } from 'lucide-react'
 import { createSupplyPayment, reverseSupplyPayment } from './lib/supplyApi'
@@ -36,6 +37,11 @@ export default function RealSupplierFinance({kitchenId,finance,canEdit,busy,exec
   function submit(event:FormEvent){
     event.preventDefault()
     if(!selected)return
+    if(!Number.isSafeInteger(Number(amount)) || Number(amount)<1 || Number(amount)>selected.debt){
+      event.currentTarget.querySelector<HTMLInputElement>('[name="payment-amount"]')?.setCustomValidity('Số tiền phải là số nguyên VND, lớn hơn 0 và không vượt công nợ.');
+      event.currentTarget.querySelector<HTMLInputElement>('[name="payment-amount"]')?.reportValidity();
+      return;
+    }
     void execute(async()=>{
       await createSupplyPayment(kitchenId,{receiptId:selected.id,reference,amount:Number(amount),method,paidAt,note})
       setReceiptId('');setReference('');setAmount('');setNote('');setPaymentFormOpen(false)
@@ -112,7 +118,7 @@ export default function RealSupplierFinance({kitchenId,finance,canEdit,busy,exec
       <form className="supply-form-grid" onSubmit={submit}>
         <label>Phiếu nhập còn nợ *<select required value={receiptId} onChange={event=>{setReceiptId(event.target.value);setAmount('')}}><option value="">Chọn phiếu nhập</option>{outstanding.map(row=><option value={row.id} key={row.id}>{row.number} · {row.supplier.name} · còn {cash(row.debt)}</option>)}</select></label>
         <label>Mã phiếu chi *<input required value={reference} maxLength={100} onChange={event=>setReference(event.target.value)}/></label>
-        <label>Số tiền thanh toán (VND) *<input type="number" min="1" step="1" required max={selected?.debt} value={amount} onChange={event=>setAmount(event.target.value)}/></label>
+        <label>Số tiền thanh toán (VND) *<input name="payment-amount" type="text" inputMode="numeric" autoComplete="off" required value={formatMoneyInput(amount)} onChange={event=>{event.target.setCustomValidity('');setAmount(parseMoneyInput(event.target.value))}} placeholder="Ví dụ: 2.300.000"/></label>
         <label>Hình thức thanh toán <select value={method} onChange={event=>setMethod(event.target.value as typeof method)}><option value="BANK_TRANSFER">Chuyển khoản</option><option value="CASH">Tiền mặt</option><option value="OTHER">Khác</option></select></label>
         <label>Ngày thanh toán <input type="date" required value={paidAt} onChange={event=>setPaidAt(event.target.value)}/></label>
         <label>Diễn giải / chứng từ <input value={note} maxLength={500} onChange={event=>setNote(event.target.value)}/></label>
