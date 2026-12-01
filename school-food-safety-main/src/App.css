@@ -962,3 +962,13 @@ form .feedback-photo-picker.disabled{cursor:not-allowed;opacity:.6}
 .meal-photo:has(.meal-photo-real-empty):after{display:none}
 .meal-photo:has(.meal-photo-real-empty) .photo-demo{color:#425875}
 .meal-photo:has(.meal-photo-real-empty) .photo-demo>span{background:#425875}
+
+/* Header quick actions */
+.top-search-section-title{font-size:11px;font-weight:800;letter-spacing:.045em;color:var(--muted);margin:16px 0 4px}
+.top-account-details{display:flex;align-items:center;gap:14px;padding:16px;border-radius:12px;background:var(--surface-alt);border:1px solid var(--border);margin-bottom:14px;min-width:0}
+.top-account-details>.avatar{flex:none;display:grid;place-items:center;width:44px;height:44px}
+.top-account-details>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.top-account-details strong{font-size:15px;color:var(--text);overflow-wrap:anywhere}
+.top-account-details span:not(.avatar){font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.top-account-details small{font-size:11px;color:var(--primary);font-weight:700}
+.top-actions .icon-button:focus-visible,.top-actions .avatar:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
