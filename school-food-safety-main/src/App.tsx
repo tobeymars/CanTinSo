@@ -62,6 +62,7 @@ import { centralKitchenRouteAccess, useUI } from "./lib/store";
 import { getManagedSchools, getMySchoolOverview, getMyAssignedSchool } from "./lib/usersApi";
 import { getStoredUser, getMyChildren } from "./lib/authApi";
 import { listMyFeedback } from "./lib/parentFeedbackApi";
+import { getParentOverviewDay } from "./lib/parentOverviewApi";
 import { getSupplyKitchens } from "./lib/supplyApi";
 import { fetchMyKitchenContext } from "./lib/myKitchenApi";
 import type { ViewRole } from "./lib/store";
@@ -1124,19 +1125,23 @@ function Shell() {
         : demoSchools[0]!);
   // Bản công khai của phụ huynh là nguồn đọc chuẩn cho cả năm vai trò, bao gồm quy tắc chỉ hiện ảnh đã duyệt.
   const query = useQuery({
-    queryKey: ["day", school.id, date, role === "parent" ? "parent" : role === "culture_social_office" ? "supervisor" : "shared"],
-    queryFn: () => demoData.day(school, date,
-      role === "parent" || role === "culture_social_office" ? demoMealViewer(role, school) : undefined),
+    queryKey: ["day", school.id, date, role === "parent" ? (isRealParent ? storedUser?.id : "parent") : role === "culture_social_office" ? "supervisor" : "shared"],
+    queryFn: () => isRealParent
+      ? getParentOverviewDay(school.id, date, 'LUNCH')
+      : demoData.day(school, date,
+        role === "parent" || role === "culture_social_office" ? demoMealViewer(role, school) : undefined),
     enabled: !!school.id && !!schoolQuery.data && !isRealSchoolAdmin && !isSchoolKitchenReceiver,
   });
   const parentMealQuery = useQuery({
     queryKey: ["parent-meal-day", school.id, date, parentMealType],
-    queryFn: () => demoData.day(school, date, demoMealViewer("parent", school), parentMealType),
+    queryFn: () => isRealParent
+      ? getParentOverviewDay(school.id, date, parentMealType)
+      : demoData.day(school, date, demoMealViewer("parent", school), parentMealType),
     enabled:
       role === "parent" &&
       ["/", "/bua-an"].includes(location.pathname) &&
       parentMealType !== "LUNCH" &&
-      !!schoolQuery.data,
+      !!schoolQuery.data && !!school.id,
   });
   const supervisionMealQuery = useQuery({
     queryKey: ["supervision-meal-day", school.id, date, supervisionMealType],
