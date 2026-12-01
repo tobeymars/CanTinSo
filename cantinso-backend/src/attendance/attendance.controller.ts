@@ -1,4 +1,4 @@
-import { ConflictException, Controller, Get, Query, UseGuards } from "@nestjs/common";
+import { ConflictException, Controller, Get, Query, Sse, UseGuards } from "@nestjs/common";
 import { JwtAuthGuard } from "../auth/jwt-auth.guard";
 import { AuthUser, CurrentUser } from "../common/current-user.decorator";
 import { Roles } from "../common/roles.decorator";
@@ -10,6 +10,14 @@ import { AttendanceService } from "./attendance.service";
 @Controller("attendance")
 export class AttendanceController {
   constructor(private readonly attendance: AttendanceService) {}
+
+  @Sse("stream")
+  stream(@CurrentUser() user: AuthUser) {
+    if (!user.schoolId) {
+      throw new ConflictException("Tài khoản chưa được gán trường.");
+    }
+    return this.attendance.streamChanges(user.schoolId);
+  }
 
   @Get()
   getEvents(@CurrentUser() user: AuthUser, @Query("limit") limit?: string) {
