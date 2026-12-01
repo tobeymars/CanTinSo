@@ -6,6 +6,7 @@ import {
 } from "@nestjs/common";
 import { randomUUID } from "crypto";
 import DigestFetch from "digest-fetch";
+import { Observable, Subject, filter, interval, map, merge } from "rxjs";
 import { PrismaService } from "../prisma/prisma.service";
 import { NotificationsService } from "../notifications/notifications.service";
 
@@ -33,6 +34,7 @@ export class AttendanceService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(AttendanceService.name);
   private timer: NodeJS.Timeout | null = null;
   private polling = false;
+  private readonly updates = new Subject<string>();
 
   private readonly intervalMs = 5000;
   private readonly pageSize = 30;
@@ -56,6 +58,18 @@ export class AttendanceService implements OnModuleInit, OnModuleDestroy {
       clearInterval(this.timer);
       this.timer = null;
     }
+  }
+
+  /** Push only a change signal. Detailed attendance records remain behind the
+   * school-scoped authenticated GET endpoint and are never sent in SSE. */
+  streamChanges(schoolId: string): Observable<{ data: { type: string } }> {
+    return merge(
+      this.updates.pipe(
+        filter(id => id === schoolId),
+        map(() => ({ data: { type: "changed" } })),
+      ),
+      interval(25000).pipe(map(() => ({ data: { type: "heartbeat" } }))),
+    );
   }
 
   private deviceConfig() {
@@ -181,6 +195,7 @@ export class AttendanceService implements OnModuleInit, OnModuleDestroy {
             });
 
             savedCount++;
+            this.updates.next(config.schoolId);
             // The device poll covers overlapping two-minute windows. Only newly
             // inserted facial-verification events may generate a notification.
             // A valid, active student must have a school-verified guardian link.
