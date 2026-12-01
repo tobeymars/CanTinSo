@@ -391,6 +391,7 @@ function MealDayDetail({
     parentMealOptions[1]!;
   const readyEvent = data.events.find((event) => event.status === "READY");
   const readyPhoto = readyEvent?.confirmed ? readyEvent.photos[0] : undefined;
+  const realParent = getStoredUser()?.role === "PARENT";
   useEffect(() => {
     if (!demo || isServerSupervisionScope({schoolId:school.id,serviceDate:date,mealType}) || school.mode !== "CENTRAL_KITCHEN" || !data.dishes.length) return;
     try {
@@ -457,26 +458,30 @@ function MealDayDetail({
           aria-label={
             readyPhoto
               ? "Xem ảnh thực tế khi sẵn sàng phục vụ"
-              : "Xem ảnh minh họa bữa ăn"
+              : realParent ? "Chưa có ảnh thực tế được xác nhận" : "Xem ảnh minh họa bữa ăn"
           }
-          onClick={() => onOpen("photo")}
+          onClick={() => { if (!realParent || readyPhoto) onOpen("photo"); }}
+          disabled={realParent && !readyPhoto}
         >
-          <img
-            src={readyPhoto ?? data.photo}
-            onError={(event) => {
-              event.currentTarget.src = readyServingDemo;
-            }}
-            alt={
-              readyPhoto
-                ? "Ảnh mốc Sẵn sàng phục vụ đã công khai"
-                : "Ảnh minh họa bữa ăn"
-            }
-          />
+          {realParent && !readyPhoto ? (
+            <span className="meal-photo-real-empty">
+              <Utensils size={34} aria-hidden="true"/>
+              <strong>Chưa có ảnh bữa ăn được xác nhận</strong>
+            </span>
+          ) : (
+            <img
+              src={readyPhoto ?? data.photo}
+              onError={event => {
+                if (!realParent) event.currentTarget.src = readyServingDemo;
+              }}
+              alt={readyPhoto ? "Ảnh mốc Sẵn sàng phục vụ đã công khai" : "Ảnh minh họa bữa ăn"}
+            />
+          )}
           <span className={`photo-demo ${readyPhoto ? "actual" : ""}`}>
             <span />
             {readyPhoto
               ? `Ảnh thực tế khi sẵn sàng · ${readyEvent?.time}`
-              : "Ảnh minh họa · Chưa có ảnh xác minh"}
+              : realParent ? "Chưa có ảnh thực tế được xác nhận" : "Ảnh minh họa · Chưa có ảnh xác minh"}
           </span>
           <span className="photo-tag">
             <Utensils size={13} />{" "}
@@ -486,7 +491,7 @@ function MealDayDetail({
         <div className="meal-body">
           <div className="meal-summary">
             <div>
-              <span className="muted small-text">THỰC ĐƠN DỰ KIẾN</span>
+              <span className="muted small-text">{realParent ? "THỰC ĐƠN ĐÃ DUYỆT" : "THỰC ĐƠN DỰ KIẾN"}</span>
               <h3>
                 {data.dishDetails.length
                   ? "Ngon miệng, trọn yêu thương"
@@ -494,17 +499,15 @@ function MealDayDetail({
               </h3>
             </div>
             <Badge amber>
-              {mealType === "LUNCH"
-                ? readyEvent?.confirmed
-                  ? "Đã xác nhận"
-                  : "Đã báo cáo"
-                : "Kế hoạch"}
+              {realParent
+                ? readyEvent?.confirmed ? "Đã xác nhận" : data.dishDetails.length ? "Đã duyệt" : "Chưa cập nhật"
+                : mealType === "LUNCH" ? readyEvent?.confirmed ? "Đã xác nhận" : "Đã báo cáo" : "Kế hoạch"}
             </Badge>
           </div>
           <div className="dish-list">
             {data.dishDetails.length === 0 && (
               <p className="empty-menu-note">
-                Ban Giám hiệu chưa lên thực đơn cho {mealOption.pill.toLocaleLowerCase("vi-VN")} ngày này.
+                {realParent ? "Chưa có thực đơn được duyệt" : "Ban Giám hiệu chưa lên thực đơn"} cho {mealOption.pill.toLocaleLowerCase("vi-VN")} ngày này.
               </p>
             )}
             {data.dishDetails.map((dish, i) => (
