@@ -67,7 +67,7 @@ import { getSupplyKitchens } from "./lib/supplyApi";
 import { fetchMyKitchenContext } from "./lib/myKitchenApi";
 import type { ViewRole } from "./lib/store";
 import "./App.css";
-import AuthGate, { AuthSessionProfile } from "./AuthGate";
+import AuthGate, { AuthSessionProfile, HeaderAccountMenu } from "./AuthGate";
 import { NotificationBell, NotificationsPanel } from "./NotificationsCenter";
 import UserManagement from "./UserManagement";
 import MobileNavigation from "./MobileNavigation";
@@ -1411,15 +1411,9 @@ function Shell() {
               ? <NotificationBell onOpen={() => setModal("notifications")} />
               : <button className="icon-button notification-button" aria-label="Thông báo" onClick={() => setModal("notifications")}><Bell size={19}/></button>}
             <span className="top-divider" />
-            <button
-              type="button"
-              className="avatar small"
-              aria-label={storedUser ? "Thông tin tài khoản" : "Chuyển không gian làm việc"}
-              title={storedUser?.fullName || "Tài khoản"}
-              onClick={() => setModal(storedUser ? "account" : "login")}
-            >
-              {storedUser ? (storedUser.fullName || storedUser.email).trim().slice(0,2).toLocaleUpperCase("vi") : "PH"}
-            </button>
+            {storedUser
+              ? <HeaderAccountMenu roleLabel={displayRole}/>
+              : <button type="button" className="avatar small" aria-label="Chuyển không gian làm việc" onClick={() => setModal("login")}>PH</button>}
           </div>
         </header>
         <main id="main">
@@ -2130,16 +2124,6 @@ function Shell() {
         </Suspense>
       )}
       {modal === "login" && <Login close={() => setModal(null)} />}
-      {modal === "account" && storedUser && (
-        <Dialog title="Tài khoản của tôi" close={() => setModal(null)}>
-          <div className="top-account-details">
-            <span className="avatar" aria-hidden="true">{(storedUser.fullName || storedUser.email).trim().slice(0,2).toLocaleUpperCase("vi")}</span>
-            <div><strong>{storedUser.fullName || "Tài khoản CanTinSo"}</strong><span>{storedUser.email}</span><small>{displayRole}</small></div>
-          </div>
-          <p className="muted">Thông tin tài khoản được lấy từ phiên đăng nhập. Để đổi mật khẩu hoặc đăng xuất, sử dụng mục tài khoản ở thanh bên.</p>
-          <button type="button" className="outline full" onClick={() => setModal(null)}>Đóng thông tin tài khoản</button>
-        </Dialog>
-      )}
       {modal === "date" && (
         <Dialog title="Chọn ngày theo dõi" close={() => setModal(null)}>
           <label>
