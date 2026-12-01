@@ -21,7 +21,7 @@ const formatDate = (value?: string) => value
   ? new Date(`${value}T12:00:00`).toLocaleDateString('vi-VN')
   : 'Chưa ghi nhận'
 
-export default function IngredientTraceDialog({ record, stockItem, onClose }: { record?: DishIngredientRecord; stockItem?: InventoryItem; onClose: () => void }) {
+export default function IngredientTraceDialog({ record, stockItem, dishName, onClose }: { record?: DishIngredientRecord; stockItem?: InventoryItem; dishName?: string; onClose: () => void }) {
   const node = useRef<HTMLDialogElement>(null)
   useEffect(() => { const dialog = node.current; dialog?.showModal(); return () => { if (dialog?.open) dialog.close() } }, [])
   // Exact SKU is the only authoritative join within this DEMO; never infer a supplier from a similar name.
@@ -67,6 +67,18 @@ export default function IngredientTraceDialog({ record, stockItem, onClose }: { 
     <section className="ingredient-trace-content"><h3><FileSearch size={18}/> Nguồn gốc & lô kho</h3><dl><div><dt>Mã lô</dt><dd>{lotCode}</dd></div><div><dt>Mã hàng trong kho</dt><dd>{item?.id??'Chưa liên kết kho'}</dd></div><div><dt>Xuất xứ khai báo</dt><dd>{origin}</dd></div><div><dt>Kho tiếp nhận</dt><dd>{item?.kitchenName??'Chưa cập nhật'}</dd></div><div><dt>Hạn sử dụng</dt><dd><CalendarDays size={14}/>{item?.expiresAt ? new Date(`${item.expiresAt}T12:00:00`).toLocaleDateString('vi-VN') : lot?.expiresAt ? new Date(`${lot.expiresAt}T12:00:00`).toLocaleDateString('vi-VN') : 'Chưa ghi nhận'}</dd></div><div><dt>Định lượng / suất</dt><dd>{record?.amountPerServing != null ? `${record.amountPerServing.toLocaleString('vi-VN')} ${record.unit}` : 'Chưa ghi nhận'}</dd></div></dl>
       <div className="ingredient-trace-status"><Info size={16}/>{match ? 'Đã liên kết mã hàng và mã lô kho DEMO, chưa xác minh chứng từ.' : 'Thông tin nguồn gốc chỉ là khai báo hoặc dữ liệu DEMO; chưa có liên kết mã kho chính xác.'}</div>
       {lot?.documents.length ? <div className="ingredient-trace-docs"><h4>Danh mục chứng từ được phép hiển thị</h4>{lot.documents.map(d=><p key={d.reference}><FileSearch size={15}/>{d.title} · {d.reference} (DEMO)</p>)}</div> : <p className="ingredient-trace-docs-empty">Chưa liên kết chứng từ công khai cho lô này.</p>}
+    </section>
+    <section className="ingredient-trace-content" aria-label="Món ăn sử dụng nguyên liệu">
+      <h3><ClipboardCheck size={18}/> Món ăn sử dụng nguyên liệu</h3>
+      <dl>
+        <div><dt>Tên món ăn</dt><dd>{dishName?.trim() || 'Chưa liên kết món ăn'}</dd></div>
+        <div><dt>Nguyên liệu</dt><dd>{name}</dd></div>
+        <div><dt>Định lượng dự kiến / suất</dt><dd>{record?.amountPerServing != null ? `${record.amountPerServing.toLocaleString('vi-VN')} ${record.unit}` : 'Chưa ghi nhận'}</dd></div>
+        <div><dt>Mã lô được khai báo</dt><dd>{record?.lotCode?.trim() || 'Chưa khai báo mã lô'}</dd></div>
+      </dl>
+      <div className="ingredient-trace-status"><Info size={16}/><span>{dishName?.trim()
+        ? 'Mối liên hệ món ăn và nguyên liệu là thông tin theo công thức khai báo. Chưa xác nhận lô này đã được xuất dùng để chế biến.'
+        : 'Chưa có thông tin món ăn trong ngữ cảnh đang xem; không suy đoán món ăn từ tên nguyên liệu.'}</span></div>
     </section>
     <footer><span>Chỉ hiển thị khai báo DEMO. Mã lô không đồng nghĩa đã xác minh an toàn thực phẩm.</span><button type="button" className="primary" onClick={onClose}>Đóng</button></footer>
   </dialog>
