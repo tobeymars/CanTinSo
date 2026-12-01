@@ -19,8 +19,8 @@ export default function KitchenAggregateReport(){
   const user=getStoredUser();
   const kitchenId=user?.role==='CENTRAL_KITCHEN'?user.kitchenId:null;
   const qc=useQueryClient();
-  const [from,setFrom]=useState(()=>new Date(Date.now()-6*86400000).toLocaleDateString('en-CA',{timeZone:'Asia/Ho_Chi_Minh'}));
-  const [to,setTo]=useState(()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Ho_Chi_Minh'}));
+  const [from,setFrom]=useState(()=>new Date(Date.now()-6*86400000).toLocaleDateString('sv-SE',{timeZone:'Asia/Ho_Chi_Minh'}));
+  const [to,setTo]=useState(()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Ho_Chi_Minh'}));
   const [schoolId,setSchoolId]=useState('');
   const [mealType,setMealType]=useState('');
   const [status,setStatus]=useState('');
@@ -38,15 +38,19 @@ export default function KitchenAggregateReport(){
     (!schoolId||p.schoolId===schoolId)&&(!mealType||p.mealType===mealType)&&
     (!status||currentRevision(p)?.status===status)
   ).sort((a,b)=>b.serviceDate.localeCompare(a.serviceDate)),[plansQuery.data,context.data,from,to,schoolId,mealType,status]);
+  // When filtering by approval state, only count vouchers associated with those matching meal plans.
+  const visiblePlanKeys=new Set(plans.map(p=>p.schoolId+'|'+day(p.serviceDate)+'|'+p.mealType));
   // Inventory issue reporting is scoped by school, service date and meal, not by voucher posting day.
   const issued=useMemo(()=>(vouchersQuery.data??[]).filter(v=>v.kind==='ISSUE'&&v.status==='POSTED' &&
     !!v.schoolId&&allowedIds.has(v.schoolId)&&day(v.serviceDate)>=from&&day(v.serviceDate)<=to&&
-    (!schoolId||v.schoolId===schoolId)&&(!mealType||v.mealType===mealType)
-  ),[vouchersQuery.data,context.data,from,to,schoolId,mealType]);
+    (!schoolId||v.schoolId===schoolId)&&(!mealType||v.mealType===mealType)&&
+    (!status||visiblePlanKeys.has(v.schoolId+'|'+day(v.serviceDate)+'|'+v.mealType))
+  ),[vouchersQuery.data,context.data,from,to,schoolId,mealType,status,plans]);
   const returned=useMemo(()=>(vouchersQuery.data??[]).filter(v=>v.kind==='RETURN'&&v.status==='POSTED'&&
     !!v.schoolId&&allowedIds.has(v.schoolId)&&day(v.serviceDate)>=from&&day(v.serviceDate)<=to&&
-    (!schoolId||v.schoolId===schoolId)&&(!mealType||v.mealType===mealType)
-  ),[vouchersQuery.data,context.data,from,to,schoolId,mealType]);
+    (!schoolId||v.schoolId===schoolId)&&(!mealType||v.mealType===mealType)&&
+    (!status||visiblePlanKeys.has(v.schoolId+'|'+day(v.serviceDate)+'|'+v.mealType))
+  ),[vouchersQuery.data,context.data,from,to,schoolId,mealType,status,plans]);
   const issueTotals=useMemo(()=>{
     const result=new Map<string,{issued:number;returned:number;unit:string;ingredient:string}>();
     for(const [type,items] of [['issued',issued],['returned',returned]] as const){
