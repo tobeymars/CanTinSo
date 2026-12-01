@@ -243,7 +243,7 @@ type MealDayModal = "date" | "photo" | "meal";
 /** Bảng định lượng dùng đúng dữ liệu thực đơn của BGH (không tạo bộ dữ liệu DEMO riêng). */
 function MealPortionSummary({ data }: { data: DayData }) {
   const [activeIngredient, setActiveIngredient] =
-    useState<IngredientPortion | null>(null);
+    useState<{ ingredient: IngredientPortion; dishName: string } | null>(null);
   const number = (value: number) =>
     value.toLocaleString("vi-VN", { maximumFractionDigits: 2 });
   const quantity = (amount: number, unit: "g" | "ml") => {
@@ -310,7 +310,7 @@ function MealPortionSummary({ data }: { data: DayData }) {
                               <button
                                 type="button"
                                 className="meal-portion-ingredient-button"
-                                onClick={() => setActiveIngredient(ingredient)}
+                                onClick={() => setActiveIngredient({ ingredient, dishName: dish.name })}
                                 title={`Xem nguồn gốc ${ingredient.name}`}
                               >
                                 <FileSearch size={14} />
@@ -344,14 +344,15 @@ function MealPortionSummary({ data }: { data: DayData }) {
       )}
       {activeIngredient && (
         <IngredientTraceDialog
+          dishName={activeIngredient.dishName}
           record={{
-            name: activeIngredient.name,
-            inventoryItemId: activeIngredient.inventoryItemId,
-            amountPerServing: activeIngredient.amount,
-            unit: activeIngredient.unit,
-            supplier: activeIngredient.supplier ?? "",
-            lotCode: activeIngredient.lotCode ?? "",
-            origin: activeIngredient.origin ?? "",
+            name: activeIngredient.ingredient.name,
+            inventoryItemId: activeIngredient.ingredient.inventoryItemId,
+            amountPerServing: activeIngredient.ingredient.amount,
+            unit: activeIngredient.ingredient.unit,
+            supplier: activeIngredient.ingredient.supplier ?? "",
+            lotCode: activeIngredient.ingredient.lotCode ?? "",
+            origin: activeIngredient.ingredient.origin ?? "",
           }}
           onClose={() => setActiveIngredient(null)}
         />
