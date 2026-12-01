@@ -108,6 +108,11 @@ export class MealPlansService {
                   select: {
                     id: true, dish: { select: { name: true } },
                     recipeSnapshot: true,
+                    nutritionSnapshot: true,
+                    ingredients: { select: {
+                      quantity: true, unitCode: true,
+                      ingredient: { select: { name: true } },
+                    } },
                   },
                 },
               },
@@ -131,8 +136,34 @@ export class MealPlansService {
           date: plan.serviceDate.toISOString().slice(0,10),
           mealType: plan.mealType,
           plannedServings: revision.ageGroups[0]?.plannedServings ?? 0,
-          dishes: items.map(item => ({ id: item.id, name: item.dishVersion.dish.name,
-            mealSlot: item.mealSlot, isDefault: item.isDefault })),
+          dishes: items.map(item => {
+            const recipe = item.dishVersion.recipeSnapshot;
+            const recipeData = recipe && typeof recipe === 'object' && !Array.isArray(recipe)
+              ? recipe as Record<string, unknown> : {};
+            const nutrition = item.dishVersion.nutritionSnapshot;
+            const nutritionData = nutrition && typeof nutrition === 'object' && !Array.isArray(nutrition)
+              ? nutrition as Record<string, unknown> : {};
+            const totalsRaw = nutritionData.totals;
+            const totals = totalsRaw && typeof totalsRaw === 'object' && !Array.isArray(totalsRaw)
+              ? totalsRaw as Record<string, unknown> : {};
+            const numeric = (value: unknown): number | null =>
+              typeof value === 'number' && Number.isFinite(value) ? value : null;
+            return {
+              id: item.id, name: item.dishVersion.dish.name,
+              mealSlot: item.mealSlot, isDefault: item.isDefault,
+              portionWeightGrams: numeric(recipeData.portionWeightGrams),
+              ingredients: item.dishVersion.ingredients.map(line => ({
+                name: line.ingredient.name, quantity: Number(line.quantity), unitCode: line.unitCode,
+              })),
+              nutrition: ['energyKcal', 'proteinG', 'carbohydrateG', 'fatG'].every(key => numeric(totals[key]) !== null)
+                ? {
+                    energyKcal: numeric(totals.energyKcal)!,
+                    proteinGrams: numeric(totals.proteinG)!,
+                    carbohydrateGrams: numeric(totals.carbohydrateG)!,
+                    fatGrams: numeric(totals.fatG)!,
+                  } : null,
+            };
+          }),
         }];
       }),
     };
