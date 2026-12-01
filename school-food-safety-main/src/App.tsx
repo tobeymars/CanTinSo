@@ -505,20 +505,20 @@ function MealDayDetail({
                 : mealType === "LUNCH" ? readyEvent?.confirmed ? "Đã xác nhận" : "Đã báo cáo" : "Kế hoạch"}
             </Badge>
           </div>
-          <div className="dish-list">
+          <div className="dish-list" aria-label="Danh sách món ăn trong thực đơn">
             {data.dishDetails.length === 0 && (
               <p className="empty-menu-note">
                 {realParent ? "Chưa có thực đơn được duyệt" : "Ban Giám hiệu chưa lên thực đơn"} cho {mealOption.pill.toLocaleLowerCase("vi-VN")} ngày này.
               </p>
             )}
             {data.dishDetails.map((dish, i) => (
-              <div key={dish.name}>
-                <span className={`dish-dot dish-${i}`} />
-                <span>
-                  {dish.name}
-                  {dish.servingWeightGrams !== null && (
-                    <small>{dish.servingWeightGrams} g / suất</small>
-                  )}
+              <div className="dish-list-item" key={`${dish.name}-${i}`}>
+                <span className={`dish-dot dish-${i % 5}`} aria-hidden="true" />
+                <span className="dish-list-copy">
+                  <strong>{dish.name}</strong>
+                  <small>{dish.servingWeightGrams !== null
+                    ? `${dish.servingWeightGrams.toLocaleString("vi-VN")} g/suất`
+                    : "Chưa cập nhật định lượng"}</small>
                 </span>
               </div>
             ))}
