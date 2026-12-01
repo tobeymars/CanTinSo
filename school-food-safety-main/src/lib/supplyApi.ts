@@ -101,3 +101,8 @@ export const createInventoryDisposal=(kitchenId:string,lotId:string,input:Invent
   request<InventoryDisposal>(kitchenPath(kitchenId)+'/lots/'+encodeURIComponent(lotId)+'/disposals',{method:'POST',body:JSON.stringify(input)})
 export const completeInventoryDisposal=(kitchenId:string,disposalId:string)=>
   request<{id:string;lotId:string;quantity:number;remainingQty:number;status:'COMPLETED'}>(kitchenPath(kitchenId)+'/disposals/'+encodeURIComponent(disposalId)+'/complete',{method:'POST'})
+
+export type PublicIngredientTrace =
+  | {status:'NOT_FOUND'|'AMBIGUOUS'}
+  | {status:'FOUND';lot:{lotCode:string;receivedAt:string;expiryDate:string|null;ingredientName:string;ingredientCode:string;kitchenName:string|null};supplier:{name:string;code:string;address:string|null;phone:string|null};certificate:{filename:string;documentNumber:string|null;issuer:string|null;issuedAt:string|null;expiresAt:string|null}|null;note:string}
+export const getPublicIngredientTrace=(lotCode:string,ingredientName:string)=>request<PublicIngredientTrace>('/ingredient-trace?'+new URLSearchParams({lotCode,ingredientName}).toString())
