@@ -40,6 +40,8 @@ export type StockVoucher={
 export const returnSupplyIssue=(kitchenId:string,sourceVoucherId:string,input:{voucherNumber:string;quantity:number;unit:string;reason:string;unusedAndSafe:boolean;inspection:StockInspection;evidences:StockEvidenceInput[]})=>
  request<{voucherId:string;sourceVoucherId:string;lotId:string;quantity:number;remainingQty:number}>(kitchenPath(kitchenId)+'/vouchers/'+encodeURIComponent(sourceVoucherId)+'/returns',{method:'POST',body:JSON.stringify(input)})
 export const getStockVouchers=(kitchenId:string)=>request<StockVoucher[]>(kitchenPath(kitchenId)+'/vouchers')
+export type ReportStockVoucher=Pick<StockVoucher,'id'|'number'|'kind'|'status'|'schoolId'|'serviceDate'|'mealType'|'quantity'|'unit'|'lotId'|'lot'>
+export const getReportStockVouchers=(kitchenId:string,from:string,to:string)=>request<ReportStockVoucher[]>(kitchenPath(kitchenId)+'/report-vouchers?'+new URLSearchParams({from,to}).toString())
 export const downloadStockVoucherEvidence=(kitchenId:string,voucherId:string,evidenceId:string)=>request<{filename:string;mimeType:string;sha256:string;base64:string}>(kitchenPath(kitchenId)+'/vouchers/'+encodeURIComponent(voucherId)+'/evidences/'+encodeURIComponent(evidenceId))
 export const receiveSupplyLot=(kitchenId:string,input:{lotCode:string;ingredientId:string;supplierId:string;quantity:number;unit?:string;expiryDate:string;storageLocation:string;note:string})=>request<SupplyLot>(kitchenPath(kitchenId)+'/receipts',{method:'POST',body:JSON.stringify(input)})
 export type SupplyApprovedPlan={id:string;revisionId:string;revisionNo:number;schoolId:string;schoolName:string;serviceDate:string;mealType:'BREAKFAST'|'LUNCH'|'DINNER'|'SNACK';approvedAt:string|null}
