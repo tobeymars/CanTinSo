@@ -190,10 +190,22 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
   function submitIssue(e:FormEvent){
     e.preventDefault()
     if(!issueLot)return
+    // Manual lot issues can also belong to the selected approved plan when every scope key matches.
+    // Never attach a voucher to a different school, service date or meal.
+    const sameScope = requirements.data &&
+      issue.schoolId === requirements.data.schoolId &&
+      issue.serviceDate === requirements.data.serviceDate &&
+      issue.mealType === requirements.data.mealType
+    const rowInPlan = sameScope ? requirements.data!.items.find(row=>row.ingredientId===issueLot.ingredientId) : undefined
+    const link = issuePlanLink ?? (rowInPlan ? {revisionId:requirements.data!.revisionId,ingredientId:rowInPlan.ingredientId} : null)
+    if(issuePlanLink && (!sameScope || issuePlanLink.ingredientId!==issueLot.ingredientId || issuePlanLink.revisionId!==requirements.data?.revisionId)){
+      setError('Thông tin trường, ngày hoặc bữa đã khác dự trù được chọn. Hãy chọn lại lô từ bảng dự trù để bảo đảm xuất đúng bữa.')
+      return
+    }
     void execute(async()=>{await issueSupplyLot(activeId,issueLot.id,{
       quantity:Number(issue.quantity),unit:issue.unit||issueLot.unit,note:issue.note,schoolId:issue.schoolId,serviceDate:issue.serviceDate,mealType:issue.mealType,
       voucherNumber:issue.voucherNumber,inspection:{...issueInspection,documentNumber:issue.voucherNumber},evidences:issueEvidences,
-      ...(issuePlanLink?{mealPlanRevisionId:issuePlanLink.revisionId,ingredientId:issuePlanLink.ingredientId}:{}),
+      ...(link?{mealPlanRevisionId:link.revisionId,ingredientId:link.ingredientId}:{}),
     });setIssueLot(null);setIssuePlanLink(null);setIssue(emptyIssue());setIssueInspection(emptyInspection());setIssueEvidences([])},'Đã ghi sổ phiếu xuất kho và lưu minh chứng. Tồn lô đã được trừ một lần.')
   }
   function submitReturn(e:FormEvent){
@@ -438,6 +450,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
         {requirements.isLoading&&planRevisionId&&<p className="muted">Đang tính nguyên liệu theo công thức…</p>}
         {requirements.isError&&<p className="error">Không tính được dự trù: {requirements.error.message}</p>}
         {requirements.data&&<>
+          <p className="supply-plan-link" role="note">Chỉ cộng phiếu xuất kho đã ghi nhận cho đúng trường <strong>{requirements.data.schoolName}</strong>, ngày <strong>{requirements.data.serviceDate}</strong>, bữa <strong>{requirements.data.mealType}</strong> và mã nguyên liệu. Phiếu xuất cho trường/ngày/bữa khác không tính vào “Đã xuất ròng”.</p>
           <p className="muted">Nhóm tuổi: {requirements.data.ageGroups.map(a=>a.name+' ('+a.plannedServings+' suất)').join(', ')||'Chưa có số suất'} · Dữ liệu từ phiên bản {requirements.data.revisionNo}</p>
           <div className="supply-table-scroll"><table className="supply-table">
             <thead><tr><th>Nguyên liệu</th><th>Dự trù</th><th>Đã xuất ròng</th><th>Tồn khả dụng</th><th>Còn cần</th><th>Thao tác</th></tr></thead>
@@ -481,6 +494,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
         {issueLot&&canEdit&&<form className="supply-panel supply-issue-form" onSubmit={submitIssue}>
           <h3><ClipboardList size={18}/>Xuất kho · {issueLot.lotCode} ({readableStockQuantity(issueLot.remainingQty,issueLot.unit)} còn lại)</h3>
           <p className="muted">Chỉ ghi trừ tồn khi có đủ chứng từ và kiểm xuất đạt. Mã phiếu không được trùng trong kho.</p>
+          {!issuePlanLink&&<p className="supply-plan-warning" role="note">Xuất lô độc lập: chỉ được ghi vào “Đã xuất ròng” của dự trù nếu trường, ngày, bữa và nguyên liệu trùng chính xác. Để tránh nhầm, nên xuất qua nút “Chọn lô để xuất” trong bảng dự trù.</p>}
           {issuePlanLink&&<p className="supply-plan-link"><strong>Liên kết thực đơn đã duyệt:</strong> {requirements.data?.schoolName} · {requirements.data?.serviceDate} · {requirements.data?.mealType} · phiên bản {requirements.data?.revisionNo}. Khối lượng thực xuất phải được cân lại; không tự trừ theo dự trù.</p>}
           <label>Mã phiếu xuất *<input required maxLength={60} value={issue.voucherNumber} onChange={e=>setIssue(v=>({...v,voucherNumber:e.target.value}))} placeholder="XK-2026-001"/></label>
           <div style={{display:'grid',gridTemplateColumns:'minmax(160px,1fr) minmax(95px,140px)',gap:10}}>
