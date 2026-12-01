@@ -526,7 +526,7 @@ function MealDayDetail({
             <span>
               <Clock3 size={15} />
               Số suất dự kiến{" "}
-              <strong>{data.servings.toLocaleString("vi-VN")}</strong>
+              <strong>{realParent && !data.dishes.length ? "—" : data.servings.toLocaleString("vi-VN")}</strong>
             </span>
             <span>
               <CookingPot size={15} />
@@ -1136,6 +1136,7 @@ function Shell() {
       : demoData.day(school, date,
         role === "parent" || role === "culture_social_office" ? demoMealViewer(role, school) : undefined),
     enabled: !!school.id && !!schoolQuery.data && !isRealSchoolAdmin && !isSchoolKitchenReceiver,
+    refetchInterval: isRealParent && ["/", "/bua-an"].includes(location.pathname) ? 20000 : false,
   });
   const parentMealQuery = useQuery({
     queryKey: ["parent-meal-day", school.id, date, parentMealType],
@@ -1147,6 +1148,7 @@ function Shell() {
       ["/", "/bua-an"].includes(location.pathname) &&
       parentMealType !== "LUNCH" &&
       !!schoolQuery.data && !!school.id,
+    refetchInterval: isRealParent ? 20000 : false,
   });
   const supervisionMealQuery = useQuery({
     queryKey: ["supervision-meal-day", school.id, date, supervisionMealType],
