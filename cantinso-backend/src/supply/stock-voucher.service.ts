@@ -55,9 +55,13 @@ export class StockVoucherService {
     const rows=await this.prisma.stockVoucher.findMany({where:filter,
       select:{
         id:true,number:true,kind:true,status:true,schoolId:true,serviceDate:true,mealType:true,quantity:true,unit:true,lotId:true,
-        lot:{select:{id:true,lotCode:true,ingredientId:true,ingredient:{select:{id:true,name:true,unit:true}}}},
       },orderBy:{postedAt:'desc'}});
-    return rows.map(row=>({...row,quantity:row.quantity===null?null:Number(row.quantity)}));
+    const lotIds=[...new Set(rows.flatMap(row=>row.lotId?[row.lotId]:[]))];
+    const lots=await this.prisma.inventoryLot.findMany({where:{id:{in:lotIds},kitchenId},
+      select:{id:true,lotCode:true,ingredientId:true,ingredient:{select:{id:true,name:true,unit:true}}}});
+    const lotById=new Map(lots.map(l=>[l.id,l]));
+    return rows.map(row=>({...row,lot:row.lotId?lotById.get(row.lotId)??null:null,
+      quantity:row.quantity===null?null:Number(row.quantity)}));
   }
   async evidence(user:AuthUser,kitchenId:string,voucherId:string,evidenceId:string){
     const {where}=await this.scope(user,kitchenId);
