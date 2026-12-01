@@ -1074,3 +1074,62 @@ form .feedback-photo-picker.disabled{cursor:not-allowed;opacity:.6}
 @media(prefers-reduced-motion:reduce){
   .sidebar nav a{transition:none}
 }
+
+
+/* Parent meal summary: compact readable dish cards rather than loose bullet text. */
+.meal-card .dish-list{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:9px;
+  max-width:none;
+  width:100%;
+  margin:17px 0 18px;
+}
+.meal-card .dish-list .dish-list-item{
+  display:flex;
+  align-items:flex-start;
+  gap:10px;
+  min-width:0;
+  padding:11px 13px;
+  border:1px solid var(--border);
+  border-radius:11px;
+  background:var(--surface-alt);
+  color:var(--text);
+  font-size:13px;
+  line-height:1.45;
+}
+.meal-card .dish-list .dish-dot{
+  width:8px;
+  height:8px;
+  min-width:8px;
+  margin-top:5px;
+  border-radius:50%;
+}
+.meal-card .dish-list .dish-list-copy{
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+  min-width:0;
+}
+.meal-card .dish-list .dish-list-copy strong{
+  font-size:13px;
+  line-height:1.4;
+  font-weight:750;
+  color:var(--text);
+  overflow-wrap:break-word;
+}
+.meal-card .dish-list .dish-list-copy small{
+  font-size:11px;
+  line-height:1.4;
+  color:var(--muted);
+  font-weight:550;
+  font-variant-numeric:tabular-nums;
+}
+.meal-card .dish-list .empty-menu-note{
+  grid-column:1/-1;
+}
+@media(max-width:700px){
+  .meal-card .dish-list{grid-template-columns:1fr;gap:8px}
+  .meal-card .dish-list .dish-list-item{padding:11px 12px}
+  .meal-card .dish-list .dish-list-copy strong{font-size:13px}
+}
