@@ -1,17 +1,20 @@
-import { Body, Controller, Get, Param, Patch, Post, Put, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../common/roles.guard';
 import { Roles } from '../common/roles.decorator';
 import { AuthUser, CurrentUser } from '../common/current-user.decorator';
 import { SupplyService } from './supply.service';
+import { IngredientPublicTraceService } from './ingredient-public-trace.service';
 import { StockVoucherService } from './stock-voucher.service';
 import { SupplyPlanService } from './supply-plan.service';
 
 @Controller('supply')
 @UseGuards(JwtAuthGuard,RolesGuard)
-@Roles('CENTRAL_KITCHEN','SCHOOL_KITCHEN','SCHOOL_ADMIN','UBND_ADMIN')
+@Roles('CENTRAL_KITCHEN','SCHOOL_KITCHEN','SCHOOL_ADMIN','UBND_ADMIN','PARENT')
 export class SupplyController {
-  constructor(private readonly service:SupplyService,private readonly vouchers:StockVoucherService,private readonly plans:SupplyPlanService){}
+  constructor(private readonly service:SupplyService,private readonly vouchers:StockVoucherService,private readonly plans:SupplyPlanService,private readonly publicTrace:IngredientPublicTraceService){}
+  @Get('ingredient-trace')
+  ingredientTrace(@CurrentUser() user:AuthUser,@Query('lotCode') lotCode:string,@Query('ingredientName') ingredientName:string){return this.publicTrace.find(user,lotCode,ingredientName);}
   @Get(':kitchenId/approved-plans')
   @Roles('CENTRAL_KITCHEN','SCHOOL_KITCHEN')
   approvedPlans(@CurrentUser() user:AuthUser,@Param('kitchenId') kitchenId:string){return this.plans.list(user,kitchenId);}
