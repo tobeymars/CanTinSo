@@ -25,7 +25,11 @@ export async function getParentOverviewDay(
 
   const approved = week.requiresGrade ? undefined :
     week.days.find(item => item.date === date && item.mealType === mealType);
-  const dishDetails: DishDetail[] = (approved?.dishes ?? []).map(dish => {
+  const defaults = approved?.dishes.filter(dish => dish.isDefault) ?? [];
+  // The homepage is the default planned meal; alternative approved options stay
+  // in the weekly timetable, which already displays them separately.
+  const displayedDishes = defaults.length ? defaults : (approved?.dishes ?? []);
+  const dishDetails: DishDetail[] = displayedDishes.map(dish => {
     const ingredients: IngredientPortion[] = (dish.ingredients ?? []).flatMap<IngredientPortion>(line => {
       const unit = line.unitCode.trim().toLowerCase();
       const quantity = line.quantity;
