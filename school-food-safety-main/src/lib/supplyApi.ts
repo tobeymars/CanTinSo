@@ -32,7 +32,7 @@ export type StockInspection={
  approvedPlan?:{revisionId:string;ingredientId:string;dishVersionIds:string[]};
 }
 export type StockVoucher={
- id:string;kind:'RECEIPT'|'ISSUE'|'RETURN';status:string;number:string;postedAt:string;postedById:string;postedByName:string;inspection:StockInspection;schoolId:string|null;lotId:string|null;
+ id:string;kind:'RECEIPT'|'ISSUE'|'RETURN';status:string;number:string;postedAt:string;postedById:string;postedByName:string;inspection:StockInspection;schoolId:string|null;serviceDate:string|null;mealType:string|null;school?:{id:string;name:string}|null;lotId:string|null;lot?:{id:string;lotCode:string;ingredientId:string;ingredient:{id:string;name:string;unit:string}}|null;
  quantity:number|null;unit:string|null;
  receipt?:{id:string;number:string;supplier:{name:string};lines:Array<{lot:{lotCode:string;ingredient:{name:string;unit:string}};quantity:string}>}|null;
  evidences:Array<{id:string;category:string;filename:string;mimeType:string;size:number;sha256:string;createdAt:string}>;
