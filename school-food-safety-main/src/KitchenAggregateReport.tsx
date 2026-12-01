@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDownToLine, CalendarDays, RefreshCw, FileBarChart2, AlertTriangle } from 'lucide-react';
 import { fetchMyKitchenContext } from './lib/myKitchenApi';
 import { listMealPlansForStatus, type MealPlanRow } from './lib/mealPlanApi';
-import { getStockVouchers, getSupplyLots, getSupplyFinance, type StockVoucher } from './lib/supplyApi';
+import { getReportStockVouchers, getSupplyLots, getSupplyFinance, type ReportStockVoucher } from './lib/supplyApi';
 import { getStoredUser } from './lib/authApi';
 import './KitchenAggregateReport.css';
 
@@ -27,12 +27,12 @@ export default function KitchenAggregateReport(){
   const [notice,setNotice]=useState('');
   const context=useQuery({queryKey:['report-kitchen',kitchenId],queryFn:fetchMyKitchenContext,enabled:!!kitchenId});
   const plansQuery=useQuery({queryKey:['report-plans',kitchenId],queryFn:listMealPlansForStatus,enabled:!!kitchenId});
-  const vouchersQuery=useQuery({queryKey:['report-vouchers',kitchenId],queryFn:()=>getStockVouchers(kitchenId!),enabled:!!kitchenId});
+  const vouchersQuery=useQuery({queryKey:['report-vouchers',kitchenId,from,to],queryFn:()=>getReportStockVouchers(kitchenId!,from,to),enabled:!!kitchenId&&from<=to});
   const lotsQuery=useQuery({queryKey:['report-lots',kitchenId],queryFn:()=>getSupplyLots(kitchenId!),enabled:!!kitchenId});
   const financeQuery=useQuery({queryKey:['report-finance',kitchenId],queryFn:()=>getSupplyFinance(kitchenId!),enabled:!!kitchenId});
   const schoolRows=context.data?.kitchen.schools??[];
   const allowedIds=new Set(schoolRows.map(s=>s.school.id));
-  const valid=from<=to;
+  const valid=from<=to && from!=='' && to!=='' && (Date.parse(to)-Date.parse(from))<=92*86400000;
   const plans=useMemo(()=> (plansQuery.data??[]).filter(p=>
     allowedIds.has(p.schoolId) && day(p.serviceDate)>=from && day(p.serviceDate)<=to &&
     (!schoolId||p.schoolId===schoolId)&&(!mealType||p.mealType===mealType)&&
@@ -63,11 +63,11 @@ export default function KitchenAggregateReport(){
   },[issued,returned]);
   const approved=plans.filter(p=>currentRevision(p)?.status==='APPROVED');
   const plannedServings=approved.reduce((sum,p)=>sum+counts(p),0);
-  const byPlan=new Map<string,StockVoucher[]>();
+  const byPlan=new Map<string,ReportStockVoucher[]>();
   for(const v of issued){const key=v.schoolId+'|'+day(v.serviceDate)+'|'+v.mealType;byPlan.set(key,[...(byPlan.get(key)??[]),v]);}
   const rows=plans.map(p=>({plan:p,rev:currentRevision(p),issueCount:(byPlan.get(p.schoolId+'|'+day(p.serviceDate)+'|'+p.mealType)??[]).length}));
-  const loading=context.isPending||plansQuery.isPending||vouchersQuery.isPending;
-  const error=context.isError||plansQuery.isError||vouchersQuery.isError;
+  const loading=context.isPending||plansQuery.isPending||(valid&&vouchersQuery.isPending);
+  const error=context.isError||plansQuery.isError||(valid&&vouchersQuery.isError);
   const partial=lotsQuery.isError||financeQuery.isError;
   const exportCsv=()=>{
     if(error||loading||!valid)return;
@@ -109,7 +109,7 @@ export default function KitchenAggregateReport(){
       <label>Bữa<select value={mealType} onChange={e=>setMealType(e.target.value)}><option value="">Tất cả bữa</option>{['BREAKFAST','LUNCH','SNACK','DINNER'].map(v=><option key={v} value={v}>{meal(v)}</option>)}</select></label>
       <label>Trạng thái duyệt<select value={status} onChange={e=>setStatus(e.target.value)}><option value="">Tất cả</option>{['APPROVED','SUBMITTED','DRAFT','RETURNED'].map(v=><option key={v} value={v}>{v==='APPROVED'?'Đã duyệt':v==='SUBMITTED'?'Chờ duyệt':v==='DRAFT'?'Bản nháp':'Trả lại'}</option>)}</select></label>
     </div>
-    {!valid&&<p className="kitchen-report-error" role="alert">Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.</p>}
+    {!valid&&<p className="kitchen-report-error" role="alert">Khoảng ngày không hợp lệ. Vui lòng chọn tối đa 93 ngày và bảo đảm ngày bắt đầu không sau ngày kết thúc.</p>}
     {error&&<p className="kitchen-report-error" role="alert">Không tải được dữ liệu thực đơn, phiếu kho hoặc phạm vi phân công. Báo cáo không được xuất khi dữ liệu chưa đầy đủ.</p>}
     {partial&&<p className="kitchen-report-error" role="alert">Một số dữ liệu kho hoặc tài chính chưa tải được; các bảng liên quan sẽ không hiển thị số liệu giả.</p>}
     {notice&&<p className="kitchen-report-notice" role="status">{notice}</p>}
