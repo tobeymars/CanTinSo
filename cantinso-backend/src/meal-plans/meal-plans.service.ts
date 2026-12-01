@@ -143,6 +143,9 @@ export class MealPlansService {
             const nutrition = item.dishVersion.nutritionSnapshot;
             const nutritionData = nutrition && typeof nutrition === 'object' && !Array.isArray(nutrition)
               ? nutrition as Record<string, unknown> : {};
+            const coverageRaw = nutritionData.coverage;
+            const coverage = coverageRaw && typeof coverageRaw === 'object' && !Array.isArray(coverageRaw)
+              ? coverageRaw as Record<string, unknown> : {};
             const totalsRaw = nutritionData.totals;
             const totals = totalsRaw && typeof totalsRaw === 'object' && !Array.isArray(totalsRaw)
               ? totalsRaw as Record<string, unknown> : {};
@@ -155,7 +158,8 @@ export class MealPlansService {
               ingredients: item.dishVersion.ingredients.map(line => ({
                 name: line.ingredient.name, quantity: Number(line.quantity), unitCode: line.unitCode,
               })),
-              nutrition: ['energyKcal', 'proteinG', 'carbohydrateG', 'fatG'].every(key => numeric(totals[key]) !== null)
+              nutrition: coverage.complete === true &&
+                ['energyKcal', 'proteinG', 'carbohydrateG', 'fatG'].every(key => numeric(totals[key]) !== null)
                 ? {
                     energyKcal: numeric(totals.energyKcal)!,
                     proteinGrams: numeric(totals.proteinG)!,
