@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import LoginPage from "./LoginPage";
 import ParentActivationPage from "./ParentActivationPage";
@@ -24,6 +24,75 @@ function applyWorkspace(user: AuthUser, setRole: (role: ActiveViewRole) => void)
 
 type SessionContextValue = { user: AuthUser; signOut: () => void };
 const SessionContext = createContext<SessionContextValue | null>(null);
+
+/** Header account dropdown uses the same authenticated sign-out as the sidebar. */
+export function HeaderAccountMenu({roleLabel}:{roleLabel:string}){
+  const session=useContext(SessionContext);
+  const [open,setOpen]=useState(false);
+  const [changingPassword,setChangingPassword]=useState(false);
+  const [currentPassword,setCurrentPassword]=useState('');
+  const [newPassword,setNewPassword]=useState('');
+  const [confirmPassword,setConfirmPassword]=useState('');
+  const [error,setError]=useState('');
+  const [notice,setNotice]=useState('');
+  const [saving,setSaving]=useState(false);
+  const root=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    if(!open)return;
+    const dismiss=(event:PointerEvent)=>{
+      if(root.current&&!root.current.contains(event.target as Node))setOpen(false);
+    };
+    const onKey=(event:KeyboardEvent)=>{
+      if(event.key==='Escape'){setOpen(false);setChangingPassword(false);}
+    };
+    document.addEventListener('pointerdown',dismiss);
+    document.addEventListener('keydown',onKey);
+    return ()=>{document.removeEventListener('pointerdown',dismiss);document.removeEventListener('keydown',onKey);};
+  },[open]);
+  if(!session)return null;
+  const {user,signOut}=session;
+  const initials=(user.fullName||user.email).trim().slice(0,2).toLocaleUpperCase('vi');
+  const submit=async(event:React.FormEvent)=>{
+    event.preventDefault();
+    setError('');setNotice('');
+    if(newPassword!==confirmPassword){setError('Mật khẩu xác nhận không khớp.');return;}
+    setSaving(true);
+    try{
+      await changeOwnPassword(currentPassword,newPassword);
+      setCurrentPassword('');setNewPassword('');setConfirmPassword('');
+      setChangingPassword(false);setNotice('Đổi mật khẩu thành công.');
+    }catch(e){setError(e instanceof Error?e.message:'Không thể đổi mật khẩu.');}
+    finally{setSaving(false);}
+  };
+  return <div className="header-account" ref={root}>
+    <button type="button" className="avatar small header-account-trigger" aria-label="Mở menu tài khoản"
+      aria-haspopup="true" aria-expanded={open} onClick={()=>{setOpen(value=>!value);setError('');}}>
+      {initials}
+    </button>
+    {open&&<div className="header-account-menu" role="group" aria-label="Tài khoản của tôi">
+      <div className="header-account-identity">
+        <span className="header-account-avatar" aria-hidden="true">{initials}</span>
+        <div><strong>{user.fullName||user.email}</strong><small>{user.email}</small><span>{roleLabel}</span></div>
+      </div>
+      {user.role==='PARENT'&&<>
+        <button type="button" className="header-account-action" onClick={()=>{setChangingPassword(value=>!value);setError('');setNotice('');}}>
+          Đổi mật khẩu
+        </button>
+        {changingPassword&&<form className="header-account-password" onSubmit={event=>void submit(event)}>
+          <label>Mật khẩu hiện tại<input type="password" required autoComplete="current-password" value={currentPassword} onChange={event=>setCurrentPassword(event.target.value)}/></label>
+          <label>Mật khẩu mới<input type="password" required minLength={8} maxLength={100} autoComplete="new-password" value={newPassword} onChange={event=>setNewPassword(event.target.value)}/></label>
+          <label>Nhập lại mật khẩu mới<input type="password" required minLength={8} maxLength={100} autoComplete="new-password" value={confirmPassword} onChange={event=>setConfirmPassword(event.target.value)}/></label>
+          {error&&<p role="alert">{error}</p>}
+          <button type="submit" disabled={saving}>{saving?'Đang lưu…':'Lưu mật khẩu'}</button>
+        </form>}
+      </>}
+      {notice&&<p className="header-account-notice" role="status">{notice}</p>}
+      <button type="button" className="header-account-action header-account-signout" onClick={()=>{setOpen(false);signOut();}}>
+        Đăng xuất
+      </button>
+    </div>}
+  </div>;
+}
 
 /** Authenticated account actions rendered inside the main sidebar, not floating over pages. */
 export function AuthSessionProfile() {
