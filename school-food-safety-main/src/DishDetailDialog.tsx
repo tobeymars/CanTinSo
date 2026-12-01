@@ -198,7 +198,7 @@ export default function DishDetailDialog({ dish, kitchen, linkedLots = [], opera
         </section>}
 
       </div>
-      {activeIngredient && <IngredientTraceDialog record={activeIngredient} onClose={() => setActiveIngredient(null)}/>}
+      {activeIngredient && <IngredientTraceDialog record={activeIngredient} dishName={dish.name} onClose={() => setActiveIngredient(null)}/>}
       <footer className="dish-info-footer"><small>DEMO · Không thay thế chứng từ truy xuất, kiểm thực và lưu mẫu thực tế.</small><div>{onEdit && <button type="button" className="outline" onClick={onEdit}><Pencil size={16}/> Chỉnh sửa</button>}<button type="button" className="primary" onClick={onClose}>Đóng</button></div></footer>
     </div>
   </dialog>
