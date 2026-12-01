@@ -91,7 +91,12 @@ export type ParentWeeklyMenu = {
  student:{id:string;name:string;schoolId:string;className:string|null;grade:number|null};
  ageGroup:{id:string;code:string;name:string}|null;
  requiresGrade:boolean;
- days:Array<{date:string;mealType:string;plannedServings:number;dishes:Array<{id:string;name:string;mealSlot:string;isDefault:boolean}>}>;
+ days:Array<{date:string;mealType:string;plannedServings:number;dishes:Array<{
+   id:string;name:string;mealSlot:string;isDefault:boolean;
+   portionWeightGrams:number|null;
+   ingredients:Array<{name:string;quantity:number;unitCode:string}>;
+   nutrition:{energyKcal:number;proteinGrams:number;carbohydrateGrams:number;fatGrams:number}|null;
+  }>}>;
 };
 export function getParentWeeklyMenu(studentId:string,monday:string):Promise<ParentWeeklyMenu>{
  return request<ParentWeeklyMenu>('/meal-plans/parent-week?studentId='+encodeURIComponent(studentId)+'&week='+encodeURIComponent(monday));
