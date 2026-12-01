@@ -81,14 +81,12 @@ export default function CentralKitchenRoleDashboard({role,date}:{role:CentralKit
   const todaySchoolIds=new Set(todayPlans.map(p=>p.schoolId))
   const matchedIssues=todayVouchers.filter(v=>todaySchoolIds.has(v.schoolId??'') && todayPlans.some(p=>
     p.schoolId===v.schoolId && p.mealType===v.mealType && p.serviceDate.slice(0,10)===v.serviceDate?.slice(0,10)))
-  const activeLots=todayLots.filter(l=>l.status==='AVAILABLE'&&l.remainingQty>0)
   const dateNow=new Date(date+'T12:00:00')
   const noticeDays=new Date(dateNow.getTime()+30*86400000).toISOString().slice(0,10)
   const atRiskLots=todayLots.filter(l=>l.remainingQty>0 && (l.status==='QUARANTINED'||l.status==='EXPIRED'||(!!l.expiryDate&&l.expiryDate.slice(0,10)<=noticeDays)))
   const pendingPlans=plans.filter(plan=>plan.revisions[0]?.status==='SUBMITTED')
   const missingIssuePlans=todayPlans.filter(plan=>!matchedIssues.some(v=>v.schoolId===plan.schoolId&&v.mealType===plan.mealType))
   const supplyError=lotsQuery.isError||vouchersQuery.isError||suppliersQuery.isError
-  const supplyPending=lotsQuery.isPending||vouchersQuery.isPending||suppliersQuery.isPending
   const mealLabel=(type:string)=>({BREAKFAST:'Bữa sáng',LUNCH:'Bữa trưa',DINNER:'Bữa tối',SNACK:'Bữa xế'} as Record<string,string>)[type]??type
   const dataLoading=kitchenQuery.isPending||plansQuery.isPending||legalQuery.isPending
   const dataError=kitchenQuery.isError||plansQuery.isError||legalQuery.isError
