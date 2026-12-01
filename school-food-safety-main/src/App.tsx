@@ -109,6 +109,7 @@ const FeedbackForm = lazy(() => import("./FeedbackForm"));
 const CentralKitchenManagementPanel = lazy(() => import("./CentralKitchenManagement"));
 const KitchenManagementPanel = lazy(() => import("./KitchenManagement"));
 const SchoolDashboard = lazy(() => import("./SchoolDashboard"));
+const CentralKitchenRoleDashboard = lazy(() => import("./CentralKitchenRoleDashboard"));
 const SchoolReceiverWorkspace = lazy(() => import("./SchoolReceiverWorkspace"));
 const WardApprovedDishes = lazy(() => import("./WardApprovedDishes"));
 const WardSchoolManagement = lazy(() => import("./WardSchoolManagement"));
@@ -1600,7 +1601,9 @@ function Shell() {
                     </div>
                   }
                 >
-                  {isRealSchoolAdmin && location.pathname === "/" ? (
+                  {isRealCentralKitchen && location.pathname === "/" ? (
+                    <CentralKitchenRoleDashboard role={kitchenRole} date={date} />
+                  ) : isRealSchoolAdmin && location.pathname === "/" ? (
                     <SchoolDashboard date={date} />
                   ) : isSchoolKitchenReceiver && location.pathname === "/" ? (
                     <SchoolReceiverWorkspace schoolId={school.id} schoolName={school.name} date={date} view="overview" />
