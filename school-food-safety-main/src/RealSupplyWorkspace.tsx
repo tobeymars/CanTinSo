@@ -610,7 +610,18 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
           <p>Người kiểm tra: <strong>{selectedVoucher.inspection.inspector}</strong> · Người giao/nhận: {selectedVoucher.inspection.counterparty}</p>
           <p>Vị trí: {selectedVoucher.inspection.location} · Thời điểm: {selectedVoucher.inspection.actualTime} · Chứng từ: {selectedVoucher.inspection.documentNumber}</p>
           {selectedVoucher.receipt&&<p>Nhà cung cấp: {selectedVoucher.receipt.supplier.name} · {selectedVoucher.receipt.lines.map(line=>line.lot.lotCode+' / '+line.lot.ingredient.name).join(', ')}</p>}
-          {(selectedVoucher.kind==='ISSUE'||selectedVoucher.kind==='RETURN')&&<p>Lô: {selectedVoucher.lotId} · Số lượng: {selectedVoucher.quantity} {selectedVoucher.unit}</p>}
+          {(selectedVoucher.kind==='ISSUE'||selectedVoucher.kind==='RETURN')&&<>
+            <p><strong>Trường nhận:</strong> {selectedVoucher.school?.name??selectedVoucher.schoolId??'Chưa ghi nhận'} · <strong>Ngày sử dụng:</strong> {selectedVoucher.serviceDate?date(selectedVoucher.serviceDate):'Chưa ghi nhận'} · <strong>Bữa sử dụng:</strong> {({BREAKFAST:'Bữa sáng',LUNCH:'Bữa trưa',DINNER:'Bữa tối',SNACK:'Bữa xế'} as Record<string,string>)[selectedVoucher.mealType??'']??selectedVoucher.mealType??'Chưa ghi nhận'}</p>
+            <p><strong>Nguyên liệu:</strong> {selectedVoucher.lot?.ingredient.name??'Chưa đối chiếu'} · <strong>Mã lô:</strong> {selectedVoucher.lot?.lotCode??selectedVoucher.lotId??'Chưa ghi nhận'} · <strong>Khối lượng:</strong> {selectedVoucher.quantity} {selectedVoucher.unit}</p>
+            {selectedVoucher.kind==='ISSUE'&&requirements.data&&<p className="supply-plan-link" role="status">
+              <strong>Đối chiếu dự trù đang chọn:</strong>{' '}
+              {selectedVoucher.schoolId!==requirements.data.schoolId?'Khác trường nhận.':
+                selectedVoucher.serviceDate?.slice(0,10)!==requirements.data.serviceDate?'Khác ngày sử dụng.':
+                selectedVoucher.mealType!==requirements.data.mealType?'Khác bữa sử dụng.':
+                !requirements.data.items.some(row=>row.ingredientId===selectedVoucher.lot?.ingredientId)?'Nguyên liệu này không nằm trong danh sách dự trù mặc định.':
+                'Đúng trường, ngày, bữa và nguyên liệu. Phiếu này phải được tính trong Đã xuất ròng (trừ các phiếu nhập hoàn liên quan).'}
+            </p>}
+          </>}
           {selectedVoucher.kind==='ISSUE'&&canEdit&&<button type="button" className="outline" onClick={()=>{setReturnOpen(true);setReturnVoucherNumber('');setReturnQuantity('');setReturnReason('');setReturnSafe(false);setReturnInspection(emptyInspection());setReturnEvidences([])}}>Lập phiếu nhập hoàn nguyên liệu dư</button>}
           {returnOpen&&selectedVoucher.kind==='ISSUE'&&<form className="stock-audit-return-form" onSubmit={submitReturn}>
             <h3>Nhập hoàn từ phiếu {selectedVoucher.number}</h3>
