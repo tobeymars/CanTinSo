@@ -25,14 +25,15 @@ export default function KitchenAggregateReport(){
   const [mealType,setMealType]=useState('');
   const [status,setStatus]=useState('');
   const [notice,setNotice]=useState('');
+  const valid=from<=to && from!=='' && to!=='' && (Date.parse(to)-Date.parse(from))<=92*86400000;
   const context=useQuery({queryKey:['report-kitchen',kitchenId],queryFn:fetchMyKitchenContext,enabled:!!kitchenId});
   const plansQuery=useQuery({queryKey:['report-plans',kitchenId],queryFn:listMealPlansForStatus,enabled:!!kitchenId});
-  const vouchersQuery=useQuery({queryKey:['report-vouchers',kitchenId,from,to],queryFn:()=>getReportStockVouchers(kitchenId!,from,to),enabled:!!kitchenId&&from<=to});
+  const vouchersQuery=useQuery({queryKey:['report-vouchers',kitchenId,from,to],queryFn:()=>getReportStockVouchers(kitchenId!,from,to),enabled:!!kitchenId&&valid});
   const lotsQuery=useQuery({queryKey:['report-lots',kitchenId],queryFn:()=>getSupplyLots(kitchenId!),enabled:!!kitchenId});
   const financeQuery=useQuery({queryKey:['report-finance',kitchenId],queryFn:()=>getSupplyFinance(kitchenId!),enabled:!!kitchenId});
   const schoolRows=context.data?.kitchen.schools??[];
   const allowedIds=new Set(schoolRows.map(s=>s.school.id));
-  const valid=from<=to && from!=='' && to!=='' && (Date.parse(to)-Date.parse(from))<=92*86400000;
+
   const plans=useMemo(()=> (plansQuery.data??[]).filter(p=>
     allowedIds.has(p.schoolId) && day(p.serviceDate)>=from && day(p.serviceDate)<=to &&
     (!schoolId||p.schoolId===schoolId)&&(!mealType||p.mealType===mealType)&&
