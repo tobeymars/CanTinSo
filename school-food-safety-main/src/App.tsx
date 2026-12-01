@@ -1751,7 +1751,7 @@ function Shell() {
                   {[
                     {
                       icon: Utensils,
-                      value: selectedDayData?.dishes.length ? selectedDayData.servings : (isRealParent ? undefined : selectedDayData?.servings),
+                      value: selectedDayData?.dishes.length ? selectedDayData.servings : (isRealParent && selectedDayData ? "—" : selectedDayData?.servings),
                       label: "Suất ăn hôm nay",
                       note: "Theo kế hoạch nhà trường",
                       color: "green",
