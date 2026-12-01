@@ -22,7 +22,19 @@ export class StockVoucherService {
       orderBy:{postedAt:'desc'},take:200});
     const users=await this.prisma.user.findMany({where:{id:{in:[...new Set(rows.map(row=>row.postedById))]}},select:{id:true,fullName:true}});
     const names=new Map(users.map(user=>[user.id,user.fullName]));
+    const schoolIds=[...new Set(rows.flatMap(row=>row.schoolId?[row.schoolId]:[]))];
+    const lotIds=[...new Set(rows.flatMap(row=>row.lotId?[row.lotId]:[]))];
+    const [schools,lots]=await Promise.all([
+      this.prisma.school.findMany({where:{id:{in:schoolIds}},select:{id:true,name:true}}),
+      this.prisma.inventoryLot.findMany({where:{id:{in:lotIds},kitchenId},select:{
+        id:true,lotCode:true,ingredientId:true,ingredient:{select:{id:true,name:true,unit:true}},
+      }}),
+    ]);
+    const schoolById=new Map(schools.map(s=>[s.id,s]));
+    const lotById=new Map(lots.map(l=>[l.id,l]));
     return rows.map(row=>({...row,postedByName:names.get(row.postedById)??'Không xác định',
+      school:row.schoolId?schoolById.get(row.schoolId)??null:null,
+      lot:row.lotId?lotById.get(row.lotId)??null:null,
       quantity:row.quantity===null?null:Number(row.quantity)}));
   }
   async evidence(user:AuthUser,kitchenId:string,voucherId:string,evidenceId:string){
