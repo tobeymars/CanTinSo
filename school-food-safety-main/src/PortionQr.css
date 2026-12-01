@@ -220,3 +220,28 @@
 .dish-trace-nutrition-details{margin-top:14px;padding:13px 15px;border:1px solid #e3edf7;border-radius:11px;color:#587593;font-size:12px;line-height:1.7}
 .dish-trace-nutrition-details summary{cursor:pointer;font-weight:750;color:#286ba8}
 .dish-trace-nutrition-details ul{padding-left:20px;margin:10px 0 0}
+
+
+/* Compact, searchable plan picker in the dish QR management page */
+.real-qr-plan-field{width:min(100%,480px)}
+.real-qr-plan-picker{position:relative;width:100%;min-width:0}
+.real-qr-plan-trigger{width:100%;min-height:45px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 13px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font-size:13px;font-weight:650;text-align:left;cursor:pointer}
+.real-qr-plan-trigger>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.real-qr-plan-trigger svg{flex:none;color:var(--muted);transition:transform .15s ease}
+.real-qr-plan-trigger[aria-expanded=true]{border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 12%,transparent)}
+.real-qr-plan-trigger[aria-expanded=true] svg{transform:rotate(180deg)}
+.real-qr-plan-trigger:disabled{opacity:.6;cursor:not-allowed}
+.real-qr-plan-trigger:focus-visible,.real-qr-plan-option:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.real-qr-plan-menu{position:absolute;top:calc(100% + 6px);left:0;z-index:50;width:100%;padding:7px;border:1px solid var(--border);border-radius:12px;background:var(--surface);box-shadow:0 14px 36px #152f5433}
+.real-qr-plan-search{display:flex;align-items:center;gap:8px;padding:0 11px;border:1px solid var(--border);border-radius:8px;background:var(--surface-alt);color:var(--muted)}
+.real-qr-plan-search input{height:39px;min-height:39px;border:0!important;box-shadow:none!important;outline:0!important;background:transparent!important;padding:6px 0!important;min-width:0;flex:1;font-size:12px}
+.real-qr-plan-options{max-height:264px;overflow-y:auto;overscroll-behavior:contain;padding-top:5px;scrollbar-width:thin}
+.real-qr-plan-option{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:53px;padding:9px 11px;border:0;border-radius:8px;background:transparent;color:var(--text);font-size:12px;font-weight:650;text-align:left;cursor:pointer}
+.real-qr-plan-option>span{min-width:0;overflow-wrap:anywhere}
+.real-qr-plan-option small{display:block;margin-top:4px;color:var(--muted);font-size:11px;font-weight:500}
+.real-qr-plan-option>svg{flex:none;color:var(--primary)}
+.real-qr-plan-option:hover{background:var(--surface-alt)}
+.real-qr-plan-option.is-selected{background:var(--primary-soft);color:var(--primary-dark)}
+.real-qr-plan-empty{padding:15px 10px;color:var(--muted);font-size:12px;text-align:center}
+@media(max-width:600px){.real-qr-plan-field{width:100%}.real-qr-plan-options{max-height:220px}}
+@media print{.real-qr-plan-menu{display:none!important}}
