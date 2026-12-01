@@ -3,6 +3,7 @@ import { AuthUser } from '../common/current-user.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupplyService } from './supply.service';
 import { createHash } from 'node:crypto';
+import { Prisma } from '@prisma/client';
 
 @Injectable()
 export class StockVoucherService {
@@ -49,7 +50,7 @@ export class StockVoucherService {
     if(!Number.isFinite(days)||days<0||days>92)
       throw new BadRequestException('Báo cáo phiếu kho hỗ trợ tối đa 93 ngày. Hãy chia nhỏ khoảng báo cáo.');
     const {where}=await this.scope(user,kitchenId);
-    const filter={...where,status:'POSTED',kind:{in:['ISSUE','RETURN']},serviceDate:{gte:start,lte:end}};
+    const filter:Prisma.StockVoucherWhereInput={...where,status:'POSTED',kind:{in:['ISSUE','RETURN']},serviceDate:{gte:start,lte:end}};
     const count=await this.prisma.stockVoucher.count({where:filter});
     if(count>10000)throw new BadRequestException('Khoảng báo cáo có trên 10.000 phiếu. Hãy chia nhỏ ngày để tránh thiếu dữ liệu.');
     const rows=await this.prisma.stockVoucher.findMany({where:filter,
