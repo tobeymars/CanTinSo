@@ -24,6 +24,11 @@ export class SupplyController {
   @Post(':kitchenId/vouchers/:voucherId/returns')
   @Roles('CENTRAL_KITCHEN','SCHOOL_KITCHEN')
   returnIssue(@CurrentUser() user:AuthUser,@Param('kitchenId') kitchenId:string,@Param('voucherId') voucherId:string,@Body() body:unknown){return this.service.returnIssue(user,kitchenId,voucherId,body);}
+  @Get(':kitchenId/report-vouchers')
+  @Roles('CENTRAL_KITCHEN')
+  reportVouchers(@CurrentUser() user:AuthUser,@Param('kitchenId') kitchenId:string,@Query('from') from:string,@Query('to') to:string){
+    return this.vouchers.report(user,kitchenId,from,to);
+  }
     @Get(':kitchenId/vouchers') vouchersList(@CurrentUser() user:AuthUser,@Param('kitchenId') kitchenId:string){return this.vouchers.list(user,kitchenId);}
   @Get(':kitchenId/vouchers/:voucherId/evidences/:evidenceId') voucherEvidence(@CurrentUser() user:AuthUser,@Param('kitchenId') kitchenId:string,@Param('voucherId') voucherId:string,@Param('evidenceId') evidenceId:string){return this.vouchers.evidence(user,kitchenId,voucherId,evidenceId);}
   @Get('kitchens') kitchens(@CurrentUser() user:AuthUser){return this.service.kitchens(user);}
