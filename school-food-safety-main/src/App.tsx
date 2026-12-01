@@ -997,7 +997,13 @@ function Shell() {
   const reducedMotion = useReducedMotionPreference();
   const [drawer, setDrawer] = useState(false);
   const [modal, setModal] = useState<string | null>(null);
-  const [dark, setDark] = useState(false);
+  const [dark, setDark] = useState(() => {
+    try {
+      const saved = localStorage.getItem("cantinso-theme");
+      return saved === "dark" ? true : saved === "light" ? false :
+        window.matchMedia("(prefers-color-scheme: dark)").matches;
+    } catch { return false; }
+  });
   const [search, setSearch] = useState("");
   const [parentMealType, setParentMealType] =
     useState<BoardingMealType>("LUNCH");
@@ -1229,6 +1235,7 @@ function Shell() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
+    try { localStorage.setItem("cantinso-theme", dark ? "dark" : "light"); } catch { /* Browser storage may be unavailable. */ }
   }, [dark]);
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -1387,7 +1394,7 @@ function Shell() {
           <div className="top-actions">
             
             <button
-              aria-label="Tìm kiếm trường"
+              aria-label="Tìm kiếm"
               className="icon-button"
               onClick={() => setModal("search")}
             >
@@ -1405,11 +1412,13 @@ function Shell() {
               : <button className="icon-button notification-button" aria-label="Thông báo" onClick={() => setModal("notifications")}><Bell size={19}/></button>}
             <span className="top-divider" />
             <button
+              type="button"
               className="avatar small"
-              aria-label="Chuyển không gian làm việc"
-              onClick={() => setModal("login")}
+              aria-label={storedUser ? "Thông tin tài khoản" : "Chuyển không gian làm việc"}
+              title={storedUser?.fullName || "Tài khoản"}
+              onClick={() => setModal(storedUser ? "account" : "login")}
             >
-              PH
+              {storedUser ? (storedUser.fullName || storedUser.email).trim().slice(0,2).toLocaleUpperCase("vi") : "PH"}
             </button>
           </div>
         </header>
@@ -2121,6 +2130,16 @@ function Shell() {
         </Suspense>
       )}
       {modal === "login" && <Login close={() => setModal(null)} />}
+      {modal === "account" && storedUser && (
+        <Dialog title="Tài khoản của tôi" close={() => setModal(null)}>
+          <div className="top-account-details">
+            <span className="avatar" aria-hidden="true">{(storedUser.fullName || storedUser.email).trim().slice(0,2).toLocaleUpperCase("vi")}</span>
+            <div><strong>{storedUser.fullName || "Tài khoản CanTinSo"}</strong><span>{storedUser.email}</span><small>{displayRole}</small></div>
+          </div>
+          <p className="muted">Thông tin tài khoản được lấy từ phiên đăng nhập. Để đổi mật khẩu hoặc đăng xuất, sử dụng mục tài khoản ở thanh bên.</p>
+          <button type="button" className="outline full" onClick={() => setModal(null)}>Đóng thông tin tài khoản</button>
+        </Dialog>
+      )}
       {modal === "date" && (
         <Dialog title="Chọn ngày theo dõi" close={() => setModal(null)}>
           <label>
@@ -2141,39 +2160,36 @@ function Shell() {
         </Dialog>
       )}
       {modal === "search" && (
-        <Dialog title="Tìm trường học" close={() => setModal(null)}>
+        <Dialog title="Tìm kiếm trong CanTinSo" close={() => setModal(null)}>
           <label>
-            Tên trường
+            Tìm trường học hoặc chức năng
             <input
               autoFocus
               value={search}
-              placeholder="Nhập tên trường…"
+              placeholder="Nhập tên trường hoặc chức năng…"
               onChange={(e) => setSearch(e.target.value)}
             />
           </label>
-          <div className="search-results">
-            {availableSchools
-              .filter((s) =>
-                s.name
-                  .toLocaleLowerCase("vi")
-                  .includes(search.toLocaleLowerCase("vi")),
-              )
-              .map((s) => (
-                <button
-                  key={s.id}
-                  onClick={() => {
-                    setSchool(s.id);
-                    setModal(null);
-                  }}
-                >
-                  <SchoolIcon size={20} />
-                  <span>
-                    {s.name}
-                    <small>{s.address}</small>
-                  </span>
-                  <ChevronRight size={16} />
-                </button>
-              ))}
+          <div className="search-results" role="region" aria-label="Kết quả tìm kiếm">
+            <p className="top-search-section-title">Chức năng được phép truy cập</p>
+            {nav.filter(item => item.label.toLocaleLowerCase("vi").includes(search.trim().toLocaleLowerCase("vi"))).map(item => (
+              <button type="button" key={item.path} onClick={() => { navigate(item.path); setModal(null); setSearch(""); }}>
+                <item.icon size={20}/>
+                <span>{item.label}<small>Đi tới chức năng</small></span>
+                <ChevronRight size={16}/>
+              </button>
+            ))}
+            <p className="top-search-section-title">Trường học trong phạm vi quản lý</p>
+            {availableSchools.filter(item => (item.name + " " + item.address).toLocaleLowerCase("vi").includes(search.trim().toLocaleLowerCase("vi"))).map(item => (
+              <button type="button" key={item.id} onClick={() => { setSchool(item.id); setModal(null); setSearch(""); }}>
+                <SchoolIcon size={20}/>
+                <span>{item.name}<small>{item.address}</small></span>
+                <ChevronRight size={16}/>
+              </button>
+            ))}
+            {!nav.some(item=>item.label.toLocaleLowerCase("vi").includes(search.trim().toLocaleLowerCase("vi"))) &&
+              !availableSchools.some(item=>(item.name+" "+item.address).toLocaleLowerCase("vi").includes(search.trim().toLocaleLowerCase("vi"))) &&
+              <p className="muted" role="status">Không tìm thấy kết quả thuộc phạm vi truy cập của bạn.</p>}
           </div>
         </Dialog>
       )}
