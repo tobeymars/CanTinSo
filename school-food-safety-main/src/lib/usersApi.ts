@@ -186,6 +186,12 @@ export const assignCentralKitchenSchools = (kitchenId: string, schoolIds: string
     body: JSON.stringify({schoolIds}),
   });
 
+export const unassignCentralKitchenSchool = (kitchenId: string, schoolId: string) =>
+  request<{success:boolean;ended:number;schoolName:string;kitchenName:string;endedAt:string}>(
+    `/users/central-kitchens/${encodeURIComponent(kitchenId)}/assign-schools/${encodeURIComponent(schoolId)}`,
+    { method: "DELETE" },
+  );
+
 export type GuardianStudent = {id:string;code:string;name:string;classroom:{name:string}|null};
 export type GuardianLink = {
  id:string;studentId:string;guardianId:string;verifiedAt:string;
