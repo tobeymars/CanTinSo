@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Boxes, ClipboardList, Clock3, PackageCheck, ShieldAlert, Truck, Wallet } from 'lucide-react'
 import type { SupplyFinance,SupplyLot,SupplyMovement,SupplyMinimum } from './lib/supplyApi'
 import { convertReceiptQuantity, readableStockQuantity } from './lib/supervisionUnits'
@@ -59,6 +60,12 @@ export default function RealWarehouseOverview({lots,movements,finance,minimums,o
    totals.set(key,current)
  }
  const totalsRows=[...totals.values()].sort((a,b)=>a.name.localeCompare(b.name,'vi'))
+ const [ingredientPage,setIngredientPage]=useState(1)
+ const [ingredientPageSize,setIngredientPageSize]=useState(10)
+ const ingredientPageCount=Math.max(1,Math.ceil(totalsRows.length/ingredientPageSize))
+ const currentIngredientPage=Math.min(ingredientPage,ingredientPageCount)
+ const visibleIngredients=totalsRows.slice((currentIngredientPage-1)*ingredientPageSize,currentIngredientPage*ingredientPageSize)
+
  const quantityLabel=(value:number,unit:string)=>readableStockQuantity(value,unit)
  return <div className="supply-overview">
   <div className="warehouse-kpis supply-overview-kpis">
@@ -79,7 +86,7 @@ export default function RealWarehouseOverview({lots,movements,finance,minimums,o
    </header>
    <div className="supply-table-scroll"><table className="management-table supply-table supply-ingredient-summary__table">
     <thead><tr><th scope="col">Nguyên liệu</th><th scope="col">Đơn vị kho</th><th scope="col">Tổng tồn thực tế</th><th scope="col">Có thể xuất</th><th scope="col">Chưa thể xuất</th></tr></thead>
-    <tbody>{totalsRows.map(row=><tr key={row.name+'|'+row.unit}>
+    <tbody>{visibleIngredients.map(row=><tr key={row.name+'|'+row.unit}>
       <td><strong className="supply-ingredient-summary__name">{row.name}</strong><small>{row.lotCount} lô hàng</small></td>
       <td><span className="supply-ingredient-summary__unit">{row.unit}</span></td>
       <td className="supply-ingredient-summary__number"><strong>{quantityLabel(row.quantity,row.unit)}</strong>{row.quantity===0&&<small>Đã hết tồn</small>}</td>
@@ -87,6 +94,18 @@ export default function RealWarehouseOverview({lots,movements,finance,minimums,o
       <td className="supply-ingredient-summary__number">{row.unavailable>0?<span className="supply-ingredient-summary__blocked">{quantityLabel(row.unavailable,row.unit)}</span>:<span className="supply-ingredient-summary__zero">—</span>}</td>
     </tr>)}</tbody>
    </table></div>
+   {totalsRows.length>0&&<nav className="supply-list-pagination" aria-label="Phân trang nguyên liệu tồn kho">
+     <span>Hiển thị <strong>{(currentIngredientPage-1)*ingredientPageSize+1}–{Math.min(currentIngredientPage*ingredientPageSize,totalsRows.length)}</strong> / <strong>{totalsRows.length}</strong> nguyên liệu</span>
+     <label>Số dòng/trang <select aria-label="Số nguyên liệu mỗi trang" value={ingredientPageSize}
+       onChange={event=>{setIngredientPageSize(Number(event.target.value));setIngredientPage(1)}}>
+       <option value={10}>10</option><option value={20}>20</option><option value={50}>50</option>
+     </select></label>
+     <div className="supply-list-pagination__controls">
+       <button type="button" disabled={currentIngredientPage<=1} onClick={()=>setIngredientPage(p=>Math.max(1,p-1))}>Trước</button>
+       <span>Trang {currentIngredientPage}/{ingredientPageCount}</span>
+       <button type="button" disabled={currentIngredientPage>=ingredientPageCount} onClick={()=>setIngredientPage(p=>Math.min(ingredientPageCount,p+1))}>Sau</button>
+     </div>
+   </nav>}
    {!totalsRows.length&&<p className="muted">Chưa có nguyên liệu nào được nhập vào bếp.</p>}
    {totalsRows.length>0&&<p className="supply-ingredient-summary__note">Tổng tồn là số lượng vật lý còn trong kho. “Chưa thể xuất” bao gồm hàng đang cách ly, tạm ngưng hoặc quá hạn; xem mục Lô hàng để biết nguyên nhân cụ thể.</p>}
   </section>
