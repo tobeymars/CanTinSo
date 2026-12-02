@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, ArrowDownToLine, ArrowRight, Clock3, RefreshCw, School, Search, Users, Utensils, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Activity, AlertCircle, ArrowDownToLine, ArrowRight, Clock3, RefreshCw, School, Search, Users, Utensils, X } from 'lucide-react';
 import { useUI } from './lib/store';
 import { getStoredUser } from './lib/authApi';
 import { getWardDailyReport, type WardReportRow } from './lib/usersApi';
@@ -30,7 +31,7 @@ function downloadCsv(rows:Array<Array<string|number>>,date:string){
   link.href=url;link.download='Bao-cao-tong-hop-UBND-'+date+'.csv';link.click();
   window.setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
-export default function WardAggregateReport(){
+export default function WardAggregateReport({overview=false}:{overview?:boolean}){
   const {date}=useUI();
   const user=getStoredUser();
   const qc=useQueryClient();
@@ -79,7 +80,7 @@ export default function WardAggregateReport(){
   };
   if(!enabled)return <section className="card ward-report"><p role="alert">Chỉ tài khoản UBND được truy cập báo cáo địa bàn.</p></section>;
   return <div className="ward-report">
-    <div className="admin-stats ward-report-stats">
+    <div className="admin-stats ward-report-stats" aria-label="Chỉ số điều hành UBND">
       {[
         {icon:School,label:'Trường trong chế độ xem',value:report.data?.schoolsCount},
         {icon:Utensils,label:'Suất ăn dự kiến',value:report.data?.plannedServings},
@@ -95,11 +96,13 @@ export default function WardAggregateReport(){
       <div className="card-header ward-report-panel-head">
         <div>
           <div className="section-kicker">GIÁM SÁT BỮA ĂN THEO TỪNG TRƯỜNG</div>
-          <h2>Thực đơn &amp; bữa ăn toàn địa bàn</h2>
-          <p className="muted">Đối chiếu thực đơn được BGH duyệt với tiến trình bữa ăn đã báo cáo. UBND chỉ theo dõi, không thêm, sửa hoặc xóa dữ liệu.</p>
+          <h2>{overview?'Thực đơn & bữa ăn toàn địa bàn':'Báo cáo thực đơn & bữa ăn toàn địa bàn'}</h2>
+          <p className="muted">Số liệu thực tế từ API theo ngày đang chọn, chỉ gồm các trường thuộc phường quản lý. UBND theo dõi và đối chiếu, không thêm, sửa hoặc xóa dữ liệu.</p>
         </div>
         <div className="ward-report-actions">
-          <button className="outline" type="button" onClick={()=>void qc.invalidateQueries({queryKey:['ward-daily-report',user?.id,date]})}><RefreshCw size={15}/> Làm mới</button>
+          {overview&&<Link className="outline ward-report-navigation-link" to="/giam-sat"><Activity size={16}/> Xem giám sát & an toàn</Link>}
+          {overview&&<Link className="outline ward-report-navigation-link" to="/bao-cao">Báo cáo tổng hợp <ArrowRight size={15}/></Link>}
+          <button className="outline" type="button" onClick={()=>void qc.invalidateQueries({queryKey:['ward-daily-report',user?.id,date]})} disabled={report.isFetching}><RefreshCw size={15}/> {report.isFetching?'Đang tải…':'Làm mới'}</button>
           <button className="outline" type="button" onClick={exportReport} disabled={report.isPending||report.isError}><ArrowDownToLine size={16}/> Xuất CSV</button>
         </div>
       </div>
