@@ -269,20 +269,45 @@ export default function CentralKitchenManagement() {
               <button type="button" className="um-unassign-danger" disabled={busy} onClick={()=>void confirmUnassign()}>{busy?"Đang xử lý…":"Xác nhận hủy phân công"}</button></div>
           </section>}
           <form onSubmit={submitAssignments} className="um-assignment-section um-assignment-add">
-            <h4>Phân công thêm trường</h4>
-            <p className="muted">Chỉ có thể chọn các trường cùng phường chưa được phân công cho bếp khác.</p>
-            <div className="um-school-checks">
-              {schools.map(school=>{
-                const current=assigningKitchen.schools.some(item=>item.school.id===school.id);
-                const other=assignedSchoolIds.has(school.id)&&!current;
-                return <label key={school.id}>
-                  <input type="checkbox" checked={current||extraSchoolIds.includes(school.id)} disabled={current||other||busy}
-                    onChange={()=>setExtraSchoolIds(previous=>previous.includes(school.id)?previous.filter(id=>id!==school.id):[...previous,school.id])}/>
-                  <span>{school.name}{current?" · Đang phục vụ":other?" · Đã phân công bếp khác":""}</span>
-                </label>;
-              })}
+            <div className="um-assignment-add-heading">
+              <div>
+                <h4>Phân công thêm trường</h4>
+                <p className="muted">Chọn trường chưa có bếp phục vụ. Trường đã phân công sẽ không thể tích chọn.</p>
+              </div>
+              <span className="um-assignment-selection-count">{extraSchoolIds.length} đã chọn</span>
             </div>
-            {!schools.some(school=>!assignedSchoolIds.has(school.id))&&<p className="muted">Không còn trường chưa phân công trong danh sách quản lý.</p>}
+            {(()=>{
+              const available = schools.filter(school=>!assignedSchoolIds.has(school.id));
+              const unavailable = schools.filter(school=>assignedSchoolIds.has(school.id));
+              return <>
+                <div className="um-assignment-available" role="group" aria-label="Các trường có thể phân công">
+                  {available.map(school=>{
+                    const checked=extraSchoolIds.includes(school.id);
+                    return <label key={school.id} className={`um-assignment-choice${checked?' is-selected':''}`}>
+                      <input type="checkbox" checked={checked} disabled={busy||!!pendingUnassign}
+                        onChange={()=>setExtraSchoolIds(previous=>previous.includes(school.id)?previous.filter(id=>id!==school.id):[...previous,school.id])}/>
+                      <span className="um-assignment-choice-text">
+                        <strong>{school.name}</strong>
+                        <small>{school.ward?.name??'Trong phạm vi quản lý'}</small>
+                      </span>
+                      <span className="um-assignment-choice-status">{checked?'Đã chọn':'Có thể chọn'}</span>
+                    </label>;
+                  })}
+                  {!available.length&&<p className="um-assignment-empty">Hiện không có trường nào đủ điều kiện phân công thêm.</p>}
+                </div>
+                {unavailable.length>0&&<div className="um-assignment-unavailable">
+                  <h5>Trường đã được phân công ({unavailable.length})</h5>
+                  <p>Những trường này không thể chọn thêm cho bếp khác. Nếu cần chuyển bếp, hãy hủy phân công cũ trước.</p>
+                  <div>{unavailable.map(school=>{
+                    const current=assigningKitchen.schools.some(item=>item.school.id===school.id);
+                    return <div className="um-assignment-unavailable-row" key={school.id}>
+                      <span>{school.name}</span>
+                      <small>{current?'Đang phục vụ tại bếp này':'Đã phân công bếp khác'}</small>
+                    </div>;
+                  })}</div>
+                </div>}
+              </>;
+            })()}
             {error&&<div className="um-error" role="alert">{error}</div>}
             <div className="um-modal-actions"><button type="button" className="um-secondary" disabled={busy} onClick={()=>{setAssigningKitchen(null);setPendingUnassign(null);}}>Đóng</button>
               <button type="submit" className="um-primary" disabled={busy||extraSchoolIds.length===0||!!pendingUnassign}>{busy?"Đang lưu...":`Phân công thêm ${extraSchoolIds.length} trường`}</button></div>
