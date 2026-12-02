@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Activity, AlertCircle, ArrowDownToLine, ArrowRight, Clock3, RefreshCw, School, Search, Users, Utensils, X } from 'lucide-react';
@@ -37,6 +37,8 @@ export default function WardAggregateReport({overview=false}:{overview?:boolean}
   const qc=useQueryClient();
   const [search,setSearch]=useState('');
   const [status,setStatus]=useState('all');
+  const [page,setPage]=useState(1);
+  const [pageSize,setPageSize]=useState(10);
   const [detail,setDetail]=useState<WardReportRow|null>(null);
   const [notice,setNotice]=useState('');
   const enabled=user?.role==='UBND_ADMIN';
@@ -53,6 +55,11 @@ export default function WardAggregateReport({overview=false}:{overview?:boolean}
       .includes(search.trim().toLocaleLowerCase('vi')) &&
     (status==='all'||row.status===status)
   ),[rows,search,status]);
+  // Both dashboard and detailed ward report use the same filtered, read-only API data.
+  const pageCount=Math.max(1,Math.ceil(filtered.length/pageSize));
+  const currentPage=Math.min(page,pageCount);
+  const visibleRows=filtered.slice((currentPage-1)*pageSize,currentPage*pageSize);
+  useEffect(()=>{setPage(1);setDetail(null);},[date]);
   const exportReport=()=>{
     if(!report.data||report.isError)return;
     downloadCsv([
@@ -113,15 +120,15 @@ export default function WardAggregateReport({overview=false}:{overview?:boolean}
       </div>}
       <div className="table-filters ward-report-filters">
         <label className="table-search"><Search size={16}/><input type="search" aria-label="Tìm trường trong danh sách"
-          value={search} onChange={event=>setSearch(event.target.value)} placeholder="Tìm trường học…"/></label>
-        <select aria-label="Lọc trạng thái suất ăn" value={status} onChange={event=>setStatus(event.target.value)}>
+          value={search} onChange={event=>{setSearch(event.target.value);setPage(1);}} placeholder="Tìm trường học…"/></label>
+        <select aria-label="Lọc trạng thái suất ăn" value={status} onChange={event=>{setStatus(event.target.value);setPage(1);}}>
           <option value="all">Tất cả trạng thái</option>
           {Object.entries(statusLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}
         </select>
       </div>
       <div className="table-scroll"><table>
         <thead><tr><th>Trường học</th><th>Hình thức</th><th>Số suất</th><th>Trạng thái bữa ăn</th><th>Đối chiếu thực đơn</th><th>Chi tiết</th></tr></thead>
-        <tbody>{!report.isError&&!report.isPending&&filtered.map(row=><tr key={row.id}>
+        <tbody>{!report.isError&&!report.isPending&&visibleRows.map(row=><tr key={row.id}>
           <td><strong>{row.schoolName}</strong><small>{new Date(date+'T12:00:00').toLocaleDateString('vi-VN')} · {mealLabels[row.mealType??'']??'Chưa có bữa duyệt'}</small></td>
           <td>{row.mode==='ON_SITE'?'Nấu tại trường':row.mode==='CENTRAL_KITCHEN'?'Bếp trung tâm':'Chưa xác định'}</td>
           <td>{row.plannedServings===null?'—':fmt(row.plannedServings)}</td>
@@ -133,6 +140,23 @@ export default function WardAggregateReport({overview=false}:{overview?:boolean}
       {report.isPending&&<div className="empty-state">Đang tải dữ liệu báo cáo…</div>}
       {!report.isPending&&!report.isError&&!filtered.length&&<div className="empty-state"><Search size={25}/><h3>Không có kết quả phù hợp</h3><p>Thử thay đổi từ khóa hoặc bộ lọc trạng thái.</p></div>}
       </div>
+      {!report.isPending&&!report.isError&&filtered.length>0&&<nav className="ward-report-pagination" aria-label="Phân trang danh sách trường và bữa ăn">
+        <span className="ward-report-pagination__summary">Hiển thị <strong>{(currentPage-1)*pageSize+1}–{Math.min(currentPage*pageSize,filtered.length)}</strong> / <strong>{filtered.length}</strong> dòng</span>
+        <div className="ward-report-pagination__right">
+          <label htmlFor="ward-report-page-size">Số dòng/trang
+            <select id="ward-report-page-size" value={pageSize} onChange={event=>{setPageSize(Number(event.target.value));setPage(1);}}>
+              <option value={10}>10</option>
+              <option value={20}>20</option>
+              <option value={50}>50</option>
+            </select>
+          </label>
+          <div className="ward-report-pagination__controls">
+            <button type="button" className="outline" disabled={currentPage===1} onClick={()=>setPage(p=>Math.max(1,p-1))}>Trước</button>
+            <span aria-live="polite">Trang <strong>{currentPage}</strong> / {pageCount}</span>
+            <button type="button" className="outline" disabled={currentPage===pageCount} onClick={()=>setPage(p=>Math.min(pageCount,p+1))}>Sau</button>
+          </div>
+        </div>
+      </nav>}
       <div className="table-note"><AlertCircle size={15}/> Báo cáo dựa trên dữ liệu API của phường đang đăng nhập. Số suất là kế hoạch đã duyệt; mốc vận hành là bản ghi nghiệp vụ, không phải kết luận an toàn thực phẩm.</div>
     </section>
     <div className="admin-info-grid ward-report-notes">
