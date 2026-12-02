@@ -629,7 +629,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
           {visibleTraceVouchers.map(v=><tr key={v.id}>
             <td><strong>{v.number}</strong></td><td>{v.kind==='RECEIPT'?'Nhập kho':v.kind==='RETURN'?'Nhập hoàn':'Xuất kho'}</td>
             <td>{new Date(v.postedAt).toLocaleString('vi-VN')}</td><td>{v.evidences.length} tệp</td>
-            <td><button type="button" className="outline" onClick={()=>setSelectedVoucher(v)}>Xem phiếu</button></td>
+            <td><button type="button" className="outline" onClick={()=>{setReturnOpen(false);setError('');setSelectedVoucher(v)}}>Xem phiếu</button></td>
           </tr>)}
           {!vouchers.data?.length&&<tr><td colSpan={5}>Chưa có phiếu theo quy trình chứng từ mới.</td></tr>}
         </tbody></table></div>
@@ -644,50 +644,104 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
             <button type="button" disabled={currentTraceVoucherPage>=traceVoucherPageCount} onClick={()=>setTraceVoucherPage(p=>Math.min(traceVoucherPageCount,p+1))}>Sau</button>
           </div>
         </nav>}
-        {selectedVoucher&&<section className="supply-panel stock-voucher-view" aria-label="Chi tiết phiếu kho">
-          <div className="supply-section-heading"><h3>{selectedVoucher.number} · {selectedVoucher.kind==='RECEIPT'?'Nhập kho':selectedVoucher.kind==='RETURN'?'Nhập hoàn':'Xuất kho'}</h3><button type="button" className="outline" onClick={()=>setSelectedVoucher(null)}>Đóng</button></div>
-          <p>Đã ghi sổ: {new Date(selectedVoucher.postedAt).toLocaleString('vi-VN')} · Người ghi sổ: {selectedVoucher.postedByName}</p>
-          <p>Người kiểm tra: <strong>{selectedVoucher.inspection.inspector}</strong> · Người giao/nhận: {selectedVoucher.inspection.counterparty}</p>
-          <p>Vị trí: {selectedVoucher.inspection.location} · Thời điểm: {selectedVoucher.inspection.actualTime} · Chứng từ: {selectedVoucher.inspection.documentNumber}</p>
-          {selectedVoucher.receipt&&<p>Nhà cung cấp: {selectedVoucher.receipt.supplier.name} · {selectedVoucher.receipt.lines.map(line=>line.lot.lotCode+' / '+line.lot.ingredient.name).join(', ')}</p>}
-          {(selectedVoucher.kind==='ISSUE'||selectedVoucher.kind==='RETURN')&&<>
-            <p><strong>Trường nhận:</strong> {selectedVoucher.school?.name??selectedVoucher.schoolId??'Chưa ghi nhận'} · <strong>Ngày sử dụng:</strong> {selectedVoucher.serviceDate?date(selectedVoucher.serviceDate):'Chưa ghi nhận'} · <strong>Bữa sử dụng:</strong> {({BREAKFAST:'Bữa sáng',LUNCH:'Bữa trưa',DINNER:'Bữa tối',SNACK:'Bữa xế'} as Record<string,string>)[selectedVoucher.mealType??'']??selectedVoucher.mealType??'Chưa ghi nhận'}</p>
-            <p><strong>Nguyên liệu:</strong> {selectedVoucher.lot?.ingredient.name??'Chưa đối chiếu'} · <strong>Mã lô:</strong> {selectedVoucher.lot?.lotCode??selectedVoucher.lotId??'Chưa ghi nhận'} · <strong>Khối lượng:</strong> {selectedVoucher.quantity} {selectedVoucher.unit}</p>
-            {selectedVoucher.kind==='ISSUE'&&requirements.data&&<p className="supply-plan-link" role="status">
-              <strong>Đối chiếu dự trù đang chọn:</strong>{' '}
-              {selectedVoucher.schoolId!==requirements.data.schoolId?'Khác trường nhận.':
-                selectedVoucher.serviceDate?.slice(0,10)!==requirements.data.serviceDate?'Khác ngày sử dụng.':
-                selectedVoucher.mealType!==requirements.data.mealType?'Khác bữa sử dụng.':
-                !requirements.data.items.some(row=>row.ingredientId===selectedVoucher.lot?.ingredientId)?'Nguyên liệu này không nằm trong danh sách dự trù mặc định.':
-                'Đúng trường, ngày, bữa và nguyên liệu. Phiếu này phải được tính trong Đã xuất ròng (trừ các phiếu nhập hoàn liên quan).'}
-            </p>}
-          </>}
-          {selectedVoucher.kind==='ISSUE'&&canEdit&&<button type="button" className="outline" onClick={()=>{setReturnOpen(true);setReturnVoucherNumber('');setReturnQuantity('');setReturnReason('');setReturnSafe(false);setReturnInspection(emptyInspection());setReturnEvidences([])}}>Lập phiếu nhập hoàn nguyên liệu dư</button>}
-          {returnOpen&&selectedVoucher.kind==='ISSUE'&&<form className="stock-audit-return-form" onSubmit={submitReturn}>
-            <h3>Nhập hoàn từ phiếu {selectedVoucher.number}</h3>
-            <p className="muted">Chỉ hoàn nguyên liệu chưa sơ chế/chế biến, còn đủ điều kiện an toàn. Mỗi phiếu hoàn có chứng từ riêng; không sửa phiếu xuất gốc.</p>
-            <div className="supply-form-grid">
-              <label>Số phiếu nhập hoàn *<input required maxLength={60} value={returnVoucherNumber} onChange={e=>setReturnVoucherNumber(e.target.value)} placeholder="NH-2026-001"/></label>
-              <label>Khối lượng nhập hoàn ({selectedVoucher.unit}) *<input type="number" required min="0.001" step="any" max={selectedVoucher.quantity??undefined} value={returnQuantity} onChange={e=>setReturnQuantity(e.target.value)}/></label>
-            </div>
-            <label>Lý do nhập hoàn *<textarea required minLength={10} maxLength={500} value={returnReason} onChange={e=>setReturnReason(e.target.value)}/></label>
-            <label className="stock-return-confirm"><input type="checkbox" required checked={returnSafe} onChange={e=>setReturnSafe(e.target.checked)}/> Tôi xác nhận hàng chưa sử dụng, đủ điều kiện bảo quản và có thể nhập hoàn.</label>
-            <StockInspectionFields kind="RETURN" value={returnInspection} onChange={setReturnInspection}/>
-            <StockEvidenceFields kind="RETURN" value={returnEvidences} onChange={setReturnEvidences}/>
-            <div className="supply-form-actions"><button type="submit" className="primary" disabled={busy||!returnEvidences.some(x=>x.category==='RETURN_PHOTO')||!returnEvidences.some(x=>x.category==='SCALE_PHOTO')}>Ghi sổ nhập hoàn</button><button type="button" className="outline" onClick={()=>setReturnOpen(false)}>Hủy</button></div>
-          </form>}
-          <p>Ghi chú: {selectedVoucher.inspection.remarks||'Không có'}</p>
-          {selectedVoucher.inspection.approvedPlan&&<p className="supply-plan-link">Phiếu xuất gắn phiên bản thực đơn đã duyệt: <strong>{selectedVoucher.inspection.approvedPlan.revisionId}</strong> · Nguyên liệu: {selectedVoucher.inspection.approvedPlan.ingredientId} · {selectedVoucher.inspection.approvedPlan.dishVersionIds.length} phiên bản món liên quan. Dữ liệu truy xuất này được lưu cùng phiếu.</p>}
-          <div className="stock-voucher-evidences">{selectedVoucher.evidences.map(file=><button type="button" className="outline" key={file.id} onClick={()=>void (async()=>{
-            try{
-              const content=await downloadStockVoucherEvidence(activeId,selectedVoucher.id,file.id)
-              const bytes=Uint8Array.from(atob(content.base64),c=>c.charCodeAt(0))
-              const url=URL.createObjectURL(new Blob([bytes],{type:content.mimeType}))
-              const link=document.createElement('a');link.href=url;link.download=content.filename;link.click()
-              setTimeout(()=>URL.revokeObjectURL(url),3000)
-            }catch(e){setError(e instanceof Error?e.message:'Không thể xem minh chứng.')}
-          })()}>{file.category}: {file.filename} · SHA-256 {file.sha256.slice(0,12)}…</button>)}</div>
-        </section>}
+        {selectedVoucher&&<SupplyDialog
+          title={selectedVoucher.number+' · '+(selectedVoucher.kind==='RECEIPT'?'Nhập kho':selectedVoucher.kind==='RETURN'?'Nhập hoàn':'Xuất kho')}
+          eyebrow="QUẢN LÝ KHO · HỒ SƠ CHỨNG TỪ"
+          description="Chi tiết phiếu đã ghi sổ, thông tin truy xuất và các tệp minh chứng."
+          busy={busy}
+          onClose={()=>{setSelectedVoucher(null);setReturnOpen(false);setError('')}}
+        >
+          <div className="supply-voucher-detail">
+            <section className="supply-voucher-detail__section" aria-label="Thông tin chung">
+              <h3>Thông tin phiếu</h3>
+              <dl className="supply-voucher-detail__facts">
+                <div><dt>Số phiếu</dt><dd>{selectedVoucher.number}</dd></div>
+                <div><dt>Nghiệp vụ</dt><dd>{selectedVoucher.kind==='RECEIPT'?'Nhập kho':selectedVoucher.kind==='RETURN'?'Nhập hoàn':'Xuất kho'}</dd></div>
+                <div><dt>Thời gian ghi sổ</dt><dd>{new Date(selectedVoucher.postedAt).toLocaleString('vi-VN')}</dd></div>
+                <div><dt>Người ghi sổ</dt><dd>{selectedVoucher.postedByName||'Chưa ghi nhận'}</dd></div>
+                <div><dt>Người kiểm tra</dt><dd>{selectedVoucher.inspection.inspector||'Chưa ghi nhận'}</dd></div>
+                <div><dt>Người giao/nhận</dt><dd>{selectedVoucher.inspection.counterparty||'Chưa ghi nhận'}</dd></div>
+                <div><dt>Vị trí</dt><dd>{selectedVoucher.inspection.location||'Chưa ghi nhận'}</dd></div>
+                <div><dt>Thời điểm kiểm tra</dt><dd>{selectedVoucher.inspection.actualTime||'Chưa ghi nhận'}</dd></div>
+                <div><dt>Chứng từ tham chiếu</dt><dd>{selectedVoucher.inspection.documentNumber||'Chưa ghi nhận'}</dd></div>
+              </dl>
+            </section>
+            {selectedVoucher.receipt&&<section className="supply-voucher-detail__section">
+              <h3>Thông tin nhập nguyên liệu</h3>
+              <p className="supply-voucher-detail__subline"><strong>Nhà cung cấp:</strong> {selectedVoucher.receipt.supplier.name}</p>
+              <div className="supply-voucher-detail__table-wrap"><table>
+                <thead><tr><th>Mã lô</th><th>Nguyên liệu</th><th>Khối lượng thực nhập</th></tr></thead>
+                <tbody>{selectedVoucher.receipt.lines.map((line,index)=><tr key={index}><td>{line.lot.lotCode}</td><td>{line.lot.ingredient.name}</td><td>{fmt(Number(line.quantity))} {line.lot.ingredient.unit}</td></tr>)}</tbody>
+              </table></div>
+            </section>}
+            {(selectedVoucher.kind==='ISSUE'||selectedVoucher.kind==='RETURN')&&<section className="supply-voucher-detail__section">
+              <h3>Trường nhận và nguyên liệu</h3>
+              <dl className="supply-voucher-detail__facts">
+                <div><dt>Trường nhận</dt><dd>{selectedVoucher.school?.name??selectedVoucher.schoolId??'Chưa ghi nhận'}</dd></div>
+                <div><dt>Ngày sử dụng</dt><dd>{selectedVoucher.serviceDate?date(selectedVoucher.serviceDate):'Chưa ghi nhận'}</dd></div>
+                <div><dt>Bữa sử dụng</dt><dd>{({BREAKFAST:'Bữa sáng',LUNCH:'Bữa trưa',DINNER:'Bữa tối',SNACK:'Bữa xế'} as Record<string,string>)[selectedVoucher.mealType??'']??selectedVoucher.mealType??'Chưa ghi nhận'}</dd></div>
+                <div><dt>Nguyên liệu</dt><dd>{selectedVoucher.lot?.ingredient.name??'Chưa đối chiếu'}</dd></div>
+                <div><dt>Mã lô</dt><dd>{selectedVoucher.lot?.lotCode??selectedVoucher.lotId??'Chưa ghi nhận'}</dd></div>
+                <div><dt>Khối lượng</dt><dd>{selectedVoucher.quantity===null?'Chưa ghi nhận':fmt(Number(selectedVoucher.quantity))} {selectedVoucher.unit??''}</dd></div>
+              </dl>
+            </section>}
+            <section className="supply-voucher-detail__section">
+              <h3>Đối chiếu và ghi chú nghiệp vụ</h3>
+              {selectedVoucher.kind==='ISSUE'&&requirements.data&&<div className="supply-voucher-detail__notice" role="status">
+                <strong>Đối chiếu dự trù đang chọn</strong>
+                <p>{selectedVoucher.schoolId!==requirements.data.schoolId?'Khác trường nhận.':
+                  selectedVoucher.serviceDate?.slice(0,10)!==requirements.data.serviceDate?'Khác ngày sử dụng.':
+                  selectedVoucher.mealType!==requirements.data.mealType?'Khác bữa sử dụng.':
+                  !requirements.data.items.some(row=>row.ingredientId===selectedVoucher.lot?.ingredientId)?'Nguyên liệu này không nằm trong danh sách dự trù mặc định.':
+                  'Đúng trường, ngày, bữa và nguyên liệu. Phiếu này phải được tính trong Đã xuất ròng (trừ các phiếu nhập hoàn liên quan).'}</p>
+              </div>}
+              {selectedVoucher.inspection.approvedPlan&&<div className="supply-voucher-detail__notice">
+                <strong>Liên kết thực đơn đã duyệt</strong>
+                <p>Phiên bản thực đơn: {selectedVoucher.inspection.approvedPlan.revisionId}</p>
+                <p>Mã nguyên liệu: {selectedVoucher.inspection.approvedPlan.ingredientId}</p>
+                <p>{selectedVoucher.inspection.approvedPlan.dishVersionIds.length} phiên bản món liên quan. Dữ liệu được lưu cùng phiếu.</p>
+              </div>}
+              <div className="supply-voucher-detail__remarks"><strong>Ghi chú</strong><p>{selectedVoucher.inspection.remarks||'Không có ghi chú'}</p></div>
+            </section>
+            <section className="supply-voucher-detail__section">
+              <h3>Minh chứng ({selectedVoucher.evidences.length} tệp)</h3>
+              {selectedVoucher.evidences.length?<div className="supply-voucher-detail__evidence-list">
+                {selectedVoucher.evidences.map(file=><div className="supply-voucher-detail__evidence" key={file.id}>
+                  <div><strong>{file.filename}</strong><small>{file.category} · SHA-256: {file.sha256.slice(0,16)}…</small></div>
+                  <button type="button" className="outline" onClick={()=>void (async()=>{
+                    try{
+                      setError('')
+                      const content=await downloadStockVoucherEvidence(activeId,selectedVoucher.id,file.id)
+                      const bytes=Uint8Array.from(atob(content.base64),c=>c.charCodeAt(0))
+                      const url=URL.createObjectURL(new Blob([bytes],{type:content.mimeType}))
+                      const link=document.createElement('a');link.href=url;link.download=content.filename;link.click()
+                      setTimeout(()=>URL.revokeObjectURL(url),3000)
+                    }catch(e){setError(e instanceof Error?e.message:'Không thể tải minh chứng.')}
+                  })()}>Tải tệp</button>
+                </div>)}
+              </div>:<p className="muted">Chưa có tệp minh chứng được ghi nhận.</p>}
+            </section>
+            {selectedVoucher.kind==='ISSUE'&&canEdit&&<section className="supply-voucher-detail__section">
+              <h3>Nghiệp vụ nhập hoàn</h3>
+              {!returnOpen&&<button type="button" className="outline" onClick={()=>{setReturnOpen(true);setReturnVoucherNumber('');setReturnQuantity('');setReturnReason('');setReturnSafe(false);setReturnInspection(emptyInspection());setReturnEvidences([])}}>Lập phiếu nhập hoàn nguyên liệu dư</button>}
+              {returnOpen&&<form className="stock-audit-return-form" onSubmit={submitReturn}>
+                <h3>Nhập hoàn từ phiếu {selectedVoucher.number}</h3>
+                <p className="muted">Chỉ hoàn nguyên liệu chưa sơ chế/chế biến, còn đủ điều kiện an toàn. Mỗi phiếu hoàn có chứng từ riêng; không sửa phiếu xuất gốc.</p>
+                <div className="supply-form-grid">
+                  <label>Số phiếu nhập hoàn *<input required maxLength={60} value={returnVoucherNumber} onChange={e=>setReturnVoucherNumber(e.target.value)} placeholder="NH-2026-001"/></label>
+                  <label>Khối lượng nhập hoàn ({selectedVoucher.unit}) *<input type="number" required min="0.001" step="any" max={selectedVoucher.quantity??undefined} value={returnQuantity} onChange={e=>setReturnQuantity(e.target.value)}/></label>
+                </div>
+                <label>Lý do nhập hoàn *<textarea required minLength={10} maxLength={500} value={returnReason} onChange={e=>setReturnReason(e.target.value)}/></label>
+                <label className="stock-return-confirm"><input type="checkbox" required checked={returnSafe} onChange={e=>setReturnSafe(e.target.checked)}/> Tôi xác nhận hàng chưa sử dụng, đủ điều kiện bảo quản và có thể nhập hoàn.</label>
+                <StockInspectionFields kind="RETURN" value={returnInspection} onChange={setReturnInspection}/>
+                <StockEvidenceFields kind="RETURN" value={returnEvidences} onChange={setReturnEvidences}/>
+                <div className="supply-form-actions"><button type="submit" className="primary" disabled={busy||!returnEvidences.some(x=>x.category==='RETURN_PHOTO')||!returnEvidences.some(x=>x.category==='SCALE_PHOTO')}>Ghi sổ nhập hoàn</button><button type="button" className="outline" disabled={busy} onClick={()=>setReturnOpen(false)}>Hủy nhập hoàn</button></div>
+              </form>}
+            </section>}
+            {error&&<p role="alert" className="supply-voucher-detail__error">{error}</p>}
+            <div className="supply-voucher-detail__footer"><button type="button" className="outline" disabled={busy} onClick={()=>{setSelectedVoucher(null);setReturnOpen(false);setError('')}}>Đóng chi tiết phiếu</button></div>
+          </div>
+        </SupplyDialog>}
 
         <h3>Truy xuất nguồn gốc và nhật ký nhập / xuất</h3>
         <label>Tìm mã lô hoặc nguyên liệu <input value={movementSearch} onChange={e=>{setMovementSearch(e.target.value);setMovementPage(1)}} placeholder="Mã lô / nguyên liệu / diễn giải"/></label>
