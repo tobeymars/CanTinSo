@@ -64,7 +64,43 @@ export class AuthService {
  async login(email: string, password: string) {
   const user = await this.prisma.user.findUnique({ where: { email: email.toLowerCase().trim() } });
   if (!user || !user.isActive || !(await bcrypt.compare(password, user.passwordHash))) throw new UnauthorizedException('Email hoặc mật khẩu không đúng');
-  const accessToken = await this.jwt.signAsync({ sub: user.id, role: user.role, schoolId: user.schoolId, kitchenId: user.kitchenId });
-  return { accessToken, tokenType: 'Bearer', expiresIn: process.env.JWT_EXPIRES_IN ?? '8h', user: { id: user.id, email: user.email, fullName: user.fullName, role: user.role, schoolId: user.schoolId, kitchenId: user.kitchenId } };
+  // Migrate legacy school-kitchen accounts after successful authentication.
+  // CENTRAL assigned schools retain the receiving-staff workflow without kitchenId.
+  let kitchenId = user.kitchenId;
+  if (user.role === 'SCHOOL_KITCHEN' && user.schoolId && !kitchenId) {
+    kitchenId = await this.prisma.$transaction(async tx => {
+      const school = await tx.school.findUnique({
+        where: { id: user.schoolId! },
+        select: { id: true, name: true, wardId: true, address: true },
+      });
+      if (!school) return null;
+      const centralAssigned = await tx.kitchenSchoolAssignment.findFirst({
+        where: {
+          schoolId: school.id, isActive: true, endsAt: null,
+          kitchen: { type: 'CENTRAL', isActive: true },
+        },
+        select: { id: true },
+      });
+      if (centralAssigned) return null;
+      const kitchen = await tx.kitchen.upsert({
+        where: { schoolId: school.id },
+        create: {
+          code: 'SCHOOL-' + school.id, name: 'Bếp tại trường ' + school.name,
+          type: 'SCHOOL', schoolId: school.id, wardId: school.wardId,
+          address: school.address,
+        },
+        update: {},
+        select: { id: true, type: true, isActive: true },
+      });
+      if (kitchen.type !== 'SCHOOL' || !kitchen.isActive) return null;
+      await tx.user.updateMany({
+        where: { id: user.id, schoolId: school.id, role: 'SCHOOL_KITCHEN', kitchenId: null },
+        data: { kitchenId: kitchen.id },
+      });
+      return kitchen.id;
+    });
+  }
+  const accessToken = await this.jwt.signAsync({ sub: user.id, role: user.role, schoolId: user.schoolId, kitchenId });
+  return { accessToken, tokenType: 'Bearer', expiresIn: process.env.JWT_EXPIRES_IN ?? '8h', user: { id: user.id, email: user.email, fullName: user.fullName, role: user.role, schoolId: user.schoolId, kitchenId } };
  }
 }
