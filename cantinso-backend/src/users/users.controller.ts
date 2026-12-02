@@ -51,6 +51,12 @@ export class UsersController {
     return this.users.assignCentralKitchenSchools(user,id,body?.schoolIds);
   }
 
+  @Delete('central-kitchens/:id/assign-schools/:schoolId')
+  @Roles('SUPER_ADMIN', 'UBND_ADMIN')
+  unassignCentralKitchenSchool(@CurrentUser() user: AuthUser, @Param('id') id: string, @Param('schoolId') schoolId: string) {
+    return this.users.unassignCentralKitchenSchool(user, id, schoolId);
+  }
+
   @Get('parents/eligible-students')
   @Roles('SCHOOL_ADMIN')
   eligibleGuardianStudents(@CurrentUser() user:AuthUser){return this.users.eligibleGuardianStudents(user)}
