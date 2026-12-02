@@ -6,6 +6,26 @@ import { AuthUser } from '../common/current-user.decorator';
 
 type Attachment={id:string;name:string;mimeType:'image/jpeg';size:number;dataUrl:string};
 type NewFeedback={schoolId?:string;kind?:string;content?:string;attachments?:unknown};
+
+function parsePositiveInteger(input:string|undefined,defaultValue:number,max:number){
+ if(!input)return defaultValue;
+ if(!/^\d+$/.test(input))throw new BadRequestException('Thông số phân trang không hợp lệ.');
+ const value=Number(input);
+ if(!Number.isSafeInteger(value)||value<1||value>max)
+  throw new BadRequestException('Thông số phân trang ngoài giới hạn.');
+ return value;
+}
+function parseLocalDay(raw:string|undefined,exclusiveEnd:boolean):Date|undefined{
+ if(!raw)return undefined;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(raw))
+  throw new BadRequestException('Ngày lọc không hợp lệ.');
+ const date=new Date(raw+'T00:00:00.000Z');
+ if(!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==raw)
+  throw new BadRequestException('Ngày lọc không hợp lệ.');
+ // Local calendar days are Asia/Ho_Chi_Minh (UTC+07:00).
+ return new Date(date.getTime()+((exclusiveEnd?24:0)-7)*3600000);
+}
+
 @Injectable()
 export class ParentFeedbackService {
  constructor(private readonly prisma:PrismaService,private readonly notifications:NotificationsService){}
@@ -86,6 +106,79 @@ export class ParentFeedbackService {
   });
   return records.map(ParentFeedbackService.present);
  }
+
+ /** UBND oversight: ward-scoped, read-only feedback with server-side pagination.
+  * Names of parents are deliberately not exposed to ward-wide listings.
+  */
+ async listWard(actor:AuthUser,filters:{
+  page?:string;pageSize?:string;schoolId?:string;kind?:string;status?:string;
+  q?:string;from?:string;to?:string;
+ }){
+  this.requireRole(actor,UserRole.UBND_ADMIN);
+  if(!actor.wardId)throw new ForbiddenException('Tài khoản UBND chưa có phường quản lý.');
+  const page=parsePositiveInteger(filters.page,1,100000);
+  const pageSize=parsePositiveInteger(filters.pageSize,10,50);
+  const schoolId=filters.schoolId?.trim()||'';
+  if(schoolId && !/^[0-9a-f-]{36}$/i.test(schoolId))
+   throw new BadRequestException('Mã trường không hợp lệ.');
+  const kind=filters.kind?.trim()||'';
+  if(kind&&!['MENU_SUGGESTION','MEAL_QUALITY_REPORT'].includes(kind))
+   throw new BadRequestException('Loại phản ánh không hợp lệ.');
+  const status=filters.status?.trim()||'';
+  if(status&&!['RECEIVED','REPLIED'].includes(status))
+   throw new BadRequestException('Trạng thái phản ánh không hợp lệ.');
+  const q=filters.q?.trim()??'';
+  if(q.length>120)throw new BadRequestException('Từ khóa tìm kiếm quá dài.');
+  const from=parseLocalDay(filters.from,false);
+  const to=parseLocalDay(filters.to,true);
+  if(from&&to&&from>to)throw new BadRequestException('Khoảng ngày không hợp lệ.');
+  const scope:Prisma.ParentSchoolFeedbackWhereInput={
+   school:{wardId:actor.wardId},
+   ...(schoolId?{schoolId}:{}),
+   ...(kind?{kind}:{}),
+   ...(status?{status}:{}),
+   ...(q?{OR:[{content:{contains:q,mode:'insensitive'}},{school:{name:{contains:q,mode:'insensitive'},wardId:actor.wardId}}]}:{}),
+   ...(from||to?{createdAt:{...(from?{gte:from}:{}),...(to?{lt:to}:{})}}:{}),
+  };
+  const [schools,total,received,replied,records]=await this.prisma.$transaction([
+   this.prisma.school.findMany({where:{wardId:actor.wardId},select:{id:true,name:true},orderBy:{name:'asc'}}),
+   this.prisma.parentSchoolFeedback.count({where:scope}),
+   this.prisma.parentSchoolFeedback.count({where:{...scope,status:'RECEIVED'}}),
+   this.prisma.parentSchoolFeedback.count({where:{...scope,status:'REPLIED'}}),
+   this.prisma.parentSchoolFeedback.findMany({
+    where:scope,orderBy:[{createdAt:'desc'},{id:'desc'}],
+    skip:(page-1)*pageSize,take:pageSize,
+    select:{id:true,schoolId:true,kind:true,content:true,status:true,
+     createdAt:true,repliedAt:true,reply:true,
+     school:{select:{name:true}},
+     // Do not transfer embedded JPEG blobs in paginated list.
+     attachments:true},
+   }),
+  ]);
+  const items=records.map(row=>({
+   id:row.id,schoolId:row.schoolId,schoolName:row.school.name,
+   kind:row.kind,content:row.content,status:row.status,createdAt:row.createdAt,
+   repliedAt:row.repliedAt,reply:row.reply,
+   attachmentCount:Array.isArray(row.attachments)?row.attachments.length:0,
+  }));
+  return {items,schools,total,received,replied,page,pageSize,pages:Math.max(1,Math.ceil(total/pageSize))};
+ }
+ async wardDetail(actor:AuthUser,id:string){
+  this.requireRole(actor,UserRole.UBND_ADMIN);
+  if(!actor.wardId)throw new ForbiddenException('Tài khoản UBND chưa có phường quản lý.');
+  if(!/^[0-9a-f-]{36}$/i.test(id))throw new BadRequestException('Mã phản ánh không hợp lệ.');
+  const record=await this.prisma.parentSchoolFeedback.findFirst({
+   where:{id,school:{wardId:actor.wardId}},
+   select:{id:true,schoolId:true,kind:true,content:true,attachments:true,
+    status:true,reply:true,createdAt:true,repliedAt:true,school:{select:{name:true}}},
+  });
+  if(!record)throw new NotFoundException('Không tìm thấy phản ánh trong phường quản lý.');
+  return {id:record.id,schoolId:record.schoolId,schoolName:record.school.name,
+   kind:record.kind,content:record.content,status:record.status,
+   reply:record.reply,createdAt:record.createdAt,repliedAt:record.repliedAt,
+   attachments:Array.isArray(record.attachments)?record.attachments:[]};
+ }
+
  async reply(actor:AuthUser,id:string,text:unknown){
   const schoolId=this.schoolOfAdmin(actor);
   const reply=typeof text==='string'?text.trim():'';
