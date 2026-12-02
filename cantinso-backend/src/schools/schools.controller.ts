@@ -11,6 +11,12 @@ import { CreateSchoolDto } from "./dto/create-school.dto";
 export class SchoolsController {
   constructor(private readonly schools: SchoolsService) {}
 
+  @Get("ward-report")
+  @Roles("UBND_ADMIN")
+  getWardReport(@CurrentUser() user: AuthUser, @Query("date") date: string) {
+    return this.schools.wardDailyReport(user, date);
+  }
+
   @Get("me")
   @Roles("SCHOOL_ADMIN", "SCHOOL_KITCHEN")
   getMySchool(@CurrentUser() user: AuthUser) {
