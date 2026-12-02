@@ -690,11 +690,23 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
         </section>}
 
         <h3>Truy xuất nguồn gốc và nhật ký nhập / xuất</h3>
-        <label>Tìm mã lô hoặc nguyên liệu <input value={movementSearch} onChange={e=>setMovementSearch(e.target.value)} placeholder="Mã lô / nguyên liệu / diễn giải"/></label>
+        <label>Tìm mã lô hoặc nguyên liệu <input value={movementSearch} onChange={e=>{setMovementSearch(e.target.value);setMovementPage(1)}} placeholder="Mã lô / nguyên liệu / diễn giải"/></label>
         {movements.data?.length===0&&<p className="muted">Chưa có nhật ký.</p>}
         <div className="supply-table-scroll"><table className="supply-table supply-table--events"><thead><tr><th>Thời điểm</th><th>Nguyên liệu</th><th>Mã lô</th><th>Loại</th><th>Nội dung</th></tr></thead><tbody>
-        {matchedMovements.map(item=><tr key={item.id}><td>{date(item.occurredAt)}</td><td>{item.lot.ingredient.name}</td><td>{item.lot.lotCode}</td><td>{traceEventLabel(item)}</td><td>{item.description}</td></tr>)}
+        {visibleMovements.map(item=><tr key={item.id}><td>{date(item.occurredAt)}</td><td>{item.lot.ingredient.name}</td><td>{item.lot.lotCode}</td><td>{traceEventLabel(item)}</td><td>{item.description}</td></tr>)}
         </tbody></table></div>
+        {matchedMovements.length===0&&!!movementSearch.trim()&&<p className="muted" role="status">Không tìm thấy nhật ký phù hợp với từ khóa.</p>}
+        {matchedMovements.length>0&&<nav className="supply-list-pagination" aria-label="Phân trang nhật ký truy xuất nguồn gốc">
+          <span>Hiển thị <strong>{(currentMovementPage-1)*movementPageSize+1}–{Math.min(currentMovementPage*movementPageSize,matchedMovements.length)}</strong> / <strong>{matchedMovements.length}</strong> nhật ký</span>
+          <label>Số dòng/trang <select aria-label="Số nhật ký mỗi trang" value={movementPageSize} onChange={e=>{setMovementPageSize(Number(e.target.value));setMovementPage(1)}}>
+            <option value={10}>10</option><option value={20}>20</option><option value={50}>50</option>
+          </select></label>
+          <div className="supply-list-pagination__controls">
+            <button type="button" disabled={currentMovementPage<=1} onClick={()=>setMovementPage(p=>Math.max(1,p-1))}>Trước</button>
+            <span>Trang {currentMovementPage}/{movementPageCount}</span>
+            <button type="button" disabled={currentMovementPage>=movementPageCount} onClick={()=>setMovementPage(p=>Math.min(movementPageCount,p+1))}>Sau</button>
+          </div>
+        </nav>}
       </>}
       {section==='transfers'&&<div className="supply-panel supply-transfer-section">
         <h3>Chuyển vị trí bảo quản nội bộ</h3>
