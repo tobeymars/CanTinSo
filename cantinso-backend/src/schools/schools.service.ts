@@ -59,9 +59,9 @@ export class SchoolsService {
       group.push(plan);
       planBySchool.set(plan.schoolId, group);
     }
-    const supervisionByKey = new Map(operations.map(row => [
+    const supervisionByKey = new Map<string, unknown>(operations.map(row => [
       row.schoolId + "|" + row.mealType, row.stages,
-    ]));
+    ] as const));
     const centrallyServed = new Set(assignments
       .filter(row => row.kitchen.type === "CENTRAL")
       .map(row => row.schoolId));
