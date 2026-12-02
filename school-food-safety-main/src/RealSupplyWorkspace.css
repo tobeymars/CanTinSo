@@ -730,3 +730,260 @@
   .supply-workspace .supply-minimum-form{grid-template-columns:1fr!important;padding:15px!important}
   .supply-workspace .supply-minimum-form>button[type="submit"]{margin:0!important}
 }
+
+
+/* Supplier registry: compact ward read-only view using shared CanTinSo tokens. */
+.supply-workspace--suppliers{
+  padding:22px 24px 24px;
+  display:grid;
+  gap:18px;
+  min-width:0;
+}
+.supply-workspace--suppliers .supply-workspace__header{
+  padding:0 0 20px!important;
+  margin:0!important;
+  border-bottom:1px solid var(--border);
+  align-items:center!important;
+}
+.supply-workspace--suppliers .supply-workspace__header h2{
+  margin:6px 0 5px;
+  font-size:23px;
+  line-height:1.28;
+  letter-spacing:-.45px;
+  color:var(--text);
+}
+.supply-workspace--suppliers .supply-workspace__header p{
+  margin:0;
+  font-size:12px;
+  line-height:1.6;
+}
+.supply-workspace--suppliers .supply-supplier-kitchen-select{
+  display:grid;
+  gap:8px;
+  margin:0;
+  width:min(460px,100%);
+  min-width:0;
+}
+.supply-workspace--suppliers .supply-supplier-kitchen-select label{
+  font-size:12px;
+  font-weight:750;
+  color:var(--text);
+}
+.supply-workspace--suppliers .supply-supplier-kitchen-select select{
+  width:100%;
+  height:43px;
+  min-height:43px;
+  margin:0!important;
+  border-radius:10px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  padding:9px 13px;
+  color:var(--text);
+  font-size:13px;
+  font-weight:650;
+}
+.supply-workspace--suppliers .supply-supplier-scope{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  justify-self:start;
+  padding:8px 12px;
+  border:1px solid var(--border);
+  border-radius:9px;
+  background:var(--surface-alt);
+  margin:0!important;
+  font-size:11px;
+  line-height:1.5;
+}
+.supply-workspace--suppliers .supply-supplier-scope svg{flex:none;color:var(--primary)}
+.supply-workspace--suppliers .supply-supplier-summary{
+  display:grid;
+  gap:14px;
+  padding:0;
+  min-width:0;
+}
+.supply-workspace--suppliers .supply-supplier-heading{
+  align-items:center;
+  padding:8px 0 2px;
+  gap:12px;
+}
+.supply-workspace--suppliers .supply-supplier-heading>div:first-child{min-width:0;flex:1}
+.supply-workspace--suppliers .supply-supplier-heading h3{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  font-size:17px;
+  line-height:1.4;
+  letter-spacing:-.2px;
+  font-weight:800;
+  color:var(--text);
+  margin:0 0 6px;
+}
+.supply-workspace--suppliers .supply-supplier-heading p{margin:0;font-size:12px;line-height:1.6}
+.supply-workspace--suppliers .supply-supplier-title-icon{
+  width:37px;
+  height:37px;
+  display:grid;
+  place-items:center;
+  border-radius:10px;
+  flex:none;
+  background:var(--surface-alt);
+  color:var(--primary);
+}
+.supply-workspace--suppliers .supply-supplier-actions{
+  display:flex;
+  justify-content:flex-end;
+  align-items:center;
+  gap:8px;
+}
+.supply-workspace--suppliers .supply-supplier-actions button{
+  min-height:38px;
+  padding:8px 13px;
+  font-size:12px;
+  white-space:nowrap;
+}
+.supply-workspace--suppliers .supply-filterbar{
+  display:flex!important;
+  align-items:flex-end!important;
+  gap:12px!important;
+  margin:0!important;
+  padding:14px 15px!important;
+  border:1px solid var(--border)!important;
+  border-radius:12px!important;
+  background:var(--surface-alt)!important;
+}
+.supply-workspace--suppliers .supply-filterbar .supply-supplier-search{
+  display:block!important;
+  flex:1 1 310px!important;
+  min-width:0!important;
+  font-size:12px;
+  font-weight:750;
+  color:var(--text);
+}
+.supply-workspace--suppliers .supply-supplier-search-field{
+  position:relative;
+  display:block;
+  height:43px;
+  margin-top:8px;
+}
+.supply-workspace--suppliers .supply-supplier-search-field>svg{
+  position:absolute;
+  left:13px;
+  top:50%;
+  transform:translateY(-50%);
+  z-index:1;
+  pointer-events:none;
+  color:var(--muted);
+}
+.supply-workspace--suppliers .supply-supplier-search-field>input{
+  display:block;
+  box-sizing:border-box;
+  width:100%;
+  height:43px!important;
+  min-height:43px!important;
+  margin:0!important;
+  padding:10px 14px 10px 41px!important;
+  border:1px solid var(--border)!important;
+  border-radius:9px;
+  background:var(--surface)!important;
+  font-size:13px!important;
+  color:var(--text);
+}
+.supply-workspace--suppliers .supply-supplier-search-field:focus-within>input{
+  border-color:var(--primary)!important;
+  outline:2px solid color-mix(in srgb,var(--primary) 18%,transparent);
+  outline-offset:0;
+}
+.supply-workspace--suppliers .supply-supplier-result-count{
+  min-height:36px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  padding:8px 11px;
+  border-radius:9px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  color:var(--muted);
+  font-size:11px;
+  white-space:nowrap;
+}
+.supply-workspace--suppliers .supply-supplier-result-count strong{color:var(--text);font-variant-numeric:tabular-nums}
+.supply-workspace--suppliers .supply-table-scroll{
+  border:1px solid var(--border);
+  border-radius:12px;
+  overflow-x:auto;
+}
+.supply-workspace--suppliers .supply-table--suppliers{min-width:760px;width:100%;border-collapse:collapse}
+.supply-workspace--suppliers .supply-table--suppliers th{
+  background:var(--surface-alt);
+  padding:14px 15px;
+  font-size:11px;
+  font-weight:800;
+  color:var(--muted);
+  white-space:nowrap;
+  border-bottom:1px solid var(--border);
+}
+.supply-workspace--suppliers .supply-table--suppliers td{
+  padding:15px;
+  line-height:1.55;
+  vertical-align:middle;
+  white-space:normal;
+  border-top:1px solid var(--border);
+  font-size:12px;
+  overflow-wrap:anywhere;
+}
+.supply-workspace--suppliers .supply-table--suppliers tbody tr:hover{background:var(--surface-alt)}
+.supply-workspace--suppliers .supply-supplier-code{
+  display:inline-block;
+  font-size:11px;
+  font-weight:800;
+  color:var(--primary);
+  white-space:nowrap;
+}
+.supply-workspace--suppliers .supply-supplier-name{font-size:13px;font-weight:750;color:var(--text)}
+.supply-workspace--suppliers .supply-supplier-state{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:6px 10px;
+  border-radius:999px;
+  font-size:10px;
+  font-weight:750;
+  white-space:nowrap;
+}
+.supply-workspace--suppliers .supply-supplier-state:before{content:'';height:6px;width:6px;border-radius:50%;background:currentColor}
+.supply-workspace--suppliers .supply-supplier-state.is-active{background:var(--green-soft);color:#247456}
+.supply-workspace--suppliers .supply-supplier-state.is-inactive{background:var(--surface-alt);color:var(--muted)}
+.supply-workspace--suppliers .supply-supplier-row-actions{align-items:center;gap:7px;flex-wrap:nowrap}
+.supply-workspace--suppliers .supply-supplier-row-actions button{min-height:34px;padding:7px 10px;font-size:11px}
+.supply-workspace--suppliers .supply-supplier-profile{display:inline-flex;align-items:center;gap:6px}
+.supply-workspace--suppliers .supply-supplier-pagination{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  margin-top:0;
+  padding:13px 15px;
+  border:1px solid var(--border);
+  border-radius:10px;
+  background:var(--surface-alt);
+  font-size:11px;
+  color:var(--muted);
+}
+.supply-workspace--suppliers .supply-supplier-pagination strong{font-variant-numeric:tabular-nums;color:var(--text)}
+.supply-workspace--suppliers .supply-supplier-pagination button{min-height:34px;font-size:11px}
+@media(max-width:850px){
+  .supply-workspace--suppliers{padding:18px}
+  .supply-workspace--suppliers .supply-supplier-heading{align-items:flex-start}
+  .supply-workspace--suppliers .supply-supplier-actions{justify-content:flex-start}
+}
+@media(max-width:580px){
+  .supply-workspace--suppliers{padding:14px}
+  .supply-workspace--suppliers .supply-workspace__header h2{font-size:20px}
+  .supply-workspace--suppliers .supply-supplier-heading h3{font-size:15px}
+  .supply-workspace--suppliers .supply-filterbar{align-items:stretch!important;flex-direction:column}
+  .supply-workspace--suppliers .supply-filterbar .supply-supplier-search{flex:auto!important;width:100%}
+  .supply-workspace--suppliers .supply-supplier-result-count{align-self:flex-start}
+  .supply-workspace--suppliers .supply-supplier-pagination{flex-wrap:wrap}
+}
