@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { FormEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Boxes, ClipboardList, PackagePlus, Plus, RefreshCw, Truck, X } from 'lucide-react'
+import { Boxes, ClipboardList, PackagePlus, Plus, RefreshCw, Search, ShieldCheck, Truck, X, FileText } from 'lucide-react'
 import type { ViewRole } from './lib/store'
 import {
   getSupplyKitchens,getSupplySuppliers,getSupplyIngredients,getSupplyLots,getSupplyMovements,getSupplySchools,getSupplyFinance,getSupplyMinimums,getStockVouchers,downloadStockVoucherEvidence,returnSupplyIssue,getSupplyApprovedPlans,getSupplyIngredientRequirements,
@@ -298,7 +298,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
   }
   const isLoading=kitchenQuery.isLoading||(!!activeId&&(suppliers.isLoading|| (mode==='warehouse'&&lots.isLoading)))
   const failure=kitchenQuery.error||suppliers.error||lots.error||ingredients.error||movements.error||finance.error||schoolQuery.error||minimums.error
-  return <section className="card supply-workspace">
+  return <section className={`card supply-workspace${mode==='suppliers'?' supply-workspace--suppliers':''}`}>
     <div className="card-header supply-workspace__header">
       <div><span className="section-kicker">QUẢN LÝ VẬN HÀNH</span>
         <h2>{mode==='suppliers'?'Nhà cung cấp của bếp':'Quản lý kho bếp'}</h2>
@@ -308,8 +308,8 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
         <button type="button" className="outline" onClick={()=>void refresh()} disabled={!activeId}><RefreshCw size={16}/>Làm mới</button>
       </div>
     </div>
-    {kitchens.length>1&&<label>Chọn bếp cần xem <select value={activeId} onChange={e=>setKitchenId(e.target.value)}>{kitchens.map(k=><option key={k.id} value={k.id}>{k.name}</option>)}</select></label>}
-    {activeId&&<p className="muted"><strong>Kho: {kitchens.find(k=>k.id===activeId)?.name}</strong> · {canEdit?'Có quyền cập nhật':'Chỉ xem'}</p>}
+    {kitchens.length>1&&<div className="supply-supplier-kitchen-select"><label htmlFor="supply-active-kitchen">Chọn bếp cần xem</label><select id="supply-active-kitchen" value={activeId} onChange={e=>setKitchenId(e.target.value)}>{kitchens.map(k=><option key={k.id} value={k.id}>{k.name}</option>)}</select></div>}
+    {activeId&&<p className="muted supply-supplier-scope"><ShieldCheck size={15}/><span><strong>Kho: {kitchens.find(k=>k.id===activeId)?.name}</strong> · {canEdit?'Có quyền cập nhật':'Chỉ xem'}</span></p>}
     {isLoading&&<p role="status">Đang tải thông tin…</p>}
     {failure&&<p className="error" role="alert">{failure instanceof Error?failure.message:'Không tải được dữ liệu kho.'}</p>}
     {!isLoading&&!failure&&!activeId&&<div className="empty-state" role="status">
@@ -323,7 +323,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
       <div className="supply-supplier-summary">
         <div className="supply-section-heading supply-supplier-heading">
           <div>
-            <h3><Truck size={19}/> Danh sách nhà cung cấp</h3>
+            <h3><span className="supply-supplier-title-icon"><Truck size={19}/></span> Danh sách nhà cung cấp</h3>
             <p className="muted">Quản lý thông tin liên hệ, hồ sơ pháp lý và lịch sử cung ứng trong phạm vi bếp.</p>
           </div>
           <div className="supply-supplier-actions">
@@ -334,21 +334,21 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
           </div>
         </div>
         <div className="management-toolbar supply-filterbar">
-          <label>Tìm nhà cung cấp<input placeholder="Tên, mã, điện thoại" value={supplierSearch} onChange={e=>{setSupplierSearch(e.target.value);setSupplierPage(1)}}/></label>
+          <label className="supply-supplier-search">Tìm nhà cung cấp<div className="supply-supplier-search-field"><Search size={17} aria-hidden="true"/><input type="search" placeholder="Tìm theo tên, mã hoặc số điện thoại..." value={supplierSearch} onChange={e=>{setSupplierSearch(e.target.value);setSupplierPage(1)}}/></div></label>
           {canEdit&&<label className="management-check"><input type="checkbox" checked={supplierDebtOnly} onChange={e=>{setSupplierDebtOnly(e.target.checked);setSupplierPage(1)}}/> Còn công nợ</label>}
-          <span className="muted">{filteredSuppliers.length} nhà cung cấp</span>
+          <span className="supply-supplier-result-count"><strong>{filteredSuppliers.length}</strong> nhà cung cấp</span>
         </div>
         {suppliers.data?.length===0&&<p className="muted">Chưa có nhà cung cấp. Chọn “Thêm nhà cung cấp” để bắt đầu.</p>}
         <div className="supply-table-scroll"><table className="supply-table supply-table--suppliers">
           <thead><tr><th>Mã</th><th>Tên nhà cung cấp</th><th>Liên hệ</th><th>Trạng thái</th><th>Còn phải trả</th><th>Chức năng</th></tr></thead>
           <tbody>{visibleSuppliers.map(item=><tr key={item.id}>
-            <td><strong>{item.code}</strong></td>
-            <td>{item.name}</td>
+            <td><span className="supply-supplier-code">{item.code}</span></td>
+            <td><strong className="supply-supplier-name">{item.name}</strong></td>
             <td>{item.contactName??'—'}<small style={{display:'block'}}>{item.phone??''}</small></td>
-            <td>{item.status==='ACTIVE'?'Đang hoạt động':'Ngừng hoạt động'}</td>
+            <td><span className={`supply-supplier-state ${item.status==='ACTIVE'?'is-active':'is-inactive'}`}>{item.status==='ACTIVE'?'Đang hoạt động':'Ngừng hoạt động'}</span></td>
             <td>{canEdit?(finance.data?.suppliers.find(row=>row.id===item.id)?.debt??0).toLocaleString('vi-VN')+' đ':'Chỉ bếp được xem'}</td>
             <td><div className="supply-supplier-row-actions">
-              <button type="button" className="outline" onClick={()=>setViewingSupplier(item.id)}>Hồ sơ</button>
+              <button type="button" className="outline supply-supplier-profile" onClick={()=>setViewingSupplier(item.id)}><FileText size={15}/> Hồ sơ</button>
               {canEdit&&<>
                 <button className="outline" type="button" onClick={()=>editVendor(item)}>Sửa</button>
                 <button className="outline" type="button" disabled={busy} onClick={()=>setStatusTarget(item)}>{item.status==='ACTIVE'?'Ngừng dùng':'Kích hoạt'}</button>
@@ -357,7 +357,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
           </tr>)}</tbody>
         </table></div>
         <div className="management-pagination supply-supplier-pagination">
-          <span>Hiển thị {visibleSuppliers.length}/{filteredSuppliers.length} · Trang {Math.min(supplierPage,supplierPages)}/{supplierPages}</span>
+          <span>Hiển thị <strong>{filteredSuppliers.length===0?0:(Math.min(supplierPage,supplierPages)-1)*10+1}–{Math.min(Math.min(supplierPage,supplierPages)*10,filteredSuppliers.length)}</strong> / <strong>{filteredSuppliers.length}</strong> nhà cung cấp</span>
           <button type="button" className="outline" disabled={supplierPage<=1} onClick={()=>setSupplierPage(page=>Math.max(1,page-1))}>Trước</button>
           <button type="button" className="outline" disabled={supplierPage>=supplierPages} onClick={()=>setSupplierPage(page=>Math.min(supplierPages,page+1))}>Sau</button>
         </div>
