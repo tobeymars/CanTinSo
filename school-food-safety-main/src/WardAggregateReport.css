@@ -84,3 +84,34 @@
     text-align:center;
   }
 }
+
+
+/* Paginate the shared ward overview/report without splitting the underlying API data. */
+.ward-report .ward-report-pagination{
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  gap:12px 20px;margin:0 0 14px;padding:13px 20px;
+  border-top:1px solid var(--border);border-bottom:1px solid var(--border);
+  background:var(--surface-alt);color:var(--muted);font-size:12px;
+}
+.ward-report .ward-report-pagination strong{color:var(--text);font-variant-numeric:tabular-nums}
+.ward-report .ward-report-pagination__summary{white-space:nowrap}
+.ward-report .ward-report-pagination__right{display:flex;align-items:center;gap:18px;margin-left:auto}
+.ward-report .ward-report-pagination__right>label{display:inline-flex;align-items:center;gap:9px;white-space:nowrap}
+.ward-report .ward-report-pagination__right select{
+  min-width:70px;height:36px;min-height:36px;margin:0;padding:6px 10px;
+  border:1px solid var(--border);border-radius:9px;
+  background:var(--surface);color:var(--text);font-size:12px;
+}
+.ward-report .ward-report-pagination__controls{display:inline-flex;align-items:center;gap:8px}
+.ward-report .ward-report-pagination__controls>span{min-width:81px;text-align:center;white-space:nowrap;color:var(--text);font-weight:600}
+.ward-report .ward-report-pagination__controls button{
+  min-height:36px;height:36px;min-width:62px;margin:0;
+  padding:7px 11px;border-radius:9px;font-size:12px;font-weight:700;
+}
+.ward-report .ward-report-pagination__controls button:disabled{opacity:.45;cursor:not-allowed}
+.ward-report .ward-report-pagination button:focus-visible,
+.ward-report .ward-report-pagination select:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+@media(max-width:640px){
+  .ward-report .ward-report-pagination{align-items:stretch;flex-direction:column;padding:12px 15px}
+  .ward-report .ward-report-pagination__right{margin-left:0;justify-content:space-between;flex-wrap:wrap;gap:10px}
+}
