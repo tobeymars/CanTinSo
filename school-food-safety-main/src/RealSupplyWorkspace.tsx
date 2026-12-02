@@ -356,11 +356,14 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
             </div></td>
           </tr>)}</tbody>
         </table></div>
-        <div className="management-pagination supply-supplier-pagination">
-          <span>Hiển thị <strong>{filteredSuppliers.length===0?0:(Math.min(supplierPage,supplierPages)-1)*10+1}–{Math.min(Math.min(supplierPage,supplierPages)*10,filteredSuppliers.length)}</strong> / <strong>{filteredSuppliers.length}</strong> nhà cung cấp</span>
-          <button type="button" className="outline" disabled={supplierPage<=1} onClick={()=>setSupplierPage(page=>Math.max(1,page-1))}>Trước</button>
-          <button type="button" className="outline" disabled={supplierPage>=supplierPages} onClick={()=>setSupplierPage(page=>Math.min(supplierPages,page+1))}>Sau</button>
-        </div>
+        <nav className="management-pagination supply-supplier-pagination" aria-label="Phân trang nhà cung cấp">
+          <span className="supply-supplier-pagination__summary">Hiển thị <strong>{filteredSuppliers.length===0?0:(Math.min(supplierPage,supplierPages)-1)*10+1}–{Math.min(Math.min(supplierPage,supplierPages)*10,filteredSuppliers.length)}</strong> trong <strong>{filteredSuppliers.length}</strong> nhà cung cấp</span>
+          <div className="supply-supplier-pagination__controls">
+            <button type="button" className="outline" aria-label="Trang trước" disabled={supplierPage<=1} onClick={()=>setSupplierPage(page=>Math.max(1,page-1))}>Trước</button>
+            <span className="supply-supplier-pagination__page" aria-live="polite">Trang <strong>{Math.min(supplierPage,supplierPages)}</strong> / {supplierPages}</span>
+            <button type="button" className="outline" aria-label="Trang sau" disabled={supplierPage>=supplierPages} onClick={()=>setSupplierPage(page=>Math.min(supplierPages,page+1))}>Sau</button>
+          </div>
+        </nav>
       </div>
       {vendorDialogOpen&&canEdit&&<SupplyDialog title={editingVendor?'Sửa thông tin nhà cung cấp':'Thêm nhà cung cấp'} eyebrow="DANH MỤC NHÀ CUNG CẤP"
         description="Thông tin được lưu cho bếp đang quản lý. Giấy tờ pháp lý được đính kèm trong Hồ sơ nhà cung cấp."
