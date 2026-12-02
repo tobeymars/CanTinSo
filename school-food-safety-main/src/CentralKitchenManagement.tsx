@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { getStoredUser } from "./lib/authApi";
-import { Factory, KeyRound, Plus, RefreshCw, Search, ShieldCheck, UserRound, UserRoundX } from "lucide-react";
+import { Factory, KeyRound, Plus, RefreshCw, Search, ShieldCheck, UserRound, UserRoundX, X, Building2, CheckCircle2, LockKeyhole } from "lucide-react";
 import {
   createCentralKitchen,
   assignCentralKitchenSchools,
@@ -36,6 +36,7 @@ export default function CentralKitchenManagement() {
   const [newPassword, setNewPassword] = useState("");
   const [assigningKitchen, setAssigningKitchen] = useState<CentralKitchen | null>(null);
   const [extraSchoolIds, setExtraSchoolIds] = useState<string[]>([]);
+  const [schoolKeyword, setSchoolKeyword] = useState("");
 
   async function load() {
     setLoading(true); setError("");
@@ -49,6 +50,12 @@ export default function CentralKitchenManagement() {
   useEffect(() => { void load(); }, []);
 
   const assignedSchoolIds = useMemo(() => new Set(kitchens.flatMap(k => k.schools.map(item => item.school.id))), [kitchens]);
+
+  const formSchoolRows = useMemo(() => schools.filter(item =>
+    `${item.name} ${item.ward?.name ?? ""}`.toLocaleLowerCase("vi")
+      .includes(schoolKeyword.trim().toLocaleLowerCase("vi"))
+  ), [schools, schoolKeyword]);
+  const availableSchoolCount = schools.filter(item => !assignedSchoolIds.has(item.id)).length;
 
   const filtered = useMemo(() => kitchens.filter(k =>
     `${k.code} ${k.name} ${k.contactName}`.toLocaleLowerCase("vi").includes(keyword.toLocaleLowerCase("vi"))
@@ -120,7 +127,7 @@ export default function CentralKitchenManagement() {
       <span className="um-eyebrow"><Factory size={15}/> QUẢN TRỊ ĐƠN VỊ BẾP</span>
       <h2>Quản lý bếp trung tâm</h2>
       <p>{isWardAdmin ? "Quản lý bếp trung tâm và phân công trường trong phường của bạn." : "Quản trị nền tảng: tạo hồ sơ bếp, tài khoản quản trị và phân công trường cùng phường."}</p>
-    </div><button className="um-primary" onClick={() => {setForm(emptyForm());setError("");setShowForm(true);}}><Plus size={17}/> Tạo bếp trung tâm</button></div>
+    </div><button className="um-primary" onClick={() => {setForm(emptyForm());setSchoolKeyword("");setError("");setShowForm(true);}}><Plus size={17}/> Tạo bếp trung tâm</button></div>
     <div className="um-stats">
       <div><Factory/><span><strong>{kitchens.length}</strong><small>Tổng bếp trung tâm</small></span></div>
       <div><UserRound/><span><strong>{kitchens.filter(k=>k.isActive).length}</strong><small>Đang hoạt động</small></span></div>
@@ -143,26 +150,75 @@ export default function CentralKitchenManagement() {
     </table></div>}
     <p className="um-footnote">Mỗi trường chỉ được có một đơn vị cung cấp suất ăn chính đang hiệu lực. Bếp trung tâm chỉ được phục vụ trường cùng phường.</p>
 
-    {showForm && <div className="um-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setShowForm(false);}}>
-      <form className="um-modal um-central-modal" onSubmit={submit}>
-        <div className="um-modal-head"><h3>Tạo bếp trung tâm và tài khoản quản trị</h3><button type="button" onClick={()=>setShowForm(false)}>×</button></div>
-        <div className="um-central-form-grid">
-          <label>Mã bếp<input required minLength={2} maxLength={30} value={form.code} onChange={e=>setForm({...form,code:e.target.value})}/></label>
-          <label>Tên bếp<input required minLength={2} maxLength={160} value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></label>
-          <label>Người phụ trách<input required value={form.contactName} onChange={e=>setForm({...form,contactName:e.target.value})}/></label>
-          <label>Số điện thoại<input value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})}/></label>
-          <label>Địa chỉ<input value={form.address} onChange={e=>setForm({...form,address:e.target.value})}/></label>
-          <label>Năng lực (suất/ngày)<input type="number" min="1" value={form.capacity} onChange={e=>setForm({...form,capacity:e.target.value})}/></label>
+    {showForm && <div className="um-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!busy)setShowForm(false);}}>
+      <form className="um-modal um-central-modal um-central-create" onSubmit={submit} aria-labelledby="um-central-create-title">
+        <div className="um-modal-head um-central-create-head">
+          <div>
+            <span className="um-modal-kicker"><Factory size={14}/> THIẾT LẬP ĐƠN VỊ PHỤC VỤ</span>
+            <h3 id="um-central-create-title">Tạo bếp trung tâm</h3>
+            <p>Đăng ký thông tin bếp, chọn trường phục vụ và tạo tài khoản quản trị trong một lần.</p>
+          </div>
+          <button type="button" aria-label="Đóng" disabled={busy} onClick={()=>setShowForm(false)}><X size={19}/></button>
         </div>
-        <h4>Trường được bếp phục vụ</h4>
-        <div className="um-school-checks">{schools.map(s=><label key={s.id}><input type="checkbox" checked={form.schoolIds.includes(s.id)} disabled={assignedSchoolIds.has(s.id) && !form.schoolIds.includes(s.id)} onChange={()=>toggleSchool(s.id)}/><span>{s.name}{s.ward?.name ? ` · ${s.ward.name}` : ""}{assignedSchoolIds.has(s.id) && !form.schoolIds.includes(s.id) ? " · Đã được phân công" : ""}</span></label>)}</div>
-        {!schools.length && <div className="um-error">Chưa có trường trong hệ thống.</div>}
-        <h4>Tài khoản quản trị bếp trung tâm</h4>
-        <label>Họ và tên<input required value={form.adminFullName} onChange={e=>setForm({...form,adminFullName:e.target.value})}/></label>
-        <label>Email đăng nhập<input required type="email" value={form.adminEmail} onChange={e=>setForm({...form,adminEmail:e.target.value})}/></label>
-        <label>Mật khẩu ban đầu<input required type="password" minLength={8} maxLength={100} value={form.password} onChange={e=>setForm({...form,password:e.target.value})}/><small>Tối thiểu 8 ký tự.</small></label>
-        {error && <div className="um-error" role="alert">{error}</div>}
-        <div className="um-modal-actions"><button type="button" className="um-secondary" onClick={()=>setShowForm(false)}>Hủy</button><button className="um-primary" disabled={busy||!form.schoolIds.length}>{busy?"Đang tạo...":"Tạo bếp và tài khoản"}</button></div>
+
+        <div className="um-central-create-body">
+          <section className="um-central-section" aria-labelledby="um-central-info-label">
+            <div className="um-central-section-heading">
+              <span className="um-central-section-icon"><Factory size={19}/></span>
+              <div><h4 id="um-central-info-label">Thông tin bếp trung tâm</h4><p>Những trường đánh dấu * là bắt buộc.</p></div>
+            </div>
+            <div className="um-central-form-grid">
+              <label>Mã bếp <span aria-hidden="true">*</span><input required minLength={2} maxLength={30} autoComplete="off" placeholder="VD: BT-LONGHOA-01" value={form.code} onChange={e=>setForm({...form,code:e.target.value})}/></label>
+              <label>Tên bếp <span aria-hidden="true">*</span><input required minLength={2} maxLength={160} placeholder="Nhập tên bếp trung tâm" value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></label>
+              <label>Người phụ trách <span aria-hidden="true">*</span><input required placeholder="Họ và tên người phụ trách" value={form.contactName} onChange={e=>setForm({...form,contactName:e.target.value})}/></label>
+              <label>Số điện thoại<input type="tel" autoComplete="tel" placeholder="Số liên hệ" value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})}/></label>
+              <label>Địa chỉ<input placeholder="Địa chỉ bếp" value={form.address} onChange={e=>setForm({...form,address:e.target.value})}/></label>
+              <label>Năng lực (suất/ngày)<input type="number" min="1" step="1" placeholder="VD: 1200" value={form.capacity} onChange={e=>setForm({...form,capacity:e.target.value})}/></label>
+            </div>
+          </section>
+
+          <section className="um-central-section" aria-labelledby="um-central-schools-label">
+            <div className="um-central-section-heading">
+              <span className="um-central-section-icon"><Building2 size={19}/></span>
+              <div><h4 id="um-central-schools-label">Trường được bếp phục vụ</h4><p>Chọn các trường cùng phường chưa được phân công cho bếp khác.</p></div>
+              <span className="um-central-selection-counter">{form.schoolIds.length} đã chọn</span>
+            </div>
+            <div className="um-central-school-tools">
+              <label className="um-central-school-search"><Search size={16}/><input type="search" value={schoolKeyword} placeholder="Tìm theo tên trường, phường…" aria-label="Tìm trường phục vụ" onChange={e=>setSchoolKeyword(e.target.value)}/></label>
+              <span>{availableSchoolCount} trường khả dụng</span>
+            </div>
+            <div className="um-central-school-list" role="group" aria-labelledby="um-central-schools-label">
+              {formSchoolRows.map(s=>{
+                const unavailable=assignedSchoolIds.has(s.id) && !form.schoolIds.includes(s.id);
+                return <label key={s.id} className={unavailable?"is-unavailable":form.schoolIds.includes(s.id)?"is-checked":""}>
+                  <input type="checkbox" checked={form.schoolIds.includes(s.id)} disabled={unavailable||busy} onChange={()=>toggleSchool(s.id)}/>
+                  <span className="um-central-school-name"><strong>{s.name}</strong><small>{s.ward?.name??"Chưa cập nhật phường"}</small></span>
+                  <span className="um-central-school-status">{unavailable?"Đã phân công":form.schoolIds.includes(s.id)?<><CheckCircle2 size={14}/> Đã chọn</>:"Có thể chọn"}</span>
+                </label>;
+              })}
+              {!formSchoolRows.length&&<p className="um-central-school-empty">{schools.length?"Không tìm thấy trường phù hợp.":"Chưa có trường trong phạm vi quản lý."}</p>}
+            </div>
+          </section>
+
+          <section className="um-central-section" aria-labelledby="um-central-account-label">
+            <div className="um-central-section-heading">
+              <span className="um-central-section-icon"><LockKeyhole size={19}/></span>
+              <div><h4 id="um-central-account-label">Tài khoản quản trị bếp</h4><p>Tài khoản dùng để đăng nhập và quản lý hoạt động của bếp vừa tạo.</p></div>
+            </div>
+            <div className="um-central-form-grid">
+              <label>Họ và tên <span aria-hidden="true">*</span><input required autoComplete="name" placeholder="Họ tên quản trị viên" value={form.adminFullName} onChange={e=>setForm({...form,adminFullName:e.target.value})}/></label>
+              <label>Email đăng nhập <span aria-hidden="true">*</span><input required type="email" autoComplete="off" placeholder="email@example.com" value={form.adminEmail} onChange={e=>setForm({...form,adminEmail:e.target.value})}/></label>
+              <label className="um-central-wide">Mật khẩu ban đầu <span aria-hidden="true">*</span><input required type="password" autoComplete="new-password" minLength={8} maxLength={100} placeholder="Tối thiểu 8 ký tự" value={form.password} onChange={e=>setForm({...form,password:e.target.value})}/><small>Tạo mật khẩu riêng cho quản trị viên và cung cấp qua kênh bảo mật.</small></label>
+            </div>
+          </section>
+          {error && <div className="um-error um-central-create-error" role="alert">{error}</div>}
+        </div>
+
+        <div className="um-modal-actions um-central-create-footer">
+          <span>{form.schoolIds.length===0?"Cần chọn ít nhất một trường phục vụ.":`Sẽ phân công ${form.schoolIds.length} trường cho bếp mới.`}</span>
+          <div><button type="button" className="um-secondary" disabled={busy} onClick={()=>setShowForm(false)}>Hủy</button>
+          <button type="submit" className="um-primary" disabled={busy||!form.schoolIds.length}>{busy?"Đang tạo…":"Tạo bếp và tài khoản"}</button></div>
+        </div>
       </form>
     </div>}
     {assigningKitchen && <div className="um-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!busy)setAssigningKitchen(null);}}>
