@@ -120,6 +120,10 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
   const [lotPage,setLotPage]=useState(1)
   const [lotPageSize,setLotPageSize]=useState(10)
   const [movementSearch,setMovementSearch]=useState('')
+  const [movementPage,setMovementPage]=useState(1)
+  const [movementPageSize,setMovementPageSize]=useState(10)
+  const [traceVoucherPage,setTraceVoucherPage]=useState(1)
+  const [traceVoucherPageSize,setTraceVoucherPageSize]=useState(10)
   const [moveLot,setMoveLot]=useState<SupplyLot|null>(null)
   const [newLocation,setNewLocation]=useState('')
   const [moveReason,setMoveReason]=useState('')
@@ -267,6 +271,13 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
   const visibleReceipts=filteredReceipts.slice((shownReceiptPage-1)*10,shownReceiptPage*10)
   const viewedReceipt=receiptRows.find(r=>r.id===receiptViewId)
   const matchedMovements=(movements.data??[]).filter(item=>(item.lot.lotCode+' '+item.lot.ingredient.name+' '+(item.description??'')).toLocaleLowerCase('vi').includes(movementSearch.toLocaleLowerCase('vi')))
+  const movementPageCount=Math.max(1,Math.ceil(matchedMovements.length/movementPageSize))
+  const currentMovementPage=Math.min(movementPage,movementPageCount)
+  const visibleMovements=matchedMovements.slice((currentMovementPage-1)*movementPageSize,currentMovementPage*movementPageSize)
+  const traceVouchers=vouchers.data??[]
+  const traceVoucherPageCount=Math.max(1,Math.ceil(traceVouchers.length/traceVoucherPageSize))
+  const currentTraceVoucherPage=Math.min(traceVoucherPage,traceVoucherPageCount)
+  const visibleTraceVouchers=traceVouchers.slice((currentTraceVoucherPage-1)*traceVoucherPageSize,currentTraceVoucherPage*traceVoucherPageSize)
   function confirmMove(e:FormEvent){e.preventDefault();if(!moveLot)return
     void execute(async()=>{await moveSupplyLot(activeId,moveLot.id,newLocation,moveReason);setMoveLot(null);setNewLocation('');setMoveReason('')},'Đã chuyển vị trí bảo quản và ghi nhật ký.')
   }
@@ -615,13 +626,24 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
       {section==='trace'&&<>
         <h3>Phiếu kho đã ghi sổ · Truy xuất biên bản và tệp minh chứng</h3>
         <div className="supply-table-scroll"><table className="supply-table"><thead><tr><th>Mã phiếu</th><th>Nghiệp vụ</th><th>Thời điểm</th><th>Minh chứng</th><th>Thao tác</th></tr></thead><tbody>
-          {(vouchers.data??[]).map(v=><tr key={v.id}>
+          {visibleTraceVouchers.map(v=><tr key={v.id}>
             <td><strong>{v.number}</strong></td><td>{v.kind==='RECEIPT'?'Nhập kho':v.kind==='RETURN'?'Nhập hoàn':'Xuất kho'}</td>
             <td>{new Date(v.postedAt).toLocaleString('vi-VN')}</td><td>{v.evidences.length} tệp</td>
             <td><button type="button" className="outline" onClick={()=>setSelectedVoucher(v)}>Xem phiếu</button></td>
           </tr>)}
           {!vouchers.data?.length&&<tr><td colSpan={5}>Chưa có phiếu theo quy trình chứng từ mới.</td></tr>}
         </tbody></table></div>
+        {traceVouchers.length>0&&<nav className="supply-list-pagination" aria-label="Phân trang phiếu kho truy xuất">
+          <span>Hiển thị <strong>{(currentTraceVoucherPage-1)*traceVoucherPageSize+1}–{Math.min(currentTraceVoucherPage*traceVoucherPageSize,traceVouchers.length)}</strong> / <strong>{traceVouchers.length}</strong> phiếu kho</span>
+          <label>Số dòng/trang <select aria-label="Số phiếu kho mỗi trang" value={traceVoucherPageSize} onChange={e=>{setTraceVoucherPageSize(Number(e.target.value));setTraceVoucherPage(1)}}>
+            <option value={10}>10</option><option value={20}>20</option><option value={50}>50</option>
+          </select></label>
+          <div className="supply-list-pagination__controls">
+            <button type="button" disabled={currentTraceVoucherPage<=1} onClick={()=>setTraceVoucherPage(p=>Math.max(1,p-1))}>Trước</button>
+            <span>Trang {currentTraceVoucherPage}/{traceVoucherPageCount}</span>
+            <button type="button" disabled={currentTraceVoucherPage>=traceVoucherPageCount} onClick={()=>setTraceVoucherPage(p=>Math.min(traceVoucherPageCount,p+1))}>Sau</button>
+          </div>
+        </nav>}
         {selectedVoucher&&<section className="supply-panel stock-voucher-view" aria-label="Chi tiết phiếu kho">
           <div className="supply-section-heading"><h3>{selectedVoucher.number} · {selectedVoucher.kind==='RECEIPT'?'Nhập kho':selectedVoucher.kind==='RETURN'?'Nhập hoàn':'Xuất kho'}</h3><button type="button" className="outline" onClick={()=>setSelectedVoucher(null)}>Đóng</button></div>
           <p>Đã ghi sổ: {new Date(selectedVoucher.postedAt).toLocaleString('vi-VN')} · Người ghi sổ: {selectedVoucher.postedByName}</p>
