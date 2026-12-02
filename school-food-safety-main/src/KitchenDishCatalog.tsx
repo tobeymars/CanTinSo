@@ -109,7 +109,15 @@ export default function KitchenDishCatalog({ school, role }: { school: School; r
   const cardsActions = (item: KitchenDishProposal) => <div className="dish-card-actions"><button type="button" className="dish-action-view" onClick={() => setDetail(item.id)} aria-label={`Xem chi tiết ${item.name}`}><Eye size={16}/> Xem</button>{canManage && item.createdBy === role && <><button type="button" onClick={() => openEdit(item)} aria-label={`Sửa ${item.name}`}><Pencil size={16}/> Sửa</button><button type="button" className="dish-delete-action" onClick={() => setDeleting(item.id)} aria-label={`Lưu trữ ${item.name}`}><Trash2 size={16}/></button></>}</div>
   return <section className="dish-catalog" aria-label="Quản lý danh sách món ăn và dinh dưỡng">
     <div className="dish-catalog-hero"><div><span className="dish-label">DINH DƯỠNG HỌC ĐƯỜNG · {school.name.toLocaleUpperCase('vi')}</span><h2>Danh sách món ăn</h2><p>Quản lý công thức, định lượng và món bếp đề xuất để lập thực đơn trình Ban Giám hiệu duyệt.</p></div>{isKitchen && <ClickSpark sparkColor="#3da89d" sparkSize={6} sparkCount={8} duration={300}><button className="dish-primary dish-create-btn" type="button" onClick={openCreate} disabled={!canManage}><Plus size={18}/> Tạo món mới</button></ClickSpark>}</div>
-    {isKitchen && !canManage && <div role="status" className="dish-notice"><AlertTriangle size={18}/> Bếp tại trường phải gắn trực tiếp với trường của tài khoản BGH, không cần UBND phân công. Nếu tài khoản mới được liên kết bếp, vui lòng đăng xuất và đăng nhập lại. Bếp trung tâm chỉ tạo món trong phạm vi trường được phân công.</div>}
+    {isKitchen && !canManage && <div role="status" className="dish-notice"><AlertTriangle size={18}/><span>
+      {!storedUser?.kitchenId
+        ? 'Tài khoản chưa có mã bếp vận hành. Nếu trường đã sử dụng bếp tại trường, hãy đăng xuất và đăng nhập lại sau khi cập nhật backend. Nếu trường đang nhận suất từ bếp trung tâm, tài khoản này thuộc nghiệp vụ tiếp nhận, không có quyền tạo món.'
+        : !kitchenContext
+          ? 'Chưa tải được hồ sơ bếp. Vui lòng kiểm tra API /users/my-kitchen và tài khoản đang đăng nhập.'
+          : kitchenContext.providerType==='SCHOOL' && !schoolKitchenMatches
+            ? 'Trường đang xem không trùng với trường sở hữu bếp. Bếp tại trường chỉ được tạo món cho trường của mình.'
+            : 'Bếp chưa đáp ứng điều kiện tạo món trong phạm vi được phép. Kiểm tra vai trò tài khoản và loại bếp.'
+      }</span></div>}
     {gradeForSchool(school.id) === 'KINDERGARTEN' && <div className="dish-notice"><AlertTriangle size={18}/> Bộ dữ liệu dinh dưỡng này hiện dành cho Tiểu học và THCS, không áp dụng định mức cho Mầm non.</div>}
     {success && <div className="dish-toast success" role="status"><CheckCircle2 size={18}/>{success}<button type="button" aria-label="Đóng thông báo" onClick={() => setSuccess('')}><X size={16}/></button></div>}
     {error && <div className="dish-toast error" role="alert"><AlertTriangle size={18}/>{error}<button type="button" aria-label="Đóng lỗi" onClick={() => setError('')}><X size={16}/></button></div>}
