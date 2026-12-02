@@ -208,3 +208,18 @@ export const registerGuardian=(input:{email:string;fullName:string;studentIds:st
  request<GuardianRegistrationResult>('/users/parents',{method:'POST',body:JSON.stringify(input)});
 export const unlinkGuardian=(linkId:string)=>
  request<{success:boolean}>('/users/parents/links/'+encodeURIComponent(linkId),{method:'DELETE'});
+
+/** Read-only ward-wide meal report, scoped by the signed-in UBND account. */
+export type WardReportRow = {
+  id:string;schoolId:string;schoolName:string;
+  mode:"CENTRAL_KITCHEN"|"ON_SITE"|"UNKNOWN";
+  mealType:string|null;plannedServings:number|null;
+  status:string;menuStatus:string;revisionNo:number|null;
+};
+export type WardDailyReport = {
+  date:string;schoolsCount:number;feedbackCount:number;
+  plannedServings:number;mealsInProgress:number;
+  rows:WardReportRow[];
+};
+export const getWardDailyReport = (date:string) =>
+  request<WardDailyReport>(`/schools/ward-report?date=${encodeURIComponent(date)}`);
