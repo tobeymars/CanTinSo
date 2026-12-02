@@ -20,3 +20,31 @@ export const submitParentFeedback=(input:{schoolId:string;kind:'MENU_SUGGESTION'
  request<SchoolFeedback>('',{method:'POST',body:JSON.stringify(input)});
 export const replySchoolFeedback=(id:string,reply:string)=>
  request<SchoolFeedback>('/'+encodeURIComponent(id)+'/reply',{method:'PATCH',body:JSON.stringify({reply})});
+
+export type WardFeedbackRow={
+ id:string;schoolId:string;schoolName:string;kind:string;content:string;
+ status:string;createdAt:string;repliedAt:string|null;reply:string|null;
+ attachmentCount:number;
+};
+export type WardFeedbackDetail=Omit<WardFeedbackRow,'attachmentCount'>&{
+ attachments:FeedbackAttachment[];
+};
+export type WardFeedbackPage={
+ items:WardFeedbackRow[];
+ schools:{id:string;name:string}[];
+ total:number;received:number;replied:number;
+ page:number;pageSize:number;pages:number;
+};
+export type WardFeedbackFilters={
+ page:number;pageSize:number;schoolId:string;kind:string;status:string;
+ q:string;from:string;to:string;
+};
+export const listWardFeedback=(filters:WardFeedbackFilters)=>{
+ const params=new URLSearchParams();
+ for(const [key,value] of Object.entries(filters)){
+  if(value!==''&&value!==undefined)params.set(key,String(value));
+ }
+ return request<WardFeedbackPage>('/ward?'+params.toString());
+};
+export const getWardFeedbackDetail=(id:string)=>
+ request<WardFeedbackDetail>('/ward/'+encodeURIComponent(id));
