@@ -35,7 +35,12 @@ export default function KitchenDishCatalog({ school, role }: { school: School; r
   const isKitchen = role === 'central_kitchen' || role === 'school_kitchen'
   const storedUser = getStoredUser()
   const [kitchenContext, setKitchenContext] = useState<MyKitchenContext | null>(null)
-  const canManage = isKitchen && !!kitchenContext && storedUser?.role === (role === 'central_kitchen' ? 'CENTRAL_KITCHEN' : 'SCHOOL_KITCHEN') && kitchenContext.providerType === (role === 'central_kitchen' ? 'CENTRAL' : 'SCHOOL')
+  const schoolKitchenMatches = role !== 'school_kitchen' ||
+    (kitchenContext?.kitchen.schoolId === school.id && storedUser?.schoolId === school.id);
+  const canManage = isKitchen && !!kitchenContext &&
+    storedUser?.role === (role === 'central_kitchen' ? 'CENTRAL_KITCHEN' : 'SCHOOL_KITCHEN') &&
+    kitchenContext.providerType === (role === 'central_kitchen' ? 'CENTRAL' : 'SCHOOL') &&
+    schoolKitchenMatches
   const [proposals, setProposals] = useState<KitchenDishProposal[]>([])
   const [editor, setEditor] = useState<{ key: string; value: KitchenDishProposal | null } | null>(null)
   const [detail, setDetail] = useState<string | null>(null)
@@ -104,7 +109,7 @@ export default function KitchenDishCatalog({ school, role }: { school: School; r
   const cardsActions = (item: KitchenDishProposal) => <div className="dish-card-actions"><button type="button" className="dish-action-view" onClick={() => setDetail(item.id)} aria-label={`Xem chi tiết ${item.name}`}><Eye size={16}/> Xem</button>{canManage && item.createdBy === role && <><button type="button" onClick={() => openEdit(item)} aria-label={`Sửa ${item.name}`}><Pencil size={16}/> Sửa</button><button type="button" className="dish-delete-action" onClick={() => setDeleting(item.id)} aria-label={`Lưu trữ ${item.name}`}><Trash2 size={16}/></button></>}</div>
   return <section className="dish-catalog" aria-label="Quản lý danh sách món ăn và dinh dưỡng">
     <div className="dish-catalog-hero"><div><span className="dish-label">DINH DƯỠNG HỌC ĐƯỜNG · {school.name.toLocaleUpperCase('vi')}</span><h2>Danh sách món ăn</h2><p>Quản lý công thức, định lượng và món bếp đề xuất để lập thực đơn trình Ban Giám hiệu duyệt.</p></div>{isKitchen && <ClickSpark sparkColor="#3da89d" sparkSize={6} sparkCount={8} duration={300}><button className="dish-primary dish-create-btn" type="button" onClick={openCreate} disabled={!canManage}><Plus size={18}/> Tạo món mới</button></ClickSpark>}</div>
-    {isKitchen && !canManage && <div role="status" className="dish-notice"><AlertTriangle size={18}/> Vui lòng chọn trường có bếp phù hợp đã được phân công để tạo hoặc quản lý món.</div>}
+    {isKitchen && !canManage && <div role="status" className="dish-notice"><AlertTriangle size={18}/> Bếp tại trường phải gắn trực tiếp với trường của tài khoản BGH, không cần UBND phân công. Nếu tài khoản mới được liên kết bếp, vui lòng đăng xuất và đăng nhập lại. Bếp trung tâm chỉ tạo món trong phạm vi trường được phân công.</div>}
     {gradeForSchool(school.id) === 'KINDERGARTEN' && <div className="dish-notice"><AlertTriangle size={18}/> Bộ dữ liệu dinh dưỡng này hiện dành cho Tiểu học và THCS, không áp dụng định mức cho Mầm non.</div>}
     {success && <div className="dish-toast success" role="status"><CheckCircle2 size={18}/>{success}<button type="button" aria-label="Đóng thông báo" onClick={() => setSuccess('')}><X size={16}/></button></div>}
     {error && <div className="dish-toast error" role="alert"><AlertTriangle size={18}/>{error}<button type="button" aria-label="Đóng lỗi" onClick={() => setError('')}><X size={16}/></button></div>}
