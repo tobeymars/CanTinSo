@@ -12,9 +12,10 @@
 .ward-feedback-stats svg{grid-row:1/3;color:var(--primary);width:23px;height:23px}
 .ward-feedback-stats span{font-size:11px;font-weight:650;color:var(--muted)}
 .ward-feedback-stats strong{font-size:22px;line-height:1.3;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums}
-.ward-feedback-filters{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;padding:22px 26px 17px}
-.ward-feedback-filters>label{display:grid;align-content:start;gap:8px;grid-column:span 2;min-width:0;font-size:12px;font-weight:750;line-height:1.5;color:var(--text)}
-.ward-feedback-filters>label.ward-feedback-search{grid-column:span 4}
+.ward-feedback-filters{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px 12px;padding:22px 26px 17px;align-items:end}
+.ward-feedback-filters>label{display:grid;align-content:start;gap:8px;grid-column:span 3;min-width:0;font-size:12px;font-weight:750;line-height:1.5;color:var(--text)}
+.ward-feedback-filters>label.ward-feedback-search{grid-column:span 8}
+.ward-feedback-filters>label:nth-child(2){grid-column:span 4}
 .ward-feedback-filters input,.ward-feedback-filters select{box-sizing:border-box;width:100%;min-width:0;height:43px;margin:0;padding:9px 12px;border:1px solid var(--border);border-radius:9px;background:var(--surface);font:inherit;font-size:12px;font-weight:500;color:var(--text);outline:none}
 .ward-feedback-filters input:focus,.ward-feedback-filters select:focus{border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 13%,transparent)}
 .ward-feedback-search>div{position:relative}
@@ -74,7 +75,7 @@
 @media(max-width:800px){
  .ward-feedback-header{align-items:flex-start;flex-direction:column}
  .ward-feedback-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
- .ward-feedback-filters>label,.ward-feedback-filters>label.ward-feedback-search{grid-column:span 3}
+ .ward-feedback-filters>label,.ward-feedback-filters>label.ward-feedback-search,.ward-feedback-filters>label:nth-child(2){grid-column:span 6}
  .ward-feedback-pagination{flex-wrap:wrap}
 }
 @media(max-width:560px){
@@ -82,7 +83,7 @@
  .ward-feedback-heading h2{font-size:18px}
  .ward-feedback-stats{grid-template-columns:1fr;padding:15px 18px 0}
  .ward-feedback-filters{padding:17px 18px}
- .ward-feedback-filters>label,.ward-feedback-filters>label.ward-feedback-search{grid-column:span 6}
+ .ward-feedback-filters>label,.ward-feedback-filters>label.ward-feedback-search,.ward-feedback-filters>label:nth-child(2){grid-column:span 12}
  .ward-feedback-table-wrap{margin:0 12px}
  .ward-feedback-pagination{padding:14px;align-items:stretch;flex-direction:column}
  .ward-feedback-pagination>div{flex-wrap:wrap;justify-content:space-between}
