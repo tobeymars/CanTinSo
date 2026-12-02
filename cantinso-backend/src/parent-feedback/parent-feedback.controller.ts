@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { CurrentUser, AuthUser } from '../common/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../common/roles.guard';
@@ -16,6 +16,15 @@ export class ParentFeedbackController {
  }
  @Get('school') @Roles('SCHOOL_ADMIN')
  school(@CurrentUser() actor:AuthUser){return this.service.listSchool(actor);}
+ @Get('ward') @Roles('UBND_ADMIN')
+ ward(@CurrentUser() actor:AuthUser,@Query() query:{
+  page?:string;pageSize?:string;schoolId?:string;kind?:string;status?:string;
+  q?:string;from?:string;to?:string;
+ }){return this.service.listWard(actor,query);}
+ @Get('ward/:id') @Roles('UBND_ADMIN')
+ wardDetail(@CurrentUser() actor:AuthUser,@Param('id') id:string){
+  return this.service.wardDetail(actor,id);
+ }
  @Patch(':id/reply') @Roles('SCHOOL_ADMIN')
  reply(@CurrentUser() actor:AuthUser,@Param('id') id:string,@Body() body:{reply:string}){
   return this.service.reply(actor,id,body?.reply);
