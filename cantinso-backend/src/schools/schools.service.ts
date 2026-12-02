@@ -8,6 +8,112 @@ import { CreateSchoolDto } from "./dto/create-school.dto";
 export class SchoolsService {
   constructor(private readonly prisma: PrismaService) {}
 
+  /**
+   * Ward-wide, read-only daily report. All access is scoped by the logged-in
+   * UBND user's wardId. No demo, local data, or cross-ward identifiers.
+   */
+  async wardDailyReport(user: AuthUser, date: string) {
+    if (user.role !== UserRole.UBND_ADMIN || !user.wardId) {
+      throw new ForbiddenException("Chỉ tài khoản UBND được xem báo cáo của phường.");
+    }
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) {
+      throw new ForbiddenException("Ngày báo cáo không hợp lệ.");
+    }
+    const serviceDate = new Date(date + "T00:00:00.000Z");
+    if (Number.isNaN(serviceDate.getTime()) || serviceDate.toISOString().slice(0, 10) !== date) {
+      throw new ForbiddenException("Ngày báo cáo không hợp lệ.");
+    }
+    const dayEnd = new Date(date + "T23:59:59.999Z");
+    const wardId = user.wardId;
+    const [schools, plans, operations, feedbackCount, assignments] = await Promise.all([
+      this.prisma.school.findMany({
+        where: { wardId },
+        select: { id: true, name: true, code: true, onSiteKitchen: { select: { isActive: true } } },
+        orderBy: { name: "asc" },
+      }),
+      this.prisma.mealPlan.findMany({
+        where: { school: { wardId }, serviceDate, revisions: { some: { status: "APPROVED" } } },
+        select: {
+          id: true, schoolId: true, mealType: true, kitchen: { select: { type: true } },
+          revisions: { where: { status: "APPROVED" }, orderBy: { revisionNo: "desc" }, take: 1,
+            select: { id: true, revisionNo: true, ageGroups: { select: { plannedServings: true } } } },
+        },
+        orderBy: { mealType: "asc" },
+      }),
+      this.prisma.supervisionMeal.findMany({
+        where: { school: { wardId }, serviceDate },
+        select: { schoolId: true, mealType: true, stages: true },
+      }),
+      this.prisma.parentSchoolFeedback.count({
+        where: { school: { wardId }, createdAt: { gte: serviceDate, lte: dayEnd } },
+      }),
+      this.prisma.kitchenSchoolAssignment.findMany({
+        where: { school: { wardId }, startsAt: { lte: dayEnd },
+          OR: [{ endsAt: null }, { endsAt: { gte: serviceDate } }] },
+        select: { schoolId: true, kitchen: { select: { type: true } } },
+      }),
+    ]);
+    const planBySchool = new Map<string, typeof plans>();
+    for (const plan of plans) {
+      const group = planBySchool.get(plan.schoolId) ?? [];
+      group.push(plan);
+      planBySchool.set(plan.schoolId, group);
+    }
+    const supervisionByKey = new Map(operations.map(row => [
+      row.schoolId + "|" + row.mealType, row.stages,
+    ]));
+    const centrallyServed = new Set(assignments
+      .filter(row => row.kitchen.type === "CENTRAL")
+      .map(row => row.schoolId));
+    const stageStatus = (raw: unknown) => {
+      const stage = raw && typeof raw === "object" && !Array.isArray(raw)
+        ? raw as Record<string, unknown> : {};
+      const recorded = (key: string) => {
+        const entry = stage[key];
+        if (!entry || typeof entry !== "object" || Array.isArray(entry)) return false;
+        const data = entry as Record<string, unknown>;
+        return data.revisionRequested !== true && (data.confirmed === true || !!data.time);
+      };
+      if (recorded("READY")) return "READY";
+      if (recorded("PLATED")) return "PLATED";
+      if (recorded("ARRIVED")) return "ARRIVED";
+      if (recorded("DISPATCHED")) return "DISPATCHED";
+      return "NOT_RECORDED";
+    };
+    const rows = schools.flatMap(school => {
+      const relevant = planBySchool.get(school.id) ?? [];
+      const mode = centrallyServed.has(school.id) ? "CENTRAL_KITCHEN" :
+        school.onSiteKitchen?.isActive ? "ON_SITE" : "UNKNOWN";
+      if (!relevant.length) {
+        return [{
+          id: school.id + "|none", schoolId: school.id, schoolName: school.name,
+          mode, mealType: null, plannedServings: null, status: "NO_APPROVED_MENU",
+          menuStatus: "NO_APPROVED_MENU", revisionNo: null,
+        }];
+      }
+      return relevant.map(plan => {
+        const revision = plan.revisions[0];
+        const steps = supervisionByKey.get(school.id + "|" + plan.mealType);
+        return {
+          id: plan.id, schoolId: school.id, schoolName: school.name,
+          mode: plan.kitchen?.type === "CENTRAL" ? "CENTRAL_KITCHEN" :
+            plan.kitchen?.type === "SCHOOL" ? "ON_SITE" : mode,
+          mealType: plan.mealType,
+          plannedServings: revision?.ageGroups.reduce((n,group) => n + group.plannedServings, 0) ?? null,
+          status: stageStatus(steps),
+          menuStatus: "APPROVED", revisionNo: revision?.revisionNo ?? null,
+        };
+      });
+    });
+    return {
+      date, schoolsCount: schools.length, feedbackCount,
+      plannedServings: rows.reduce((n,row) => n + (row.plannedServings ?? 0), 0),
+      mealsInProgress: rows.filter(row =>
+        !["NO_APPROVED_MENU", "NOT_RECORDED", "READY"].includes(row.status)).length,
+      rows,
+    };
+  }
+
   async getMySchool(user: AuthUser) {
     if ((user.role !== UserRole.SCHOOL_ADMIN && user.role !== UserRole.SCHOOL_KITCHEN) || !user.schoolId) {
       throw new ForbiddenException("Tài khoản chưa được gán trường.");
