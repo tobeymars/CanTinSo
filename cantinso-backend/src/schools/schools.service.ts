@@ -16,7 +16,7 @@ export class SchoolsService {
     if (user.role !== UserRole.UBND_ADMIN || !user.wardId) {
       throw new ForbiddenException("Chỉ tài khoản UBND được xem báo cáo của phường.");
     }
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
       throw new ForbiddenException("Ngày báo cáo không hợp lệ.");
     }
     const serviceDate = new Date(date + "T00:00:00.000Z");
