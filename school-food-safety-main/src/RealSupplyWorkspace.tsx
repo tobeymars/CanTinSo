@@ -117,6 +117,8 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
   const [receiptPage,setReceiptPage]=useState(1)
   const [receiptViewId,setReceiptViewId]=useState<string|null>(null)
   const [lotSearch,setLotSearch]=useState('')
+  const [lotPage,setLotPage]=useState(1)
+  const [lotPageSize,setLotPageSize]=useState(10)
   const [movementSearch,setMovementSearch]=useState('')
   const [moveLot,setMoveLot]=useState<SupplyLot|null>(null)
   const [newLocation,setNewLocation]=useState('')
@@ -241,6 +243,9 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
     setError('')
   }
   const matchedLots=(lots.data??[]).filter(lot=>(lot.lotCode+' '+lot.ingredient.name+' '+lot.supplier.name).toLocaleLowerCase('vi').includes(lotSearch.toLocaleLowerCase('vi')))
+  const lotPageCount=Math.max(1,Math.ceil(matchedLots.length/lotPageSize))
+  const currentLotPage=Math.min(lotPage,lotPageCount)
+  const visibleLots=matchedLots.slice((currentLotPage-1)*lotPageSize,currentLotPage*lotPageSize)
   // A historical finance receipt may predate the new evidence-backed voucher model.
   // Keep it visible without mislabelling it as a fully documented receipt.
   const receiptVouchers=(vouchers.data??[]).filter(v=>v.kind==='RECEIPT')
@@ -474,7 +479,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
       </section>}
       {(section==='stock'||section==='lots'||section==='issues')&&<>
         <h3><Boxes size={19}/>{section==='issues'?'Chọn lô để xuất kho':'Tồn kho theo lô'} ({matchedLots.length})</h3>
-        <label>Tìm mã lô / nguyên liệu / nhà cung cấp <input value={lotSearch} onChange={e=>setLotSearch(e.target.value)} placeholder="Nhập từ khóa để lọc…"/></label>
+        <label>Tìm mã lô / nguyên liệu / nhà cung cấp <input value={lotSearch} onChange={e=>{setLotSearch(e.target.value);setLotPage(1)}} placeholder="Nhập từ khóa để lọc…"/></label>
         {section==='lots'&&<p className="muted" role="note" style={{lineHeight:1.65,margin:'9px 0 14px'}}>
           <strong>Phiếu xử lý lô quá hạn:</strong> Nút “Lập phiếu xử lý” chỉ hiện khi lô đã hết hạn sử dụng, vẫn còn tồn và đã được cách ly.
           Lô còn hạn hoặc đã hết tồn không cần lập phiếu xử lý quá hạn. Với lô quá hạn chưa cách ly, hãy chọn “Cách ly” và ghi rõ lý do trước.
@@ -482,7 +487,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
 
         {lots.data?.length===0&&<p className="muted">Bếp chưa có lô nguyên liệu thật. Hãy tạo nhà cung cấp và nhập kho.</p>}
         <div className="supply-table-scroll"><table className="supply-table supply-table--lots"><thead><tr><th>Lô</th><th>Nguyên liệu</th><th>Nhà cung cấp</th><th>Tồn</th><th>Hạn dùng</th><th>Trạng thái</th><th></th></tr></thead><tbody>
-        {matchedLots.map(lot=><tr key={lot.id}><td><strong>{lot.lotCode}</strong><small style={{display:'block'}}>{lot.storageLocation||'Chưa cập nhật vị trí'}</small></td><td>{lot.ingredient.name}</td><td>{lot.supplier.name}</td><td><strong>{readableStockQuantity(lot.remainingQty,lot.unit)}</strong>{readableStockQuantity(lot.remainingQty,lot.unit)!==fmt(lot.remainingQty)+' '+lot.unit&&<small style={{display:'block'}}>Số liệu kho: {fmt(lot.remainingQty)} {lot.unit}</small>}</td><td>{date(lot.expiryDate)}</td><td>{lot.remainingQty<=0||lot.status==='DEPLETED'?'Đã hết':expired(lot.expiryDate)?(lot.status==='QUARANTINED'||lot.status==='EXPIRED'?'Quá hạn · đã cách ly':'Quá hạn · cần cách ly'):lot.status==='AVAILABLE'?'Có thể xuất':'Cách ly / tạm ngưng'}</td><td><div style={{display:'flex',gap:5,flexWrap:'wrap'}}>
+        {visibleLots.map(lot=><tr key={lot.id}><td><strong>{lot.lotCode}</strong><small style={{display:'block'}}>{lot.storageLocation||'Chưa cập nhật vị trí'}</small></td><td>{lot.ingredient.name}</td><td>{lot.supplier.name}</td><td><strong>{readableStockQuantity(lot.remainingQty,lot.unit)}</strong>{readableStockQuantity(lot.remainingQty,lot.unit)!==fmt(lot.remainingQty)+' '+lot.unit&&<small style={{display:'block'}}>Số liệu kho: {fmt(lot.remainingQty)} {lot.unit}</small>}</td><td>{date(lot.expiryDate)}</td><td>{lot.remainingQty<=0||lot.status==='DEPLETED'?'Đã hết':expired(lot.expiryDate)?(lot.status==='QUARANTINED'||lot.status==='EXPIRED'?'Quá hạn · đã cách ly':'Quá hạn · cần cách ly'):lot.status==='AVAILABLE'?'Có thể xuất':'Cách ly / tạm ngưng'}</td><td><div style={{display:'flex',gap:5,flexWrap:'wrap'}}>
           {canEdit&&lot.status==='AVAILABLE'&&!expired(lot.expiryDate)&&lot.remainingQty>0&&<button type="button" className="outline" onClick={()=>{setIssuePlanLink(null);setIssueLot(lot);setIssue({...emptyIssue(),unit:preferredReceiptUnit(lot.unit,lot.remainingQty)})}}>Xuất lô</button>}
           {canEdit&&lot.status!=='DEPLETED'&&<button type="button" className="outline" onClick={()=>{setMoveLot(lot);setNewLocation(lot.storageLocation??'');setMoveReason('');setSection('transfers')}}>Chuyển vị trí</button>}
           {canEdit&&lot.remainingQty>0&&(lot.status==='AVAILABLE'||(lot.status==='QUARANTINED'&&!expired(lot.expiryDate)))&&<button type="button" className="outline" onClick={()=>{setStatusLot(lot);setStatusReason('')}}>{lot.status==='QUARANTINED'?'Mở cách ly':'Cách ly'}</button>}
@@ -491,6 +496,19 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
           }}>Lập phiếu xử lý</button>}
         </div></td></tr>)}
         </tbody></table></div>
+        {matchedLots.length===0&&!!lotSearch.trim()&&<p className="muted" role="status">Không tìm thấy lô nguyên liệu phù hợp với từ khóa.</p>}
+        {matchedLots.length>0&&<nav className="supply-list-pagination" aria-label="Phân trang danh sách lô nguyên liệu">
+          <span>Hiển thị <strong>{(currentLotPage-1)*lotPageSize+1}–{Math.min(currentLotPage*lotPageSize,matchedLots.length)}</strong> / <strong>{matchedLots.length}</strong> lô</span>
+          <label>Số dòng/trang <select aria-label="Số lô nguyên liệu mỗi trang" value={lotPageSize}
+            onChange={e=>{setLotPageSize(Number(e.target.value));setLotPage(1)}}>
+            <option value={10}>10</option><option value={20}>20</option><option value={50}>50</option>
+          </select></label>
+          <div className="supply-list-pagination__controls">
+            <button type="button" disabled={currentLotPage<=1} onClick={()=>setLotPage(p=>Math.max(1,p-1))}>Trước</button>
+            <span>Trang {currentLotPage}/{lotPageCount}</span>
+            <button type="button" disabled={currentLotPage>=lotPageCount} onClick={()=>setLotPage(p=>Math.min(lotPageCount,p+1))}>Sau</button>
+          </div>
+        </nav>}
         {issueLot&&canEdit&&<form className="supply-panel supply-issue-form" onSubmit={submitIssue}>
           <h3><ClipboardList size={18}/>Xuất kho · {issueLot.lotCode} ({readableStockQuantity(issueLot.remainingQty,issueLot.unit)} còn lại)</h3>
           <p className="muted">Chỉ ghi trừ tồn khi có đủ chứng từ và kiểm xuất đạt. Mã phiếu không được trùng trong kho.</p>
