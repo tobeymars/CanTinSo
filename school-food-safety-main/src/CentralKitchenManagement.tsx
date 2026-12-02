@@ -184,8 +184,11 @@ export default function CentralKitchenManagement() {
               <span className="um-central-selection-counter">{form.schoolIds.length} đã chọn</span>
             </div>
             <div className="um-central-school-tools">
-              <label className="um-central-school-search"><Search size={16}/><input type="search" value={schoolKeyword} placeholder="Tìm theo tên trường, phường…" aria-label="Tìm trường phục vụ" onChange={e=>setSchoolKeyword(e.target.value)}/></label>
-              <span>{availableSchoolCount} trường khả dụng</span>
+              <div className="um-central-school-search">
+                <Search size={17} aria-hidden="true"/>
+                <input type="search" value={schoolKeyword} placeholder="Tìm tên trường hoặc phường…" aria-label="Tìm trường phục vụ" onChange={e=>setSchoolKeyword(e.target.value)}/>
+              </div>
+              <span className="um-central-school-availability">{availableSchoolCount} trường khả dụng</span>
             </div>
             <div className="um-central-school-list" role="group" aria-labelledby="um-central-schools-label">
               {formSchoolRows.map(s=>{
