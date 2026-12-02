@@ -472,6 +472,43 @@ export class UsersService {
     });
   }
 
+  /** End one current school assignment, preserving the original record for audit. */
+  async unassignCentralKitchenSchool(actor: AuthUser, kitchenId: string, schoolId: string) {
+    if (actor.role !== UserRole.UBND_ADMIN && actor.role !== UserRole.SUPER_ADMIN)
+      throw new ForbiddenException('Không có quyền hủy phân công trường.');
+    if (actor.role === UserRole.UBND_ADMIN && !actor.wardId)
+      throw new ForbiddenException('Tài khoản UBND chưa được gán phường.');
+    return this.prisma.$transaction(async tx => {
+      const kitchen = await tx.kitchen.findUnique({
+        where: { id: kitchenId },
+        select: { id: true, name: true, type: true, wardId: true },
+      });
+      if (!kitchen || kitchen.type !== 'CENTRAL')
+        throw new NotFoundException('Không tìm thấy bếp trung tâm.');
+      if (!kitchen.wardId || (actor.role === UserRole.UBND_ADMIN && kitchen.wardId !== actor.wardId))
+        throw new ForbiddenException('Bếp không thuộc phường quản lý.');
+      const school = await tx.school.findUnique({
+        where: { id: schoolId }, select: { id: true, name: true, wardId: true },
+      });
+      if (!school || school.wardId !== kitchen.wardId)
+        throw new ForbiddenException('Trường không thuộc cùng phường với bếp.');
+      const active = await tx.kitchenSchoolAssignment.findMany({
+        where: { kitchenId, schoolId, isActive: true, endsAt: null },
+        select: { id: true },
+      });
+      if (!active.length)
+        throw new ConflictException('Trường hiện không còn được phân công cho bếp này.');
+      const now = new Date();
+      const updated = await tx.kitchenSchoolAssignment.updateMany({
+        where: { id: { in: active.map(row => row.id) }, kitchenId, schoolId, isActive: true, endsAt: null },
+        data: { isActive: false, endsAt: now },
+      });
+      if (updated.count !== active.length)
+        throw new ConflictException('Phân công vừa được thay đổi. Vui lòng tải lại danh sách.');
+      return { success: true, ended: updated.count, schoolName: school.name, kitchenName: kitchen.name, endedAt: now };
+    });
+  }
+
   async createCentralKitchen(actor: AuthUser, dto: CreateCentralKitchenDto) {
     if (actor.role !== UserRole.SUPER_ADMIN && actor.role !== UserRole.UBND_ADMIN) {
       throw new ForbiddenException("Bạn không có quyền tạo bếp trung tâm.");
