@@ -4,6 +4,7 @@ import { Factory, KeyRound, Plus, RefreshCw, Search, ShieldCheck, UserRound, Use
 import {
   createCentralKitchen,
   assignCentralKitchenSchools,
+  unassignCentralKitchenSchool,
   getCentralKitchens,
   getManagedSchools,
   resetManagedUserPassword,
@@ -36,6 +37,7 @@ export default function CentralKitchenManagement() {
   const [newPassword, setNewPassword] = useState("");
   const [assigningKitchen, setAssigningKitchen] = useState<CentralKitchen | null>(null);
   const [extraSchoolIds, setExtraSchoolIds] = useState<string[]>([]);
+  const [pendingUnassign, setPendingUnassign] = useState<{id:string;name:string}|null>(null);
   const [schoolKeyword, setSchoolKeyword] = useState("");
 
   async function load() {
@@ -101,6 +103,23 @@ export default function CentralKitchenManagement() {
     } finally { setBusy(false); }
   }
 
+  async function confirmUnassign() {
+    if (!assigningKitchen || !pendingUnassign || busy) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await unassignCentralKitchenSchool(assigningKitchen.id, pendingUnassign.id);
+      setAssigningKitchen(current => current ? {
+        ...current,
+        schools: current.schools.filter(row=>row.school.id!==pendingUnassign.id),
+      } : null);
+      setNotice(`Đã kết thúc phân công trường "${pendingUnassign.name}" cho bếp "${assigningKitchen.name}". Lịch sử phân công được giữ lại.`);
+      setPendingUnassign(null);
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Không hủy được phân công trường.");
+    } finally { setBusy(false); }
+  }
+
   async function toggleUser(user: {id:string;email:string;isActive:boolean}) {
     setBusy(true); setError(""); setNotice("");
     try {
@@ -140,7 +159,7 @@ export default function CentralKitchenManagement() {
       <thead><tr><th>Bếp trung tâm</th><th>Trường được phục vụ</th><th>Tài khoản quản trị</th><th>Trạng thái</th></tr></thead>
       <tbody>{filtered.map(k=><tr key={k.id}>
         <td><strong>{k.name}</strong><small>{k.code} · {k.contactName}{k.phone ? ` · ${k.phone}` : ""}</small></td>
-        <td><strong>{k.schools.length} trường</strong><small>{k.schools.map(x=>x.school.name).join(", ")}</small><button type="button" className="um-secondary" style={{marginTop:8,display:"inline-flex",alignItems:"center",gap:6}} disabled={busy||!k.isActive} onClick={()=>{setAssigningKitchen(k);setExtraSchoolIds([]);setError("");}}><Plus size={14}/> Phân công trường</button></td>
+        <td><strong>{k.schools.length} trường</strong><small>{k.schools.map(x=>x.school.name).join(", ")}</small><button type="button" className="um-secondary" style={{marginTop:8,display:"inline-flex",alignItems:"center",gap:6}} disabled={busy||!k.isActive} onClick={()=>{setAssigningKitchen(k);setExtraSchoolIds([]);setPendingUnassign(null);setError("");}}><Plus size={14}/> Quản lý phân công</button></td>
         <td>{k.users.map(u=><div key={u.id} className="um-central-user"><strong>{u.fullName}</strong><small>{u.email} · {u.isActive ? "Đang hoạt động" : "Đã khóa"}</small><div className="um-actions">
           <button title="Đặt lại mật khẩu" onClick={()=>{setPasswordUser({id:u.id,email:u.email});setNewPassword("");}}><KeyRound size={15}/></button>
           <button title={u.isActive ? "Khóa tài khoản" : "Mở khóa tài khoản"} disabled={busy} onClick={()=>void toggleUser(u)}>{u.isActive?<UserRoundX size={15}/>:<UserRound size={15}/>}</button>
@@ -224,27 +243,52 @@ export default function CentralKitchenManagement() {
         </div>
       </form>
     </div>}
-    {assigningKitchen && <div className="um-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!busy)setAssigningKitchen(null);}}>
-      <form className="um-modal um-central-modal" onSubmit={submitAssignments}>
-        <div className="um-modal-head"><h3>Phân công thêm trường</h3><button type="button" onClick={()=>setAssigningKitchen(null)} aria-label="Đóng">×</button></div>
-        <p>Bếp trung tâm: <strong>{assigningKitchen.name}</strong></p>
-        <p>Đang phục vụ: <strong>{assigningKitchen.schools.map(item=>item.school.name).join(", ")}</strong></p>
-        <p className="muted">Chọn các trường cùng phường chưa được phân công cho bếp khác. Trường đã phục vụ vẫn được giữ nguyên.</p>
-        <div className="um-school-checks">
-          {schools.map(school=>{
-            const current=assigningKitchen.schools.some(item=>item.school.id===school.id);
-            const other=assignedSchoolIds.has(school.id)&&!current;
-            return <label key={school.id}>
-              <input type="checkbox" checked={current||extraSchoolIds.includes(school.id)} disabled={current||other||busy}
-                onChange={()=>setExtraSchoolIds(previous=>previous.includes(school.id)?previous.filter(id=>id!==school.id):[...previous,school.id])}/>
-              <span>{school.name}{current?" · Đang phục vụ":other?" · Đã phân công bếp khác":""}</span>
-            </label>;
-          })}
+    {assigningKitchen && <div className="um-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!busy){setAssigningKitchen(null);setPendingUnassign(null);}}}>
+      <div className="um-modal um-central-modal um-assignment-modal" role="dialog" aria-modal="true" aria-labelledby="um-assign-title">
+        <div className="um-modal-head">
+          <div><h3 id="um-assign-title">Quản lý phân công trường</h3><p>Bếp trung tâm: <strong>{assigningKitchen.name}</strong></p></div>
+          <button type="button" disabled={busy} onClick={()=>{setAssigningKitchen(null);setPendingUnassign(null);}} aria-label="Đóng">×</button>
         </div>
-        {!schools.some(school=>!assignedSchoolIds.has(school.id))&&<p className="muted">Không còn trường chưa phân công trong danh sách quản lý.</p>}
-        {error&&<div className="um-error" role="alert">{error}</div>}
-        <div className="um-modal-actions"><button type="button" className="um-secondary" disabled={busy} onClick={()=>setAssigningKitchen(null)}>Hủy</button><button type="submit" className="um-primary" disabled={busy||extraSchoolIds.length===0}>{busy?"Đang lưu...":`Phân công thêm ${extraSchoolIds.length} trường`}</button></div>
-      </form>
+        <div className="um-assignment-body">
+          <section className="um-assignment-section">
+            <h4>Trường đang được phục vụ ({assigningKitchen.schools.length})</h4>
+            <p className="muted">Chỉ hủy phân công của trường được chọn. Hồ sơ bếp và lịch sử phục vụ không bị xóa.</p>
+            <div className="um-assigned-schools">
+              {assigningKitchen.schools.map(item=><div key={item.school.id} className="um-assigned-school">
+                <span><strong>{item.school.name}</strong><small>Đang phân công cho {assigningKitchen.name}</small></span>
+                <button type="button" className="um-unassign-button" disabled={busy}
+                  onClick={()=>{setPendingUnassign({id:item.school.id,name:item.school.name});setError("");}}>Hủy phân công</button>
+              </div>)}
+              {!assigningKitchen.schools.length&&<p className="muted">Bếp chưa được phân công trường nào.</p>}
+            </div>
+          </section>
+          {pendingUnassign&&<section className="um-unassign-confirm" role="group" aria-label="Xác nhận kết thúc phân công">
+            <strong>Xác nhận hủy phân công?</strong>
+            <p>Trường <b>{pendingUnassign.name}</b> sẽ không còn được phân công cho <b>{assigningKitchen.name}</b> kể từ thời điểm xác nhận. Các bản ghi lịch sử vẫn được giữ nguyên.</p>
+            <div><button type="button" className="um-secondary" disabled={busy} onClick={()=>setPendingUnassign(null)}>Không hủy</button>
+              <button type="button" className="um-unassign-danger" disabled={busy} onClick={()=>void confirmUnassign()}>{busy?"Đang xử lý…":"Xác nhận hủy phân công"}</button></div>
+          </section>}
+          <form onSubmit={submitAssignments} className="um-assignment-section um-assignment-add">
+            <h4>Phân công thêm trường</h4>
+            <p className="muted">Chỉ có thể chọn các trường cùng phường chưa được phân công cho bếp khác.</p>
+            <div className="um-school-checks">
+              {schools.map(school=>{
+                const current=assigningKitchen.schools.some(item=>item.school.id===school.id);
+                const other=assignedSchoolIds.has(school.id)&&!current;
+                return <label key={school.id}>
+                  <input type="checkbox" checked={current||extraSchoolIds.includes(school.id)} disabled={current||other||busy}
+                    onChange={()=>setExtraSchoolIds(previous=>previous.includes(school.id)?previous.filter(id=>id!==school.id):[...previous,school.id])}/>
+                  <span>{school.name}{current?" · Đang phục vụ":other?" · Đã phân công bếp khác":""}</span>
+                </label>;
+              })}
+            </div>
+            {!schools.some(school=>!assignedSchoolIds.has(school.id))&&<p className="muted">Không còn trường chưa phân công trong danh sách quản lý.</p>}
+            {error&&<div className="um-error" role="alert">{error}</div>}
+            <div className="um-modal-actions"><button type="button" className="um-secondary" disabled={busy} onClick={()=>{setAssigningKitchen(null);setPendingUnassign(null);}}>Đóng</button>
+              <button type="submit" className="um-primary" disabled={busy||extraSchoolIds.length===0||!!pendingUnassign}>{busy?"Đang lưu...":`Phân công thêm ${extraSchoolIds.length} trường`}</button></div>
+          </form>
+        </div>
+      </div>
     </div>}
     {passwordUser && <div className="um-modal-backdrop"><form className="um-modal" onSubmit={resetPassword}>
       <div className="um-modal-head"><h3>Đặt lại mật khẩu quản trị bếp</h3><button type="button" onClick={()=>setPasswordUser(null)}>×</button></div>
