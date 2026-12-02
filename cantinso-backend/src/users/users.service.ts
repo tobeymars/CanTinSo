@@ -207,26 +207,55 @@ export class UsersService {
     }
 
     const passwordHash = await bcrypt.hash(dto.password, 12);
-    return this.prisma.user.create({
-      data: {
-        email,
-        passwordHash,
-        fullName: dto.fullName.trim(),
-        role: dto.role,
-        schoolId:
-          dto.role === UserRole.UBND_ADMIN ? null : dto.schoolId ?? null,
-        wardId: dto.role === UserRole.UBND_ADMIN ? dto.wardId! : null,
-      },
-      select: {
-        id: true,
-        email: true,
-        fullName: true,
-        role: true,
-        isActive: true,
-        schoolId: true,
-        wardId: true,
-        createdAt: true,
-      },
+    return this.prisma.$transaction(async tx => {
+      let kitchenId: string | null = null;
+      // SCHOOL_KITCHEN at a school cooking on site belongs to that school.
+      // No ward/UBND kitchen-school assignment is required. Where a CENTRAL kitchen
+      // is already assigned, preserve the existing receiving-staff workflow.
+      if (dto.role === UserRole.SCHOOL_KITCHEN && dto.schoolId) {
+        const school = await tx.school.findUnique({
+          where: { id: dto.schoolId },
+          select: { id: true, name: true, wardId: true, address: true },
+        });
+        if (!school) throw new NotFoundException('Không tìm thấy trường được gán.');
+        const centralAssignment = await tx.kitchenSchoolAssignment.findFirst({
+          where: { schoolId: school.id, isActive: true, endsAt: null, kitchen: { type: 'CENTRAL', isActive: true } },
+          select: { id: true },
+        });
+        if (!centralAssignment) {
+          const kitchen = await tx.kitchen.upsert({
+            where: { schoolId: school.id },
+            create: {
+              code: 'SCHOOL-' + school.id,
+              name: 'Bếp tại trường ' + school.name,
+              type: 'SCHOOL',
+              schoolId: school.id,
+              wardId: school.wardId,
+              address: school.address,
+            },
+            update: {},
+            select: { id: true, isActive: true, type: true },
+          });
+          if (kitchen.type !== 'SCHOOL' || !kitchen.isActive)
+            throw new ConflictException('Bếp tại trường đã ngừng hoạt động hoặc không đúng loại.');
+          kitchenId = kitchen.id;
+        }
+      }
+      return tx.user.create({
+        data: {
+          email,
+          passwordHash,
+          fullName: dto.fullName.trim(),
+          role: dto.role,
+          schoolId: dto.role === UserRole.UBND_ADMIN ? null : dto.schoolId ?? null,
+          wardId: dto.role === UserRole.UBND_ADMIN ? dto.wardId! : null,
+          kitchenId,
+        },
+        select: {
+          id: true, email: true, fullName: true, role: true, isActive: true,
+          schoolId: true, wardId: true, kitchenId: true, createdAt: true,
+        },
+      });
     });
   }
 
