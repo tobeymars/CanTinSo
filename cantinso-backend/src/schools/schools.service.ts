@@ -80,7 +80,18 @@ export class SchoolsService {
       if (recorded("DISPATCHED")) return "DISPATCHED";
       return "NOT_RECORDED";
     };
-    const rows = schools.flatMap(school => {
+    type WardReportRow = {
+      id: string;
+      schoolId: string;
+      schoolName: string;
+      mode: "CENTRAL_KITCHEN" | "ON_SITE" | "UNKNOWN";
+      mealType: string | null;
+      plannedServings: number | null;
+      status: string;
+      menuStatus: string;
+      revisionNo: number | null;
+    };
+    const rows: WardReportRow[] = schools.flatMap<WardReportRow>(school => {
       const relevant = planBySchool.get(school.id) ?? [];
       const mode = centrallyServed.has(school.id) ? "CENTRAL_KITCHEN" :
         school.onSiteKitchen?.isActive ? "ON_SITE" : "UNKNOWN";
