@@ -607,3 +607,35 @@
  .supply-ingredient-summary__table :is(th,td){padding:12px 13px!important}
  .supply-ingredient-summary__count{font-size:11px}
 }
+
+
+/* Consistent pagination for ingredient summary and inventory lot tables */
+.supply-workspace .supply-list-pagination{
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  gap:12px;margin:12px 0 4px;padding:12px 14px;
+  border:1px solid var(--border);border-radius:11px;
+  background:var(--surface-alt);font-size:12px;color:var(--muted);
+}
+.supply-workspace .supply-list-pagination strong{font-variant-numeric:tabular-nums;color:var(--text)}
+.supply-workspace .supply-list-pagination label{display:inline-flex;align-items:center;gap:9px;white-space:nowrap}
+.supply-workspace .supply-list-pagination select{
+  width:auto;min-width:68px;min-height:35px;padding:6px 9px;
+  border:1px solid var(--border);background:var(--surface);color:var(--text);
+  border-radius:8px;font-size:12px;
+}
+.supply-workspace .supply-list-pagination__controls{display:flex;align-items:center;gap:9px}
+.supply-workspace .supply-list-pagination__controls>span{font-size:12px;white-space:nowrap;font-weight:700;color:var(--text)}
+.supply-workspace .supply-list-pagination__controls button{
+  min-height:35px;padding:7px 12px;border:1px solid var(--border);
+  background:var(--surface);color:var(--text);border-radius:8px;
+  font-size:12px;font-weight:700;cursor:pointer
+}
+.supply-workspace .supply-list-pagination__controls button:hover:not(:disabled){border-color:var(--primary);color:var(--primary)}
+.supply-workspace .supply-list-pagination__controls button:disabled{opacity:.42;cursor:not-allowed}
+.supply-workspace .supply-list-pagination button:focus-visible,.supply-workspace .supply-list-pagination select:focus-visible{
+  outline:2px solid var(--primary);outline-offset:2px
+}
+@media(max-width:640px){
+  .supply-workspace .supply-list-pagination{align-items:stretch;flex-direction:column}
+  .supply-workspace .supply-list-pagination__controls{justify-content:space-between}
+}
