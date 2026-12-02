@@ -242,3 +242,30 @@
   .um-central-create .um-central-school-tools{flex-direction:column;align-items:stretch;gap:8px}
   .um-central-create .um-central-school-availability{align-self:flex-start}
 }
+
+
+/* Central kitchen assignment lifecycle: separate active rows from additive selection */
+.um-assignment-modal.um-modal{display:flex;flex-direction:column;width:min(720px,calc(100vw - 26px));max-height:min(88dvh,820px);overflow:hidden}
+.um-assignment-modal .um-modal-head{margin:0;flex:none}
+.um-assignment-modal .um-modal-head p{margin:5px 0 0}
+.um-assignment-body{flex:1;min-height:0;overflow-y:auto;padding:18px 25px 22px;scrollbar-width:thin}
+.um-assignment-section{margin:0 0 22px}
+.um-assignment-section h4{font-size:14px;font-weight:800;margin:0 0 7px;color:var(--text)}
+.um-assignment-section>.muted{font-size:12px;line-height:1.55;margin-bottom:12px}
+.um-assigned-schools{display:grid;gap:9px}
+.um-assigned-school{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid var(--border);background:var(--surface-alt);border-radius:10px}
+.um-assigned-school>span{display:flex;flex-direction:column;gap:5px;min-width:0}
+.um-assigned-school strong{font-size:12px;overflow-wrap:anywhere}
+.um-assigned-school small{font-size:11px;color:var(--muted)}
+.um-unassign-button,.um-unassign-danger{flex:none;border:1px solid #dca5a5;background:var(--surface);color:#b42331;padding:10px 12px;border-radius:9px;font-size:12px;font-weight:750;cursor:pointer}
+.um-unassign-button:hover{background:#fff2f2}
+.um-unassign-danger{background:#ac2938;border-color:#ac2938;color:white}
+.um-unassign-danger:hover{background:#921f2b}
+.um-unassign-button:disabled,.um-unassign-danger:disabled{opacity:.55;cursor:not-allowed}
+.um-unassign-confirm{padding:15px;margin:0 0 22px;border-radius:11px;background:#fff8ef;border:1px solid #e4c7a1;color:#6b3a12}
+.um-unassign-confirm>strong{font-size:13px}
+.um-unassign-confirm p{font-size:12px;line-height:1.6;margin:8px 0 13px}
+.um-unassign-confirm>div{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
+.um-assignment-add{border-top:1px solid var(--border);padding-top:18px;margin-bottom:0}
+.um-assignment-add .um-modal-actions{padding:15px 0 0;margin-top:15px;border:0;background:transparent}
+@media(max-width:600px){.um-assignment-body{padding:16px}.um-assigned-school{align-items:flex-start;flex-direction:column}.um-unassign-button{align-self:flex-start}.um-unassign-confirm>div button{flex:1}}
