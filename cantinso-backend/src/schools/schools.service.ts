@@ -23,6 +23,10 @@ export class SchoolsService {
     if (Number.isNaN(serviceDate.getTime()) || serviceDate.toISOString().slice(0, 10) !== date) {
       throw new ForbiddenException("Ngày báo cáo không hợp lệ.");
     }
+    // Meal service dates use a UTC calendar day, but feedback timestamps are instants
+    // recorded in UTC. Count feedback over the Vietnam-local calendar day (UTC+7).
+    const feedbackStart = new Date(serviceDate.getTime() - 7 * 60 * 60 * 1000);
+    const feedbackEnd = new Date(feedbackStart.getTime() + 24 * 60 * 60 * 1000);
     const dayEnd = new Date(date + "T23:59:59.999Z");
     const wardId = user.wardId;
     const [schools, plans, operations, feedbackCount, assignments] = await Promise.all([
@@ -45,7 +49,7 @@ export class SchoolsService {
         select: { schoolId: true, mealType: true, stages: true },
       }),
       this.prisma.parentSchoolFeedback.count({
-        where: { school: { wardId }, createdAt: { gte: serviceDate, lte: dayEnd } },
+        where: { school: { wardId }, createdAt: { gte: feedbackStart, lt: feedbackEnd } },
       }),
       this.prisma.kitchenSchoolAssignment.findMany({
         where: { school: { wardId }, startsAt: { lte: dayEnd },
@@ -72,7 +76,7 @@ export class SchoolsService {
         const entry = stage[key];
         if (!entry || typeof entry !== "object" || Array.isArray(entry)) return false;
         const data = entry as Record<string, unknown>;
-        return data.revisionRequested !== true && (data.confirmed === true || !!data.time);
+        return data.confirmed === true && data.revisionRequested !== true && data.needsAttention !== true;
       };
       if (recorded("READY")) return "READY";
       if (recorded("PLATED")) return "PLATED";
