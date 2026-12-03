@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, CheckCircle2, Clock3, FileImage, Inbox, MessageSquareText, RefreshCw, Search, X } from 'lucide-react';
 import { getStoredUser } from './lib/authApi';
-import { getWardFeedbackDetail, listWardFeedback, type WardFeedbackFilters } from './lib/parentFeedbackApi';
+import { getWardFeedbackDetail, listWardFeedback, downloadKitchenExplanationDocument, type WardFeedbackFilters } from './lib/parentFeedbackApi';
 import './WardFeedbackInbox.css';
 
 const kindLabel=(kind:string)=>kind==='MENU_SUGGESTION'?'Góp ý thực đơn':'Phản ánh chất lượng bữa ăn';
@@ -178,7 +178,8 @@ export default function WardFeedbackInbox(){
         <div className="ward-feedback-kitchen-explanation" key={note.id}>
          <strong>{note.kitchen.name}</strong>
          <small>{note.author.fullName} · {formatTime(note.createdAt)}</small>
-         <p>{note.content}</p>
+         {note.fileName&&<button type="button" className="outline" onClick={()=>void downloadKitchenExplanationDocument(note.id,note.fileName!).catch(error=>window.alert(error instanceof Error?error.message:'Không thể tải văn bản.'))}>Tải văn bản Word: {note.fileName}</button>}
+         {note.content&&<p>{note.content}</p>}
         </div>):<p className="ward-feedback-muted">Chưa có giải trình từ bếp.</p>}
        <p className="ward-feedback-muted">Đây là thông tin giải trình, không phải kết luận an toàn thực phẩm.</p>
       </section>
