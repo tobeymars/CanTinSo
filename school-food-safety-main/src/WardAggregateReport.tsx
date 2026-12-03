@@ -6,6 +6,7 @@ import { useUI } from './lib/store';
 import { getStoredUser } from './lib/authApi';
 import { getWardDailyReport, type WardReportRow } from './lib/usersApi';
 import './WardAggregateReport.css';
+import WardReportCharts from './WardReportCharts';
 
 const statusLabels:Record<string,string>={
   NO_APPROVED_MENU:'Chưa có thực đơn duyệt',
@@ -99,6 +100,9 @@ export default function WardAggregateReport({overview=false}:{overview?:boolean}
         <span>{item.label}</span>
       </div>)}
     </div>
+    {!overview&&<WardReportCharts to={date} schools={Array.from(
+      new Map(rows.map(item=>[item.schoolId,{id:item.schoolId,name:item.schoolName}])).values()
+    )}/>}
     <section className="card ward-report-panel">
       <div className="card-header ward-report-panel-head">
         <div>
