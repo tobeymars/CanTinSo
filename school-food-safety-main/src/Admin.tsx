@@ -27,6 +27,7 @@ import WardAggregateReport from './WardAggregateReport'
 import StudentManagement from './StudentManagement'
 import SchoolFeedbackInbox from './SchoolFeedbackInbox'
 import WardFeedbackInbox from './WardFeedbackInbox'
+import KitchenFeedbackInbox from './KitchenFeedbackInbox'
 
 type LocalEvent={status:Status;time:string;photos:string[];confirmed:boolean;note:string;actualServings?:number;actorRole?:ViewRole;actorLabel?:string}
 type LocalMeal={schoolId:string;date:string;mealType?:'BREAKFAST'|'LUNCH'|'SNACK';status:Status;events:LocalEvent[];servings:number;actualServings?:number;dishes:string[];portions?:Record<string,number>}
@@ -137,6 +138,8 @@ export default function AdminPanel({school}:{school:School}){
     ? <SchoolFeedbackInbox/>
     : getStoredUser()?.role==='UBND_ADMIN'
       ? <WardFeedbackInbox/>
+    : ['CENTRAL_KITCHEN','SCHOOL_KITCHEN'].includes(getStoredUser()?.role??'')
+      ? <KitchenFeedbackInbox/>
     : <section className="card"><div className="card-header"><div><div className="section-kicker">LẮNG NGHE ĐỂ TỐT HƠN</div><h2>{role==='central_kitchen'||role==='school_kitchen'?'Phản ánh liên quan · Chỉ xem':'Hộp tiếp nhận ý kiến'}</h2></div></div>{!(feedback.data?.filter(f=>role!=='school_board'||f.schoolId===school.id).length)?<div className="empty-state"><Users size={38}/><h3>Chưa có ý kiến trong chế độ xem</h3><p>Gửi thử ý kiến từ không gian phụ huynh để khám phá luồng tiếp nhận trên cùng trình duyệt.</p></div>:feedback.data?.filter(f=>role==='culture_social_office'||role==='school_board'&&f.schoolId===school.id||role==='school_kitchen'&&f.schoolId===school.id||role==='central_kitchen'&&schools.find(s=>s.id===f.schoolId)?.mode==='CENTRAL_KITCHEN').map(f=><article className="feedback-record" key={f.id}><div><strong>{f.kind==='MENU_SUGGESTION'?'Góp ý thực đơn':'Phản ánh chất lượng'}</strong><span className="admin-status">{replies[f.id]?'Đã ghi nhận phản hồi':'Đã tiếp nhận'}</span></div><p>{f.content}</p>{f.attachments.length>0&&<div className="feedback-record-photos" aria-label={`${f.attachments.length} ảnh đính kèm`}>{f.attachments.map((photo,index)=><img key={photo.id} src={photo.dataUrl} alt={`Ảnh đính kèm ${index+1}: ${photo.name}`}/>)}</div>}<small>{f.id} · {schools.find(s=>s.id===f.schoolId)?.name}</small>{replies[f.id]&&<blockquote>{replies[f.id]}</blockquote>}{role==='school_board'&&<form className="reply-form" onSubmit={e=>{e.preventDefault();const text=String(new FormData(e.currentTarget).get('reply')??'').trim();if(!text)return;const next={...replies,[f.id]:text};localStorage.setItem('demo-replies',JSON.stringify(next));setReplies(next);setNotice('Đã lưu phản hồi trên trình duyệt; chưa gửi thông báo.')}}><label>Phản hồi<textarea name="reply" required minLength={5} maxLength={3000} placeholder="Nhập phản hồi cho ý kiến…"/></label><button className="outline">Lưu phản hồi</button></form>}</article>)}{(role==='central_kitchen'||role==='school_kitchen')&&<div className="table-note"><AlertCircle size={16}/>Tài khoản bếp chỉ xem ý kiến liên quan, không có thao tác trả lời hoặc xử lý.</div>}</section>
   )}
 
