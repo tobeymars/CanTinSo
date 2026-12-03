@@ -44,6 +44,14 @@ export default function SchoolFeedbackInbox(){
       {item.attachments.map((photo,index)=><img key={photo.id} src={photo.dataUrl} alt={'Ảnh đính kèm '+(index+1)+': '+photo.name}/>)}
     </div>}
     <small>{item.id} · {new Date(item.createdAt).toLocaleString('vi-VN')}</small>
+    {!!item.kitchenExplanations?.length&&<div className="school-feedback-kitchen-explanations">
+     <strong>Giải trình nghiệp vụ từ bếp</strong>
+     {item.kitchenExplanations.map(note=><div key={note.id}>
+      <small>{note.kitchen.name} · {note.author.fullName} · {new Date(note.createdAt).toLocaleString('vi-VN')}</small>
+      <p>{note.content}</p>
+     </div>)}
+     <small>Chỉ BGH gửi phản hồi chính thức cho phụ huynh. Giải trình này không tự thay đổi trạng thái phản ánh.</small>
+    </div>}
     {item.reply&&<blockquote>{item.reply}</blockquote>}
     {!item.reply&&<form className="reply-form" onSubmit={e=>void send(e,item.id)}>
       <label>Phản hồi<textarea name="reply" required minLength={5} maxLength={3000} placeholder="Nhập phản hồi cho ý kiến…"/></label>
