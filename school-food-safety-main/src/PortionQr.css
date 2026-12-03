@@ -327,3 +327,31 @@
  .real-qr-workspace .real-qr-grid--list .real-qr-code svg{width:142px!important;height:142px!important}
  .real-qr-workspace .real-qr-card-actions,.real-qr-workspace .real-qr-pagination{display:none!important}
 }
+
+
+/* QR menu selector: three dependent filters instead of an oversized dropdown. */
+.real-qr-picker .real-qr-section-title{align-items:flex-start;margin-bottom:20px}
+.real-qr-picker .real-qr-section-title>p{max-width:390px;text-align:right}
+.real-qr-filter-grid{display:grid;grid-template-columns:minmax(200px,1.45fr) minmax(150px,.9fr) minmax(150px,.9fr);gap:13px;align-items:end}
+.real-qr-filter-field{display:grid;gap:9px;min-width:0;font-size:12px;font-weight:750;color:var(--text)}
+.real-qr-filter-field>span{display:inline-flex;align-items:center;gap:8px;line-height:1.35}
+.real-qr-filter-field>span svg{color:var(--primary);flex:none}
+.real-qr-filter-field select{box-sizing:border-box;width:100%;min-width:0;height:45px;min-height:45px;margin:0;padding:8px 35px 8px 13px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font-size:13px;font-weight:650;white-space:nowrap;text-overflow:ellipsis;cursor:pointer}
+.real-qr-filter-field select:disabled{opacity:.6;cursor:not-allowed;background:var(--surface-alt)}
+.real-qr-filter-field select:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.real-qr-selected-plan{display:flex;align-items:center;gap:9px;margin-top:16px;padding:11px 13px;background:var(--surface-alt);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:12px;line-height:1.5}
+.real-qr-selected-plan>svg{color:var(--success);flex:none}
+.real-qr-selected-plan>span{min-width:0;flex:1}
+.real-qr-selected-plan strong{overflow-wrap:anywhere}
+.real-qr-selected-plan>small{flex:none;font-size:11px;color:var(--muted);white-space:nowrap}
+@media(max-width:950px){
+ .real-qr-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .real-qr-filter-field:first-child{grid-column:1/-1}
+ .real-qr-picker .real-qr-section-title>p{text-align:left}
+}
+@media(max-width:560px){
+ .real-qr-filter-grid{grid-template-columns:1fr;gap:14px}
+ .real-qr-filter-field:first-child{grid-column:auto}
+ .real-qr-selected-plan{align-items:flex-start;flex-wrap:wrap}
+ .real-qr-selected-plan>small{margin-left:25px}
+}
