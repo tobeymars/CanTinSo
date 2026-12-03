@@ -208,3 +208,43 @@
 .real-history-modal>footer span{color:#6c8095;font-size:11px;font-weight:750}
 .real-history-modal>footer button{min-width:90px;background:#edf5ff;border-color:#c9dced;color:#205d98}
 @media(max-width:640px){.real-history-backdrop{padding:9px;align-items:end}.real-history-modal{max-height:88dvh;border-radius:17px 17px 11px 11px}.real-history-modal>header{padding:16px}.real-history-list{padding:11px}}
+
+/* All seven day editors use a fixed header arrangement. The former flex-wrap
+   could place Sunday's title beside its icon while other dates wrapped it below. */
+.real-menu .real-table .real-editor-heading{
+  display:grid;
+  grid-template-columns:34px minmax(0,1fr);
+  grid-template-rows:minmax(40px,auto) auto;
+  align-items:center;
+  align-content:start;
+  column-gap:8px;
+  row-gap:7px;
+  min-height:82px;
+}
+.real-menu .real-table .real-editor-heading>.real-editor-icon{
+  grid-column:1;
+  grid-row:1;
+  margin:0;
+}
+.real-menu .real-table .real-editor-heading>div{
+  grid-column:2;
+  grid-row:1;
+  display:grid;
+  gap:3px;
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+.real-menu .real-table .real-editor-heading>div strong,
+.real-menu .real-table .real-editor-heading>div small{
+  line-height:1.35;
+}
+.real-menu .real-table .real-editor-heading>.real-status{
+  grid-column:1/-1;
+  grid-row:2;
+  justify-self:start;
+  margin:0;
+}
+.real-menu .real-table .real-editor{
+  width:100%;
+  min-width:0;
+}
