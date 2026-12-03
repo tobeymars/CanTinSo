@@ -1133,3 +1133,19 @@ form .feedback-photo-picker.disabled{cursor:not-allowed;opacity:.6}
   .meal-card .dish-list .dish-list-item{padding:11px 12px}
   .meal-card .dish-list .dish-list-copy strong{font-size:13px}
 }
+
+
+/* Supervision visual consistency: confirmations use the same blue identity as the shell.
+   Distinct warning/error tones remain unchanged for operational meaning. */
+.supervision-check-pill.confirmed{
+  background:var(--primary-soft);
+  color:var(--primary-dark);
+}
+.supervision-status-message{
+  border-color:color-mix(in srgb,var(--primary-dark) 22%,var(--border));
+  background:var(--primary-soft);
+  color:var(--primary-dark);
+}
+.supervision-approval-confirmation{
+  color:var(--primary-dark);
+}
