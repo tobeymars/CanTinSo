@@ -52,3 +52,27 @@
     opacity:.6;
   }
 }
+
+/* Meal supervision follows CanTinSo's blue theme, including dark mode.
+   Green is reserved for actual safety/quality semantics elsewhere. */
+.journey-progress .journey-timeline-item .timeline-node.done{
+  background:var(--primary-soft);
+  border:1px solid color-mix(in srgb,var(--primary-dark) 32%,var(--border));
+  color:var(--primary-dark);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--primary-dark) 9%,transparent);
+}
+.journey-progress .journey-timeline-item .confirmed-text{
+  color:var(--primary-dark);
+}
+.journey-progress .journey-timeline-item.journey-connector--completed:not(:last-child)::before{
+  background:var(--primary-dark);
+}
+.journey-progress .journey-timeline-item.journey-connector--transitioning:not(:last-child)::before{
+  background:linear-gradient(to bottom,var(--primary-dark),var(--primary-soft));
+}
+.journey-progress .journey-timeline-item.journey-connector--transitioning:not(:last-child)::after{
+  background:linear-gradient(to bottom,transparent 0%,var(--primary-dark) 33%,#fff 48%,var(--primary-dark) 65%,transparent 100%);
+  background-size:100% 48px;
+  background-repeat:no-repeat;
+  filter:drop-shadow(0 0 5px color-mix(in srgb,var(--primary-dark) 75%,transparent));
+}
