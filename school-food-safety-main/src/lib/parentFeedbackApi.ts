@@ -13,7 +13,12 @@ async function request<T>(path:string,init:RequestInit={}):Promise<T>{
  }
  return response.json() as Promise<T>;
 }
-export type SchoolFeedback=Feedback&{reply:string|null;repliedAt:string|null};
+export type KitchenExplanation={
+ id:string;content:string;createdAt:string;
+ kitchen:{name:string};author:{fullName:string};
+};
+export type SchoolFeedback=Feedback&{reply:string|null;repliedAt:string|null;
+ kitchenExplanations?:KitchenExplanation[]};
 export const listMyFeedback=()=>request<SchoolFeedback[]>('/mine');
 export const listSchoolFeedback=()=>request<SchoolFeedback[]>('/school');
 export const submitParentFeedback=(input:{schoolId:string;kind:'MENU_SUGGESTION'|'MEAL_QUALITY_REPORT';content:string;attachments:FeedbackAttachment[]})=>
@@ -28,6 +33,7 @@ export type WardFeedbackRow={
 };
 export type WardFeedbackDetail=Omit<WardFeedbackRow,'attachmentCount'>&{
  attachments:FeedbackAttachment[];
+ kitchenExplanations?:KitchenExplanation[];
 };
 export type WardFeedbackPage={
  items:WardFeedbackRow[];
@@ -48,3 +54,26 @@ export const listWardFeedback=(filters:WardFeedbackFilters)=>{
 };
 export const getWardFeedbackDetail=(id:string)=>
  request<WardFeedbackDetail>('/ward/'+encodeURIComponent(id));
+
+export type KitchenFeedbackFilters=WardFeedbackFilters;
+export type KitchenFeedbackRow=Omit<WardFeedbackRow,'attachmentCount'>&{explained:boolean};
+export type KitchenFeedbackPage={
+ kitchen:{id:string;name:string};
+ schools:{id:string;name:string}[];items:KitchenFeedbackRow[];
+ total:number;received:number;replied:number;page:number;pageSize:number;pages:number;
+};
+export type KitchenFeedbackDetail=Omit<KitchenFeedbackRow,'explained'>&{
+ explanation:KitchenExplanation|null;
+};
+export const listKitchenFeedback=(filters:KitchenFeedbackFilters)=>{
+ const params=new URLSearchParams();
+ for(const [key,value] of Object.entries(filters))
+  if(value!==''&&value!==undefined)params.set(key,String(value));
+ return request<KitchenFeedbackPage>('/kitchen?'+params.toString());
+};
+export const getKitchenFeedback=(id:string)=>
+ request<KitchenFeedbackDetail>('/kitchen/'+encodeURIComponent(id));
+export const submitKitchenExplanation=(id:string,content:string)=>
+ request<KitchenFeedbackDetail>('/kitchen/'+encodeURIComponent(id)+'/explanation',{
+  method:'POST',body:JSON.stringify({content}),
+ });
