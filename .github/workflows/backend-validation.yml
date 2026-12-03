@@ -66,6 +66,8 @@ jobs:
         run: npm run test:users-shift
       - name: Validate guardian and student linking after SOLID refactor
         run: npm run test:users-guardians
+      - name: Validate central kitchen and assignment rules after SOLID refactor
+        run: npm run test:users-kitchens
       - name: Validate dispatch handover forms
         run: npm run test:supervision-dispatch
       - name: Validate approved meal-plan warehouse forecasts
