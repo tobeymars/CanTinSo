@@ -64,6 +64,8 @@ jobs:
         run: npm run test:supervision-stages
       - name: Validate kitchen shift permissions after SOLID refactor
         run: npm run test:users-shift
+      - name: Validate guardian and student linking after SOLID refactor
+        run: npm run test:users-guardians
       - name: Validate dispatch handover forms
         run: npm run test:supervision-dispatch
       - name: Validate approved meal-plan warehouse forecasts
