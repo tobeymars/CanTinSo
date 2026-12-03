@@ -214,8 +214,11 @@ export class ParentFeedbackService {
    throw new BadRequestException('Dữ liệu tệp Word không hợp lệ hoặc vượt quá 3 MB.');
   const bytes=Buffer.from(fileBase64,'base64');
   if(!bytes.length||bytes.length>3*1024*1024||bytes[0]!==0x50||bytes[1]!==0x4b
-    ||bytes[2]!==0x03||bytes[3]!==0x04)
-   throw new BadRequestException('Tệp phải là tài liệu Word .docx hợp lệ, tối đa 3 MB.');
+    ||bytes[2]!==0x03||bytes[3]!==0x04
+    ||!bytes.includes(Buffer.from('[Content_Types].xml'))
+    ||!bytes.includes(Buffer.from('word/document.xml'))
+    ||bytes.includes(Buffer.from('vbaProject.bin')))
+   throw new BadRequestException('Tệp phải là tài liệu Word .docx không chứa macro, tối đa 3 MB.');
   return {content,fileName,fileData:bytes,fileMime:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',fileSize:bytes.length};
  }
  async downloadExplanation(actor:AuthUser,id:string){
