@@ -247,8 +247,11 @@ export default function RealDishQrPanel() {
         <div className="real-qr-section-title"><div><span className="real-qr-step muted">!</span><h3>Thu hồi mã QR</h3></div></div>
         <p>Chỉ sử dụng khi mã không còn phù hợp. Thao tác này sẽ thu hồi toàn bộ QR đang hiệu lực của phiên bản thực đơn đã chọn.</p>
         <form onSubmit={event => { event.preventDefault(); if (window.confirm('Thu hồi toàn bộ mã QR đang hiệu lực của phiên bản này?')) void mutate('revoke'); }}>
-          <label className="real-qr-field"><span>Lý do thu hồi</span><input value={reason} onChange={event => setReason(event.target.value)} minLength={8} maxLength={300} required placeholder="Nhập lý do cụ thể (ít nhất 8 ký tự)"/></label>
-          <button type="submit" className="real-qr-btn real-qr-btn-danger" disabled={busy || reason.trim().length < 8}>Thu hồi QR</button>
+          <label className="real-qr-revoke-label" htmlFor="real-qr-revoke-reason">Lý do thu hồi</label>
+          <div className="real-qr-revoke-controls">
+            <input id="real-qr-revoke-reason" value={reason} onChange={event => setReason(event.target.value)} minLength={8} maxLength={300} required placeholder="Nhập lý do cụ thể (ít nhất 8 ký tự)"/>
+            <button type="submit" className="real-qr-btn real-qr-btn-danger" disabled={busy || reason.trim().length < 8}>Thu hồi QR</button>
+          </div>
         </form>
       </section>}
     </>}
