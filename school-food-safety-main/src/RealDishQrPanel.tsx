@@ -159,15 +159,43 @@ export default function RealDishQrPanel() {
       </div>
 
       <section className="real-qr-surface real-qr-overview">
-        <div className="real-qr-section-title"><div><span className="real-qr-step">02</span><h3>Thông tin phê duyệt</h3></div><span className={`real-qr-status ${registry.plan.status === 'APPROVED' ? 'approved' : 'pending'}`}>{registry.plan.status === 'APPROVED' ? <CheckCircle2 size={15}/> : <ShieldAlert size={15}/>} {registry.plan.status === 'APPROVED' ? 'Đã duyệt' : 'Chưa được duyệt'}</span></div>
-        <div className="real-qr-overview-grid">
-          <div><small><School size={15}/> Trường</small><strong>{registry.plan.schoolName}</strong></div>
-          <div><small><CalendarDays size={15}/> Ngày phục vụ</small><strong>{new Date(registry.plan.serviceDate).toLocaleDateString('vi-VN')}</strong></div>
-          <div><small><UtensilsCrossed size={15}/> Bữa ăn</small><strong>{mealName(registry.plan.mealType)}</strong></div>
-          <div><small>Phiên bản</small><strong>Lần {selected.revisions[0]?.revisionNo ?? '—'}</strong></div>
+        <div className="real-qr-approval-header">
+          <div className="real-qr-approval-heading">
+            <span className="real-qr-step">02</span>
+            <div><h3>Thông tin phê duyệt</h3><p>Thông tin thực đơn và phiên bản đang được sử dụng để quản lý QR.</p></div>
+          </div>
+          <span className={`real-qr-status ${registry.plan.status === 'APPROVED' ? 'approved' : 'pending'}`}>
+            {registry.plan.status === 'APPROVED' ? <CheckCircle2 size={15}/> : <ShieldAlert size={15}/>}
+            {registry.plan.status === 'APPROVED' ? 'BGH đã duyệt' : 'Chưa được duyệt'}
+          </span>
         </div>
-        <div className="real-qr-approved-dishes"><strong>Món trong thực đơn</strong><div>{approvedDishNames.length ? approvedDishNames.map((name,index)=><span key={index}>{name}</span>) : <em>Chưa có dữ liệu món từ API</em>}</div></div>
-        <div className="real-qr-note"><ShieldAlert size={18}/><p>QR chỉ có hiệu lực khi phiên bản mới nhất đã được BGH duyệt. Thông tin công thức không đồng nghĩa với việc đã xác minh lô nguyên liệu thực tế.</p></div>
+        <div className="real-qr-approval-details">
+          <div className="real-qr-approval-detail real-qr-approval-school">
+            <span className="real-qr-approval-detail-icon"><School size={18}/></span>
+            <div><small>Trường học</small><strong>{registry.plan.schoolName}</strong></div>
+          </div>
+          <div className="real-qr-approval-detail">
+            <span className="real-qr-approval-detail-icon"><CalendarDays size={18}/></span>
+            <div><small>Ngày phục vụ</small><strong>{new Date(registry.plan.serviceDate).toLocaleDateString('vi-VN')}</strong></div>
+          </div>
+          <div className="real-qr-approval-detail">
+            <span className="real-qr-approval-detail-icon"><UtensilsCrossed size={18}/></span>
+            <div><small>Bữa ăn</small><strong>{mealName(registry.plan.mealType)}</strong></div>
+          </div>
+          <div className="real-qr-approval-detail">
+            <span className="real-qr-approval-version-icon">V</span>
+            <div><small>Phiên bản thực đơn</small><strong>Lần {selected.revisions[0]?.revisionNo ?? '—'}</strong></div>
+          </div>
+        </div>
+        <div className="real-qr-approval-dishes">
+          <div className="real-qr-approval-dishes-heading"><div><UtensilsCrossed size={17}/><strong>Món ăn trong thực đơn</strong></div>
+            <span>{approvedDishNames.length} món</span>
+          </div>
+          <div className="real-qr-approval-dishes-list">
+            {approvedDishNames.length ? approvedDishNames.map((name,index)=><span key={index} className="real-qr-approval-dish"><span>{String(index+1).padStart(2,'0')}</span><strong>{name}</strong></span>) : <p>Chưa có dữ liệu món từ API.</p>}
+          </div>
+        </div>
+        <div className="real-qr-approval-note"><ShieldAlert size={18}/><p><strong>Lưu ý về hiệu lực mã QR:</strong> QR chỉ có hiệu lực khi phiên bản mới nhất đã được BGH duyệt. Thông tin công thức không đồng nghĩa với việc đã xác minh lô nguyên liệu thực tế.</p></div>
       </section>
 
       {canIssue && <section className="real-qr-surface real-qr-issue">
