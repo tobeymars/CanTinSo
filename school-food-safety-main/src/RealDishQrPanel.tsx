@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { AlertTriangle, CheckCircle2, ExternalLink, Printer, QrCode, RefreshCw, Search, ShieldAlert, CalendarDays, School, UtensilsCrossed, ChevronDown, Check, LayoutGrid, List, ChevronLeft, ChevronRight, Copy } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ExternalLink, Printer, QrCode, RefreshCw, Search, ShieldAlert, CalendarDays, School, UtensilsCrossed, LayoutGrid, List, ChevronLeft, ChevronRight, Copy } from 'lucide-react';
 import { getAccessToken, getStoredUser } from './lib/authApi';
 import type { MealPlanRow } from './lib/mealPlanApi';
 import './PortionQr.css';
@@ -35,20 +35,30 @@ export default function RealDishQrPanel() {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(6);
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const [pickerSearch, setPickerSearch] = useState('');
-  const pickerRef = useRef<HTMLDivElement>(null);
-  const selected = useMemo(() => plans.find(p => p.id === selectedId), [plans, selectedId]);
-  const planLabel=(plan:MealPlanRow)=>`${plan.school?.name ?? 'Trường học'} · ${new Date(plan.serviceDate).toLocaleDateString('vi-VN')} · ${mealName(plan.mealType)}`;
-  const filteredPlans=plans.filter(plan=>planLabel(plan).toLocaleLowerCase('vi').includes(pickerSearch.trim().toLocaleLowerCase('vi')));
-  useEffect(()=>{
-    if(!pickerOpen)return;
-    const outside=(event:PointerEvent)=>{if(pickerRef.current&&!pickerRef.current.contains(event.target as Node))setPickerOpen(false);};
-    const escape=(event:KeyboardEvent)=>{if(event.key==='Escape')setPickerOpen(false);};
-    document.addEventListener('pointerdown',outside);
-    document.addEventListener('keydown',escape);
-    return ()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape);};
-  },[pickerOpen]);
+  const selected = useMemo(() => plans.find(plan=>plan.id===selectedId), [plans,selectedId]);
+  const dateKey=(plan:MealPlanRow)=>plan.serviceDate.slice(0,10);
+  const schools = useMemo(()=>{
+    const map=new Map<string,string>();
+    for(const plan of plans)if(plan.school?.id)map.set(plan.school.id,plan.school.name);
+    return [...map.entries()].map(([id,name])=>({id,name})).sort((a,b)=>a.name.localeCompare(b.name,'vi'));
+  },[plans]);
+  const schoolId=selected?.school?.id??'';
+  const schoolPlans=plans.filter(plan=>plan.school?.id===schoolId);
+  const availableDates=[...new Set(schoolPlans.map(dateKey))].sort((a,b)=>b.localeCompare(a));
+  const selectedDate=selected?dateKey(selected):'';
+  const dayPlans=schoolPlans.filter(plan=>dateKey(plan)===selectedDate);
+  const meals=dayPlans.map(plan=>({id:plan.id,type:plan.mealType}));
+  const chooseSchool=(id:string)=>{
+    const options=plans.filter(plan=>plan.school?.id===id);
+    const next=options.find(plan=>dateKey(plan)===selectedDate&&plan.mealType===selected?.mealType)
+      ??options.find(plan=>dateKey(plan)===selectedDate)??options[0];
+    if(next)setSelectedId(next.id);
+  };
+  const chooseDate=(date:string)=>{
+    const next=schoolPlans.find(plan=>dateKey(plan)===date&&plan.mealType===selected?.mealType)
+      ??schoolPlans.find(plan=>dateKey(plan)===date);
+    if(next)setSelectedId(next.id);
+  };
   async function loadPlans() {
     setLoading(true); setError('');
     try {
@@ -105,32 +115,33 @@ export default function RealDishQrPanel() {
 
     <section className="real-qr-surface real-qr-picker">
       <div className="real-qr-section-title"><div><span className="real-qr-step">01</span><h3>Chọn thực đơn</h3></div><p>Chọn trường, ngày phục vụ và bữa ăn để xem mã QR tương ứng.</p></div>
-      <div className="real-qr-field real-qr-plan-field">
-        <span id="real-qr-plan-label"><CalendarDays size={16}/> Thực đơn cần quản lý</span>
-        <div className="real-qr-plan-picker" ref={pickerRef}>
-          <button type="button" className="real-qr-plan-trigger" disabled={loading || busy || !plans.length}
-            aria-haspopup="true" aria-expanded={pickerOpen} aria-labelledby="real-qr-plan-label"
-            onClick={()=>{setPickerOpen(open=>!open);setPickerSearch('');}}>
-            <span>{selected ? planLabel(selected) : 'Chưa có thực đơn'}</span><ChevronDown size={17}/>
-          </button>
-          {pickerOpen&&<div className="real-qr-plan-menu">
-            <div className="real-qr-plan-search"><Search size={15}/>
-              <input type="search" autoFocus value={pickerSearch} placeholder="Tìm trường, ngày hoặc bữa ăn…"
-                aria-label="Tìm thực đơn" onChange={event=>setPickerSearch(event.target.value)}/>
-            </div>
-            <div className="real-qr-plan-options" aria-label="Danh sách thực đơn">
-              {filteredPlans.map(plan=><button type="button" key={plan.id}
-                className={'real-qr-plan-option'+(plan.id===selectedId?' is-selected':'')}
-                aria-current={plan.id===selectedId?'true':undefined}
-                onClick={()=>{setSelectedId(plan.id);setPickerOpen(false);setPickerSearch('');}}>
-                <span>{plan.school?.name??'Trường học'}<small>{new Date(plan.serviceDate).toLocaleDateString('vi-VN')} · {mealName(plan.mealType)}</small></span>
-                {plan.id===selectedId&&<Check size={16}/>}
-              </button>)}
-              {!filteredPlans.length&&<p className="real-qr-plan-empty">Không có thực đơn phù hợp.</p>}
-            </div>
-          </div>}
-        </div>
+      <div className="real-qr-filter-grid" aria-label="Bộ lọc thực đơn cần quản lý">
+        <label className="real-qr-filter-field">
+          <span><School size={16}/> Trường học</span>
+          <select value={schoolId} disabled={loading||busy||!schools.length} onChange={event=>chooseSchool(event.target.value)}>
+            {!schools.length&&<option value="">Chưa có trường</option>}
+            {schools.map(school=><option key={school.id} value={school.id}>{school.name}</option>)}
+          </select>
+        </label>
+        <label className="real-qr-filter-field">
+          <span><CalendarDays size={16}/> Ngày phục vụ</span>
+          <select value={selectedDate} disabled={loading||busy||!availableDates.length} onChange={event=>chooseDate(event.target.value)}>
+            {!availableDates.length&&<option value="">Chưa có ngày</option>}
+            {availableDates.map(date=><option key={date} value={date}>{new Date(date+'T12:00:00').toLocaleDateString('vi-VN')}</option>)}
+          </select>
+        </label>
+        <label className="real-qr-filter-field">
+          <span><UtensilsCrossed size={16}/> Bữa ăn</span>
+          <select value={selectedId} disabled={loading||busy||!meals.length} onChange={event=>setSelectedId(event.target.value)}>
+            {!meals.length&&<option value="">Chưa có bữa</option>}
+            {meals.map(meal=><option key={meal.id} value={meal.id}>{mealName(meal.type)}</option>)}
+          </select>
+        </label>
       </div>
+      {selected&&<div className="real-qr-selected-plan" role="status"><CheckCircle2 size={17}/>
+        <span>Đang xem: <strong>{selected.school?.name??'Trường học'} · {new Date(selectedDate+'T12:00:00').toLocaleDateString('vi-VN')} · {mealName(selected.mealType)}</strong></span>
+        <small>{schoolPlans.length} thực đơn của trường</small>
+      </div>}
     </section>
 
     {error && <div className="real-qr-alert real-qr-alert-error" role="alert"><AlertTriangle size={19}/><span>{error}</span></div>}
