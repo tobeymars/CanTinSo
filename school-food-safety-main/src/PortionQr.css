@@ -408,3 +408,51 @@
 @media print{
  .real-qr-overview{display:none!important}
 }
+
+
+/* Keep revoke label above one aligned input/action row, without button baseline drift. */
+.real-qr-workspace .real-qr-revoke form{
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:9px;
+}
+.real-qr-workspace .real-qr-revoke-label{
+  display:block;
+  font-size:12px;
+  font-weight:750;
+  line-height:1.4;
+  color:var(--text);
+}
+.real-qr-workspace .real-qr-revoke-controls{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 136px;
+  align-items:stretch;
+  gap:12px;
+}
+.real-qr-workspace .real-qr-revoke-controls>input,
+.real-qr-workspace .real-qr-revoke-controls>.real-qr-btn{
+  box-sizing:border-box;
+  width:100%;
+  height:46px;
+  min-height:46px;
+  margin:0;
+  align-self:stretch;
+  border-radius:10px;
+}
+.real-qr-workspace .real-qr-revoke-controls>input{
+  min-width:0;
+  padding:10px 13px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  color:var(--text);
+  font-size:13px;
+  font-weight:500;
+}
+.real-qr-workspace .real-qr-revoke-controls>input:focus-visible{
+  outline:2px solid var(--primary-dark);
+  outline-offset:2px;
+}
+@media(max-width:650px){
+  .real-qr-workspace .real-qr-revoke-controls{grid-template-columns:1fr}
+}
