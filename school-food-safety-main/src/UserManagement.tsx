@@ -220,7 +220,7 @@ export default function UserManagement() {
             <tbody>{filtered.map(user => (
               <tr key={user.id}>
                 <td><div className="um-person"><span className="um-avatar">{user.fullName.trim().charAt(0).toUpperCase()}</span><span><strong>{user.fullName}</strong><small>{user.email}</small></span></div></td>
-                <td><span className={`um-role ${user.role === "SCHOOL_ADMIN" ? "school" : "ward"}`}>{user.role === "SCHOOL_ADMIN" ? <GraduationCap size={14} /> : <Building2 size={14} />}{roleLabel(user.role)}</span></td>
+                <td><span className={`um-role ${user.role === "SCHOOL_ADMIN" ? "school" : user.role === "SCHOOL_KITCHEN" ? "kitchen" : user.role === "SCHOOL_STAFF" ? "staff" : "ward"}`}>{user.role === "SCHOOL_ADMIN" ? <GraduationCap size={14} /> : <Building2 size={14} />}{roleLabel(user.role)}</span></td>
                 {isSuperAdmin && <td>{user.role === "SCHOOL_ADMIN" ? (schools.find(school => school.id === user.schoolId)?.name ?? "Chưa xác định") : wardName(user.wardId)}</td>}
                 <td><span className={`um-status ${user.isActive ? "active" : "inactive"}`}>{user.isActive ? "Đang hoạt động" : "Đã khóa"}</span></td>
                 <td>{new Date(user.createdAt).toLocaleDateString("vi-VN")}</td>
