@@ -128,6 +128,7 @@ model User {
   activationTokens ParentActivationToken[]
   submittedFeedbacks ParentSchoolFeedback[] @relation("ParentFeedbackAuthor")
   feedbackReplies ParentSchoolFeedback[] @relation("ParentFeedbackResponder")
+  kitchenFeedbackExplanations KitchenFeedbackExplanation[] @relation("KitchenFeedbackExplanationAuthor")
   fullName     String   @map("full_name")
   role         UserRole @default(SCHOOL_STAFF)
   isActive     Boolean  @default(true) @map("is_active")
@@ -191,6 +192,7 @@ model School {
   foodSafetyChecks     FoodSafetyCheck[]
   publicInspectionRecords PublicInspectionRecord[]
   parentFeedbacks ParentSchoolFeedback[]
+  kitchenFeedbackExplanations KitchenFeedbackExplanation[]
   hikvisionEnrollments HikvisionStudentEnrollment[]
   createdAt            DateTime                     @default(now()) @map("created_at")
   updatedAt            DateTime                     @updatedAt @map("updated_at")
@@ -228,6 +230,7 @@ model Kitchen {
   schools     KitchenSchoolAssignment[]
   shiftTasks KitchenShiftTask[]
   disposalRecords InventoryDisposal[]
+  feedbackExplanations KitchenFeedbackExplanation[]
   createdAt   DateTime                  @default(now()) @map("created_at")
   updatedAt   DateTime                  @updatedAt @map("updated_at")
 
@@ -1106,7 +1109,27 @@ model ParentSchoolFeedback {
   school School @relation(fields:[schoolId],references:[id],onDelete:Restrict)
   parent User @relation("ParentFeedbackAuthor",fields:[parentId],references:[id],onDelete:Restrict)
   repliedBy User? @relation("ParentFeedbackResponder",fields:[repliedById],references:[id],onDelete:SetNull)
+  kitchenExplanations KitchenFeedbackExplanation[]
   @@index([schoolId,createdAt])
   @@index([parentId,createdAt])
   @@map("parent_school_feedbacks")
+}
+
+/** Operational response to parent feedback, never a response sent to the parent.
+ * One immutable explanation per kitchen and feedback; BGH remains the parent responder. */
+model KitchenFeedbackExplanation {
+  id String @id @default(uuid()) @db.Uuid
+  feedbackId String @map("feedback_id") @db.Uuid
+  kitchenId String @map("kitchen_id") @db.Uuid
+  schoolId String @map("school_id") @db.Uuid
+  authorId String @map("author_id") @db.Uuid
+  content String
+  createdAt DateTime @default(now()) @map("created_at")
+  feedback ParentSchoolFeedback @relation(fields:[feedbackId],references:[id],onDelete:Restrict)
+  kitchen Kitchen @relation(fields:[kitchenId],references:[id],onDelete:Restrict)
+  school School @relation(fields:[schoolId],references:[id],onDelete:Restrict)
+  author User @relation("KitchenFeedbackExplanationAuthor",fields:[authorId],references:[id],onDelete:Restrict)
+  @@unique([feedbackId,kitchenId])
+  @@index([schoolId,createdAt])
+  @@map("kitchen_feedback_explanations")
 }
