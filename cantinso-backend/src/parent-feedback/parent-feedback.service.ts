@@ -96,7 +96,7 @@ export class ParentFeedbackService {
  /** Kitchen receives only feedback for schools that it currently serves.
   * It cannot change parent feedback status or reply to the parent. */
  private async kitchenScope(actor:AuthUser) {
-  if(![UserRole.CENTRAL_KITCHEN,UserRole.SCHOOL_KITCHEN].includes(actor.role as UserRole))
+  if(actor.role!==UserRole.CENTRAL_KITCHEN&&actor.role!==UserRole.SCHOOL_KITCHEN)
    throw new ForbiddenException('Chỉ tài khoản bếp mới được sử dụng.');
   const kitchen=await this.prisma.kitchen.findFirst({
    where:{
@@ -176,12 +176,17 @@ export class ParentFeedbackService {
   if(!/^[0-9a-f-]{36}$/i.test(id))throw new BadRequestException('Mã phản ánh không hợp lệ.');
   const row=await this.prisma.parentSchoolFeedback.findFirst({
    where:{id,schoolId:{in:schoolIds}},
-   select:{id:true,schoolId:true,kind:true,content:true,status:true,createdAt:true,
+   select:{
+    id:true,schoolId:true,kind:true,content:true,status:true,createdAt:true,
     repliedAt:true,reply:true,school:{select:{name:true}},
     kitchenExplanations:{
-     where:{kitchenId:kitchen.id},select:{id:true,content:true,createdAt:true,
-      kitchen:{select:{name:true}},author:{select:{fullName:true}}},
-    }},
+     where:{kitchenId:kitchen.id},
+     select:{
+      id:true,content:true,createdAt:true,
+      kitchen:{select:{name:true}},
+      author:{select:{fullName:true}},
+     },
+    },
    },
   });
   if(!row)throw new NotFoundException('Phản ánh không thuộc trường bếp đang phục vụ.');
