@@ -92,3 +92,8 @@
  .ward-feedback-facts{grid-template-columns:1fr}
  .ward-feedback-photo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+.ward-feedback-kitchen-explanation{margin:10px 0;padding:13px;border:1px solid var(--border);border-radius:10px;background:var(--surface-alt)}
+.ward-feedback-kitchen-explanation strong{font-size:12px;display:block;color:var(--text)}
+.ward-feedback-kitchen-explanation small{display:block;color:var(--muted);font-size:11px;margin:4px 0}
+.ward-feedback-kitchen-explanation p{font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;margin:8px 0 0}
