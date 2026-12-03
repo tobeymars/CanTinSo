@@ -295,3 +295,35 @@
 .um-assignment-unavailable-row>span{font-size:12px;font-weight:650;overflow-wrap:anywhere;color:var(--text)}
 .um-assignment-unavailable-row>small{font-size:11px;flex:none;color:var(--muted)}
 @media(max-width:600px){.um-assignment-add-heading{flex-wrap:wrap}.um-assignment-unavailable-row{align-items:flex-start;flex-direction:column;gap:4px}.um-assignment-choice-status{font-size:10px}}
+
+
+/* Account management: use the CanTinSo blue palette for informational states.
+   Keep red/error and destructive actions distinct. */
+.user-management.um-accounts-section .um-role.school,
+.user-management.um-accounts-section .um-role.kitchen,
+.user-management.um-accounts-section .um-role.staff,
+.user-management.um-accounts-section .um-role.ward{
+  background:var(--primary-soft);
+  color:var(--primary-dark);
+  border:1px solid color-mix(in srgb,var(--primary-dark) 13%,var(--border));
+}
+.user-management.um-accounts-section .um-role svg{
+  flex:none;
+  color:currentColor;
+}
+.user-management.um-accounts-section .um-status.active{
+  background:var(--primary-soft);
+  color:var(--primary-dark);
+  border:1px solid color-mix(in srgb,var(--primary-dark) 13%,var(--border));
+}
+.user-management.um-accounts-section .um-status.inactive{
+  border:1px solid var(--border);
+}
+.user-management.um-accounts-section .um-notice{
+  background:var(--primary-soft);
+  color:var(--primary-dark);
+  border:1px solid color-mix(in srgb,var(--primary-dark) 15%,var(--border));
+}
+.user-management.um-accounts-section .um-notice button{
+  color:inherit;
+}
