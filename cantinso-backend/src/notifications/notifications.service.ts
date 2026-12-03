@@ -23,15 +23,25 @@ export class NotificationsService {
    * expiry date and recipient, so repeated polling never spams the inbox.
    */
   private async syncExpiredKitchenLots(user: AuthUser) {
-    if (!['CENTRAL_KITCHEN', 'SCHOOL_KITCHEN'].includes(user.role) || !user.kitchenId) return;
+    if (!['CENTRAL_KITCHEN', 'SCHOOL_KITCHEN'].includes(user.role)) return;
     try {
+      // A school kitchen is owned by its school and may have an older staff
+      // account that has schoolId but not an explicit kitchenId yet.
+      const kitchenId = user.kitchenId ??
+        (user.role === 'SCHOOL_KITCHEN' && user.schoolId
+          ? (await this.prisma.kitchen.findFirst({
+              where: { schoolId: user.schoolId, type: 'SCHOOL', isActive: true },
+              select: { id: true },
+            }))?.id
+          : undefined);
+      if (!kitchenId) return;
       // InventoryLot.expiryDate is a date-only column; compare against today's
       // Vietnam calendar date. A lot expires *after* its stated date ends.
       const today = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
       const expiredBefore = new Date(today + 'T00:00:00.000Z');
       const lots = await this.prisma.inventoryLot.findMany({
         where: {
-          kitchenId: user.kitchenId,
+          kitchenId,
           remainingQty: { gt: 0 },
           expiryDate: { lt: expiredBefore },
         },
@@ -53,7 +63,7 @@ export class NotificationsService {
           ' · Hạn sử dụng ' + lot.expiryDate!.toLocaleDateString('vi-VN', { timeZone: 'UTC' }) +
           '. Còn tồn kho, không được xuất sử dụng; cần kiểm tra và xử lý theo quy trình.',
         targetPath: '/quan-ly-kho',
-        kitchenId: user.kitchenId!,
+        kitchenId,
       }));
       const existing = await this.prisma.userNotification.findMany({
         where: { eventKey: { in: events.map(event => event.eventKey) } },
