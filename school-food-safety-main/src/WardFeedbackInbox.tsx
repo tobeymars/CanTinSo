@@ -172,6 +172,16 @@ export default function WardFeedbackInbox(){
          <span>{file.name}</span>
         </button>)}</div>}</>:<p className="ward-feedback-muted">Không có ảnh đính kèm.</p>}
       </section>
+      <section className="ward-feedback-detail-section">
+       <h4>Giải trình nghiệp vụ của bếp</h4>
+       {detail.data.kitchenExplanations?.length?detail.data.kitchenExplanations.map(note=>
+        <div className="ward-feedback-kitchen-explanation" key={note.id}>
+         <strong>{note.kitchen.name}</strong>
+         <small>{note.author.fullName} · {formatTime(note.createdAt)}</small>
+         <p>{note.content}</p>
+        </div>):<p className="ward-feedback-muted">Chưa có giải trình từ bếp.</p>}
+       <p className="ward-feedback-muted">Đây là thông tin giải trình, không phải kết luận an toàn thực phẩm.</p>
+      </section>
       <section className="ward-feedback-detail-section"><h4>Phản hồi từ Ban Giám hiệu</h4>
        {detail.data.reply?<><p className="ward-feedback-reply">{detail.data.reply}</p>
         <small>Thời điểm phản hồi: {detail.data.repliedAt?formatTime(detail.data.repliedAt):'Chưa ghi nhận'}</small></>:
