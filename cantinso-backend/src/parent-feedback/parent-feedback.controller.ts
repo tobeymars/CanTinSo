@@ -1,9 +1,10 @@
-import { Body, Controller, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Query, Res, UseGuards } from '@nestjs/common';
 import { CurrentUser, AuthUser } from '../common/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../common/roles.guard';
 import { Roles } from '../common/roles.decorator';
 import { ParentFeedbackService } from './parent-feedback.service';
+import type { Response } from 'express';
 @Controller('parent-feedback')
 @UseGuards(JwtAuthGuard,RolesGuard)
 export class ParentFeedbackController {
@@ -26,8 +27,17 @@ export class ParentFeedbackController {
   return this.service.kitchenDetail(actor,id);
  }
  @Post('kitchen/:id/explanation') @Roles('CENTRAL_KITCHEN','SCHOOL_KITCHEN')
- explainKitchen(@CurrentUser() actor:AuthUser,@Param('id') id:string,@Body() body:{content?:string}){
-  return this.service.explainKitchen(actor,id,body?.content);
+ explainKitchen(@CurrentUser() actor:AuthUser,@Param('id') id:string,@Body() body:unknown){
+  return this.service.explainKitchen(actor,id,body);
+ }
+ @Get('explanations/:id/document') @Roles('CENTRAL_KITCHEN','SCHOOL_KITCHEN','SCHOOL_ADMIN','UBND_ADMIN')
+ async explanationDocument(@CurrentUser() actor:AuthUser,@Param('id') id:string,@Res() response:Response){
+  const file=await this.service.downloadExplanation(actor,id);
+  response.setHeader('Content-Type',file.mimeType);
+  response.setHeader('X-Content-Type-Options','nosniff');
+  response.setHeader('Cache-Control','private, no-store');
+  response.setHeader('Content-Disposition',`attachment; filename="giai-trinh.docx"; filename*=UTF-8''${encodeURIComponent(file.fileName)}`);
+  response.send(file.fileData);
  }
  @Get('ward') @Roles('UBND_ADMIN')
  ward(@CurrentUser() actor:AuthUser,@Query() query:{
