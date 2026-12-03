@@ -181,7 +181,7 @@ export default function DishApprovalInbox(){
       <div><small>Định lượng</small><strong>{display(current.dishVersion.recipeSnapshot?.portionWeightGrams,' g/suất')}</strong></div>
       <div><small>Số suất dự kiến</small><strong>{display(current.dishVersion.recipeSnapshot?.expectedQuantity)}</strong></div>
      </div>
-     {current.dishVersion.recipeSnapshot?.description&&<section className="dish-approval-description"><h4>Mô tả món ăn</h4><p>{String(current.dishVersion.recipeSnapshot.description)}</p></section>}
+     {Boolean(current.dishVersion.recipeSnapshot?.description)&&<section className="dish-approval-description"><h4>Mô tả món ăn</h4><p>{String(current.dishVersion.recipeSnapshot.description)}</p></section>}
      <section className="dish-approval-ingredient-section"><div><h4>Thành phần công thức</h4><span>{current.dishVersion.ingredients.length} nguyên liệu</span></div>
       <div className="dish-approval-ingredient-table-wrap"><table><thead><tr><th>Nguyên liệu</th><th>Mã</th><th>Định lượng</th></tr></thead>
        <tbody>{current.dishVersion.ingredients.map((row,index)=><tr key={row.ingredient.code+'-'+index}>
