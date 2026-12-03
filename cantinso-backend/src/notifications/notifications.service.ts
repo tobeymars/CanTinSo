@@ -16,7 +16,52 @@ export class NotificationsService {
       interval(25000).pipe(map(()=>({data:{type:'heartbeat'}}))),
     );
   }
+  /**
+   * Keep expiry notices available even without a cron worker:
+   * the notification bell refreshes this inbox every 30 seconds, and opening
+   * the notification panel also fetches it. Event keys are unique per lot,
+   * expiry date and recipient, so repeated polling never spams the inbox.
+   */
+  private async syncExpiredKitchenLots(user: AuthUser) {
+    if (!['CENTRAL_KITCHEN', 'SCHOOL_KITCHEN'].includes(user.role) || !user.kitchenId) return;
+    try {
+      // InventoryLot.expiryDate is a date-only column; compare against today's
+      // Vietnam calendar date. A lot expires *after* its stated date ends.
+      const today = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      const expiredBefore = new Date(today + 'T00:00:00.000Z');
+      const lots = await this.prisma.inventoryLot.findMany({
+        where: {
+          kitchenId: user.kitchenId,
+          remainingQty: { gt: 0 },
+          expiryDate: { lt: expiredBefore },
+        },
+        select: {
+          id: true, lotCode: true, expiryDate: true,
+          ingredient: { select: { name: true } },
+        },
+        take: 500,
+        orderBy: { expiryDate: 'desc' },
+      });
+      if (!lots.length) return;
+      await this.send(lots.map(lot => ({
+        recipientId: user.sub,
+        eventKey: 'inventory-lot-expired:' + lot.id + ':' +
+          lot.expiryDate!.toISOString().slice(0, 10) + ':' + user.sub,
+        kind: 'INVENTORY_LOT_EXPIRED',
+        title: 'Lô nguyên liệu đã hết hạn',
+        body: lot.ingredient.name + ' · Lô ' + lot.lotCode +
+          ' · Hạn sử dụng ' + lot.expiryDate!.toLocaleDateString('vi-VN', { timeZone: 'UTC' }) +
+          '. Còn tồn kho, không được xuất sử dụng; cần kiểm tra và xử lý theo quy trình.',
+        targetPath: '/quan-ly-kho',
+        kitchenId: user.kitchenId,
+      })));
+    } catch (error) {
+      this.logger.error('Could not check expired kitchen lots for notifications', error);
+    }
+  }
+
   async list(user:AuthUser,unreadOnly:boolean=false){
+    await this.syncExpiredKitchenLots(user);
     const rows=await this.prisma.userNotification.findMany({
       where:{recipientId:user.sub,...(unreadOnly?{readAt:null}:{})},
       orderBy:{createdAt:'desc'},take:100,
