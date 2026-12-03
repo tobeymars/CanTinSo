@@ -90,6 +90,12 @@ export class ParentFeedbackService {
   await this.notifications.forSchool('parent-feedback:'+record.id,schoolId,'PARENT_FEEDBACK',
    'Phụ huynh gửi ý kiến mới','Nhà trường có ý kiến mới cần tiếp nhận và phản hồi.',
    '/phan-anh',actor.sub,'SCHOOL_ADMIN');
+  if(kind==='MEAL_QUALITY_REPORT'){
+   await this.notifications.forSchool('parent-feedback-kitchen:'+record.id,schoolId,
+    'PARENT_FEEDBACK_KITCHEN','Có phản ánh về chất lượng bữa ăn',
+    'Có phản ánh liên quan đến hoạt động bữa ăn của trường đang phục vụ; bếp có thể kiểm tra và gửi giải trình nghiệp vụ.',
+    '/phan-anh',actor.sub,'CENTRAL_KITCHEN');
+  }
   return ParentFeedbackService.present(record);
  }
 
