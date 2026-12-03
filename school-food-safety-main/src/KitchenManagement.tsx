@@ -1,71 +1,121 @@
-import { useEffect, useState } from "react";
-import { AlertCircle, CookingPot } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import {
+  AlertCircle, BadgeCheck, Building2, CalendarDays, ChefHat, Clock3,
+  CookingPot, Hash, MapPin, Phone, RefreshCw, ShieldCheck, Users,
+} from "lucide-react";
 import { getMyKitchen, type MyKitchen } from "./lib/usersApi";
 import { getStoredUser } from "./lib/authApi";
+import "./KitchenManagement.css";
 
 export default function KitchenManagement() {
   const [data, setData] = useState<MyKitchen | null>(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
-  const user = getStoredUser();
+  const role = getStoredUser()?.role;
+  const load = useCallback(async (initial: boolean) => {
+    if (role !== "SCHOOL_ADMIN") return;
+    if (initial) setLoading(true); else setRefreshing(true);
+    setError("");
+    try {
+      setData(await getMyKitchen());
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Không tải được thông tin bếp.");
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, [role]);
 
   useEffect(() => {
-    if (user?.role !== "SCHOOL_ADMIN") {
-      setError("Chức năng này chỉ dành cho tài khoản Ban Giám hiệu.");
-      setLoading(false);
-      return;
-    }
-    let active = true;
-    getMyKitchen()
-      .then((result) => { if (active) setData(result); })
-      .catch((reason) => {
-        if (active) setError(reason instanceof Error ? reason.message : "Không tải được thông tin bếp.");
-      })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, [user?.role]);
+    if (role === "SCHOOL_ADMIN") void load(true);
+    else setLoading(false);
+  }, [role, load]);
 
-  if (user?.role !== "SCHOOL_ADMIN") {
-    return <div className="management-page"><section className="card management-access-denied"><AlertCircle/><h2>Không có quyền truy cập</h2><p>Chức năng quản lý bếp chỉ dành cho Ban Giám hiệu.</p></section></div>;
+  if (role !== "SCHOOL_ADMIN") {
+    return <div className="bgh-kitchen-management">
+      <section className="card bkm-feedback" role="alert">
+        <AlertCircle size={22}/>
+        <div><strong>Không có quyền truy cập</strong><p>Chức năng quản lý bếp chỉ dành cho Ban Giám hiệu.</p></div>
+      </section>
+    </div>;
   }
 
-  return <div className="management-page">
-    <header className="management-page-header">
-      <div>
-        <div className="section-kicker">TỔ CHỨC BẾP PHỤC VỤ NHÀ TRƯỜNG</div>
+  const isCentral = data?.providerType === "CENTRAL";
+  const display = (value: string | null | undefined) => value?.trim() || "Chưa cập nhật";
+  const facts = data ? [
+    {icon:Hash, label:"Mã bếp",value:display(data.kitchen.code)},
+    {icon:MapPin,label:"Phường quản lý",value:display(data.kitchen.ward?.name) === "Chưa cập nhật" ? "Theo hồ sơ trường" : data.kitchen.ward!.name},
+    {icon:Users,label:"Người liên hệ",value:display(data.kitchen.contactName)},
+    {icon:Phone,label:"Điện thoại",value:display(data.kitchen.phone)},
+    {icon:Building2,label:"Địa chỉ bếp",value:display(data.kitchen.address)},
+    {icon:CookingPot,label:"Công suất thiết kế",value:data.kitchen.capacity !== null ? data.kitchen.capacity.toLocaleString("vi-VN") + " suất/ngày" : "Chưa cập nhật"},
+    ...(isCentral && data.startsAt ? [{icon:CalendarDays,label:"Bắt đầu phân công",value:new Date(data.startsAt).toLocaleDateString("vi-VN")}] : []),
+  ] : [];
+
+  return <div className="bgh-kitchen-management">
+    <header className="bkm-page-head">
+      <div className="bkm-page-head-icon"><ChefHat size={23}/></div>
+      <div className="bkm-page-head-copy">
+        <span className="section-kicker">TỔ CHỨC BẾP PHỤC VỤ NHÀ TRƯỜNG</span>
         <h2>Quản lý bếp</h2>
-        <p>Theo dõi bếp trung tâm do UBND phường phân công hoặc hồ sơ bếp nấu tại trường. Việc thay đổi bếp trung tâm phải được UBND thực hiện.</p>
+        <p>Theo dõi đơn vị đang cung cấp bữa ăn và thông tin phân công theo dữ liệu hệ thống.</p>
       </div>
+      <button type="button" className="bkm-refresh" onClick={() => void load(false)} disabled={loading || refreshing}>
+        <RefreshCw size={16} className={refreshing ? "bkm-spin" : ""}/>
+        {refreshing ? "Đang cập nhật" : "Làm mới"}
+      </button>
     </header>
 
-    {loading && <section className="card"><p>Đang tải thông tin bếp từ hệ thống…</p></section>}
-    {error && <section className="card" role="alert"><div className="management-readonly"><AlertCircle size={18}/>{error}</div></section>}
-    {!loading && !error && !data && <section className="card">
-      <div className="empty-state"><CookingPot size={38}/><h3>Trường chưa có bếp đang hoạt động</h3><p>UBND phường chưa phân công bếp trung tâm và hệ thống chưa có hồ sơ bếp nấu tại trường. Vui lòng liên hệ UBND phường để xác nhận mô hình bếp.</p></div>
+    {loading && <div className="bkm-loading" role="status">
+      <div className="bkm-loading-heading"/><div className="bkm-loading-facts"/>
+    </div>}
+    {error && <section className="card bkm-feedback" role="alert">
+      <AlertCircle size={22}/><div><strong>Không tải được thông tin bếp</strong><p>{error}</p></div>
+      <button className="bkm-refresh" type="button" onClick={() => void load(false)}>Thử lại</button>
     </section>}
-    {!loading && !error && data && <section className="card">
-      <div className="card-header">
-        <div>
-          <div className="section-kicker">BẾP ĐANG PHỤC VỤ TRƯỜNG</div>
-          <h2>{data.kitchen.name}</h2>
-          <p>{data.providerType === "CENTRAL" ? "Bếp trung tâm · Được UBND phường phân công" : "Bếp nấu tại trường · Hồ sơ thuộc trường quản lý"}</p>
+    {!loading && !error && !data && <section className="card bkm-empty">
+      <div className="bkm-empty-icon"><CookingPot size={30}/></div>
+      <h3>Chưa có bếp phục vụ được ghi nhận</h3>
+      <p>Trường chưa có bếp trung tâm đang được phân công hoặc chưa có bếp tại trường hoạt động. Kiểm tra hồ sơ bếp và hình thức cung cấp suất ăn.</p>
+    </section>}
+
+    {!loading && !error && data && <>
+      <section className="card bkm-provider">
+        <div className="bkm-provider-banner">
+          <div className="bkm-provider-icon"><CookingPot size={25}/></div>
+          <div className="bkm-provider-title">
+            <span className="bkm-eyebrow">BẾP ĐANG PHỤC VỤ NHÀ TRƯỜNG</span>
+            <h3>{data.kitchen.name}</h3>
+            <p>{isCentral ? "Bếp trung tâm · UBND phường phân công" : "Bếp nấu tại trường · Trường trực tiếp quản lý"}</p>
+          </div>
+          <div className="bkm-provider-badges">
+            <span className="bkm-status"><BadgeCheck size={15}/> Đang hoạt động</span>
+            <span className="bkm-type">{isCentral ? "Bếp trung tâm" : "Bếp tại trường"}</span>
+          </div>
         </div>
-        <span className="supplier-status declared">Đang hoạt động</span>
-      </div>
-      <div className="supplier-document-grid">
-        <div><span>Loại bếp</span><strong>{data.providerType === "CENTRAL" ? "Bếp trung tâm" : "Bếp tại trường"}</strong></div>
-        <div><span>Mã bếp</span><strong>{data.kitchen.code}</strong></div>
-        <div><span>Phường quản lý</span><strong>{data.kitchen.ward?.name ?? "Theo hồ sơ trường"}</strong></div>
-        <div><span>Người liên hệ</span><strong>{data.kitchen.contactName || "Chưa cập nhật"}</strong></div>
-        <div><span>Điện thoại</span><strong>{data.kitchen.phone || "Chưa cập nhật"}</strong></div>
-        <div><span>Địa chỉ</span><strong>{data.kitchen.address || "Chưa cập nhật"}</strong></div>
-        <div><span>Công suất</span><strong>{data.kitchen.capacity ? data.kitchen.capacity.toLocaleString("vi-VN") + " suất/ngày" : "Chưa cập nhật"}</strong></div>
-        {data.providerType === "CENTRAL" && data.startsAt && <div><span>Ngày bắt đầu phân công</span><strong>{new Date(data.startsAt).toLocaleDateString("vi-VN")}</strong></div>}
-      </div>
-      <div className="management-readonly" style={{marginTop:20}}>
-        <AlertCircle size={17}/>
-        <span>{data.providerType === "CENTRAL" ? "Thông tin phân công do UBND phường quản lý. Ban Giám hiệu được xem thông tin bếp đang phục vụ trường; không tự ý đổi hoặc kết thúc phân công." : "Hồ sơ bếp tại trường đang được hiển thị theo dữ liệu hệ thống. Các thao tác cập nhật hồ sơ bếp sẽ được bổ sung theo phân quyền."}</span>
-      </div>
-    </section>}
+
+        <div className="bkm-information-head">
+          <div><h4>Thông tin đơn vị bếp</h4><p>Dữ liệu hồ sơ bếp được liên kết với trường đang đăng nhập.</p></div>
+          <span><ShieldCheck size={15}/> Chỉ xem</span>
+        </div>
+        <dl className="bkm-facts">
+          {facts.map(({icon:Icon,label,value}) => <div className="bkm-fact" key={label}>
+            <span className="bkm-fact-icon"><Icon size={17}/></span>
+            <div><dt>{label}</dt><dd>{value}</dd></div>
+          </div>)}
+        </dl>
+      </section>
+
+      <section className="bkm-policy" aria-label="Phạm vi quản lý bếp">
+        <span className="bkm-policy-icon">{isCentral ? <ShieldCheck size={20}/> : <Clock3 size={20}/>}</span>
+        <div>
+          <strong>{isCentral ? "Phân công thuộc thẩm quyền UBND phường" : "Bếp tại trường thuộc phạm vi quản lý của nhà trường"}</strong>
+          <p>{isCentral
+            ? "Ban Giám hiệu được xem thông tin bếp đang phục vụ trường. Việc thay đổi hoặc kết thúc phân công bếp trung tâm do UBND phường thực hiện."
+            : "Thông tin bếp tại trường được hiển thị theo hồ sơ hiện có. Các thao tác quản lý thực hiện theo phân quyền của nhà trường."}</p>
+        </div>
+      </section>
+    </>}
   </div>;
 }
