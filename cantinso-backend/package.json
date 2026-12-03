@@ -7,6 +7,7 @@
     "test:units": "tsx --test src/supply/quantity-units.spec.ts",
     "test:users-shift": "tsx --test src/users/kitchen-shift-policy.spec.ts",
     "test:users-guardians": "tsx --test src/users/guardian-management.service.spec.ts",
+    "test:users-kitchens": "tsx --test src/users/central-kitchen-management.service.spec.ts",
     "test:stock-vouchers": "tsx --test src/supply/stock-voucher-policy.spec.ts",
     "test:stock-forecast": "tsx --test src/supply/supply-plan.service.spec.ts",
     "test:school-warehouse-access": "tsx --test src/supply/school-warehouse-access.spec.ts",
