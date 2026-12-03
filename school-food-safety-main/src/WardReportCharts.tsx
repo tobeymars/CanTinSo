@@ -53,22 +53,38 @@ function ChartLegend({items}:{items:{label:string;kind:string}[]}){
  return <div className="ward-chart-legend">{items.map(item=><span key={item.kind}><i className={'ward-chart-dot is-'+item.kind}/>{item.label}</span>)}</div>;
 }
 function DailyBars({data}:{data:WardReportInsights}){
- const max=Math.max(1,...data.days.map(row=>row.approvedMeals));
- return <div className="ward-chart-card">
-  <div className="ward-chart-card-heading"><div><h4>Tiến độ bữa ăn theo ngày</h4><p>Chỉ thống kê bữa có thực đơn đã được BGH duyệt.</p></div></div>
-  <ChartLegend items={[{label:'Sẵn sàng',kind:'ready'},{label:'Đang triển khai',kind:'progress'},{label:'Chưa ghi nhận mốc',kind:'pending'}]}/>
-  {data.days.every(row=>row.approvedMeals===0)?<EmptyChart/>:
-  <div className="ward-chart-scroll"><div className="ward-chart-daily" style={{minWidth:Math.max(430,data.days.length*46)}}>
-    {data.days.map(row=><div className="ward-chart-day" key={row.date} title={row.date+': '+row.approvedMeals+' bữa đã duyệt'}>
-      <span className="ward-chart-day-value">{row.approvedMeals||''}</span>
-      <div className="ward-chart-day-column" aria-label={dateLabel(row.date)+': '+row.ready+' sẵn sàng, '+row.progress+' đang triển khai, '+row.notRecorded+' chưa ghi nhận'}>
-        <div className="is-ready" style={{height:(row.ready/max*100)+'%'}}/>
-        <div className="is-progress" style={{height:(row.progress/max*100)+'%'}}/>
-        <div className="is-pending" style={{height:(row.notRecorded/max*100)+'%'}}/>
-      </div>
-      <small>{dateLabel(row.date)}</small>
+ const activeDays=data.days.filter(row=>row.approvedMeals>0);
+ const totalMeals=activeDays.reduce((sum,row)=>sum+row.approvedMeals,0);
+ const totals=activeDays.reduce((result,row)=>({
+  ready:result.ready+row.ready,
+  progress:result.progress+row.progress,
+  notRecorded:result.notRecorded+row.notRecorded,
+ }),{ready:0,progress:0,notRecorded:0});
+ return <div className="ward-chart-card ward-chart-card--timeline">
+  <div className="ward-chart-card-heading"><div><h4>Tiến độ phục vụ theo ngày có bữa ăn</h4>
+   <p>Chỉ hiển thị ngày có thực đơn đã được BGH duyệt, tránh các cột trống không có giá trị so sánh.</p></div></div>
+  {!activeDays.length?<EmptyChart message="Không có bữa ăn được duyệt trong kỳ này."/>:<>
+   <div className="ward-chart-timeline-summary">
+    <div><strong>{number(totalMeals)}</strong><span>Bữa đã duyệt</span></div>
+    <div><strong>{number(activeDays.length)}</strong><span>Ngày có bữa</span></div>
+    <div><strong>{number(totals.ready)}</strong><span>Sẵn sàng</span></div>
+   </div>
+   <ChartLegend items={[{label:'Sẵn sàng',kind:'ready'},{label:'Đang triển khai',kind:'progress'},{label:'Chưa ghi nhận mốc',kind:'pending'}]}/>
+   <div className="ward-chart-timeline">
+    {activeDays.map(row=><div key={row.date} className="ward-chart-timeline-row">
+     <div className="ward-chart-timeline-date"><strong>{dateLabel(row.date)}</strong>
+      <small>{number(row.approvedMeals)} bữa được duyệt</small></div>
+     <div className="ward-chart-timeline-track" role="img"
+      aria-label={dateLabel(row.date)+': '+row.ready+' sẵn sàng, '+row.progress+' đang triển khai, '+row.notRecorded+' chưa ghi nhận mốc'}>
+      {row.ready>0&&<span className="is-ready" style={{width:row.ready/row.approvedMeals*100+'%'}}/>}
+      {row.progress>0&&<span className="is-progress" style={{width:row.progress/row.approvedMeals*100+'%'}}/>}
+      {row.notRecorded>0&&<span className="is-pending" style={{width:row.notRecorded/row.approvedMeals*100+'%'}}/>}
+     </div>
+     <span className="ward-chart-timeline-total">{number(row.ready)}/{number(row.approvedMeals)} sẵn sàng</span>
     </div>)}
-  </div></div>}
+   </div>
+   <p className="ward-chart-timeline-note">{activeDays.length} / {data.days.length} ngày trong kỳ có thực đơn được duyệt. Ngày không có thực đơn được duyệt không được coi là bữa ăn chậm hoặc vi phạm.</p>
+  </>}
  </div>;
 }
 function SchoolBars({data}:{data:WardReportInsights}){
