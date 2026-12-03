@@ -122,3 +122,79 @@
 .dish-grid .dish-card-actions .dish-delete-action:hover{background:#ffe9ed;border-color:#f3c4cc}
 @media(max-width:650px){.dish-grid{padding:14px;gap:15px;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}.dish-grid .dish-card-image{height:180px}.dish-grid .dish-card-content{padding:16px}.dish-grid .dish-card-nutrition{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){.dish-grid .dish-meal-card,.dish-grid .dish-card-image img,.dish-grid .dish-card-actions button{transition:none!important}.dish-grid .dish-meal-card:hover,.dish-grid .dish-meal-card:hover .dish-card-image img{transform:none}}
+
+
+/* Compact dish catalog heading: one clear text group and right-aligned action. */
+.dish-catalog .dish-catalog-hero{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  justify-content:stretch;
+  column-gap:28px;
+  row-gap:12px;
+  min-height:0;
+  margin-bottom:16px;
+  padding:18px 22px;
+  border-radius:14px;
+  background:linear-gradient(105deg,#eff8fb 0%,#f3f8fc 100%);
+  box-shadow:none;
+}
+.dish-catalog .dish-catalog-hero>div:first-child{
+  min-width:0;
+  max-width:690px;
+}
+.dish-catalog .dish-catalog-hero .dish-label{
+  display:block;
+  font-size:9px;
+  letter-spacing:1.05px;
+  line-height:1.45;
+  overflow-wrap:anywhere;
+}
+.dish-catalog .dish-catalog-hero h2{
+  margin:6px 0 5px;
+  font-size:23px;
+  line-height:1.25;
+  letter-spacing:-.4px;
+}
+.dish-catalog .dish-catalog-hero p{
+  max-width:610px;
+  margin:0;
+  font-size:12px;
+  line-height:1.55;
+}
+.dish-catalog .dish-catalog-hero>.dish-create-btn,
+.dish-catalog .dish-catalog-hero>div:not(:first-child){
+  justify-self:end;
+}
+.dish-catalog .dish-catalog-hero .dish-create-btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-height:40px;
+  padding:10px 15px;
+  font-size:12px;
+  line-height:1.2;
+  border-radius:9px;
+  box-shadow:0 3px 9px rgba(16,94,162,.13);
+  white-space:nowrap;
+}
+.dish-catalog .dish-catalog-hero .dish-create-btn:focus-visible{
+  outline:2px solid #176eaa;
+  outline-offset:3px;
+}
+@media(max-width:700px){
+  .dish-catalog .dish-catalog-hero{
+    grid-template-columns:1fr;
+    align-items:start;
+    gap:14px;
+    padding:16px;
+  }
+  .dish-catalog .dish-catalog-hero h2{font-size:21px}
+  .dish-catalog .dish-catalog-hero>div:not(:first-child){justify-self:start}
+  .dish-catalog .dish-catalog-hero .dish-create-btn{min-height:40px}
+}
+@media(max-width:390px){
+  .dish-catalog .dish-catalog-hero .dish-create-btn{width:100%}
+  .dish-catalog .dish-catalog-hero>div:not(:first-child){width:100%}
+}
