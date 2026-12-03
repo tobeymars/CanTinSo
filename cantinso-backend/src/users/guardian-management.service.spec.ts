@@ -77,11 +77,11 @@ test('registration cannot bind an email already assigned to another role', async
 test('existing active guardian is linked transactionally without issuing a token', async () => {
   let linked: unknown;
   const existing = { id: OTHER, role: UserRole.PARENT, fullName: 'Phụ huynh', isActive: true };
-  const tx = { studentGuardianLink: { createMany: async (args: unknown) => { linked = args; } } };
+  const transactionClient = { studentGuardianLink: { createMany: async (args: unknown) => { linked = args; } } };
   const subject = sut({
     student: { findMany: async () => [{ id: STUDENT }] },
     user: { findUnique: async () => existing },
-    $transaction: async (fn: (tx: typeof tx) => Promise<unknown>) => fn(tx),
+    $transaction: async (fn: (client: typeof transactionClient) => Promise<unknown>) => fn(transactionClient),
   });
   const result = await subject.registerGuardian(guardianActor, {
     email: 'Parent@Example.Test', fullName: 'Phụ huynh', studentIds: [STUDENT],
