@@ -43,7 +43,7 @@ export class NotificationsService {
         orderBy: { expiryDate: 'desc' },
       });
       if (!lots.length) return;
-      await this.send(lots.map(lot => ({
+      const events = lots.map(lot => ({
         recipientId: user.sub,
         eventKey: 'inventory-lot-expired:' + lot.id + ':' +
           lot.expiryDate!.toISOString().slice(0, 10) + ':' + user.sub,
@@ -53,8 +53,14 @@ export class NotificationsService {
           ' · Hạn sử dụng ' + lot.expiryDate!.toLocaleDateString('vi-VN', { timeZone: 'UTC' }) +
           '. Còn tồn kho, không được xuất sử dụng; cần kiểm tra và xử lý theo quy trình.',
         targetPath: '/quan-ly-kho',
-        kitchenId: user.kitchenId,
-      })));
+        kitchenId: user.kitchenId!,
+      }));
+      const existing = await this.prisma.userNotification.findMany({
+        where: { eventKey: { in: events.map(event => event.eventKey) } },
+        select: { eventKey: true },
+      });
+      const known = new Set(existing.map(item => item.eventKey));
+      await this.send(events.filter(event => !known.has(event.eventKey)));
     } catch (error) {
       this.logger.error('Could not check expired kitchen lots for notifications', error);
     }
