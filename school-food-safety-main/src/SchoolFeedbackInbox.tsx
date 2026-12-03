@@ -1,7 +1,7 @@
 import {useEffect,useState} from 'react';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
-import {Check,Users} from 'lucide-react';
-import {listSchoolFeedback,replySchoolFeedback} from './lib/parentFeedbackApi';
+import {Check,FileText,Users} from 'lucide-react';
+import {listSchoolFeedback,replySchoolFeedback,downloadKitchenExplanationDocument} from './lib/parentFeedbackApi';
 import './SchoolFeedbackInbox.css';
 
 export default function SchoolFeedbackInbox(){
@@ -48,7 +48,10 @@ export default function SchoolFeedbackInbox(){
      <strong>Giải trình nghiệp vụ từ bếp</strong>
      {item.kitchenExplanations.map(note=><div key={note.id}>
       <small>{note.kitchen.name} · {note.author.fullName} · {new Date(note.createdAt).toLocaleString('vi-VN')}</small>
-      <p>{note.content}</p>
+      {note.fileName&&<button type="button" className="outline school-feedback-doc" onClick={()=>void downloadKitchenExplanationDocument(note.id,note.fileName!).catch(error=>setSubmitError(error instanceof Error?error.message:'Không thể tải văn bản.'))}>
+       <FileText size={16}/> Tải văn bản: {note.fileName}
+      </button>}
+      {note.content&&<p>{note.content}</p>}
      </div>)}
      <small>Chỉ BGH gửi phản hồi chính thức cho phụ huynh. Giải trình này không tự thay đổi trạng thái phản ánh.</small>
     </div>}
