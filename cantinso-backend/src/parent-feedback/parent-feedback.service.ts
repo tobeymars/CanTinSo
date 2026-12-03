@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, UserRole } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -92,6 +92,129 @@ export class ParentFeedbackService {
    '/phan-anh',actor.sub,'SCHOOL_ADMIN');
   return ParentFeedbackService.present(record);
  }
+
+ /** Kitchen receives only feedback for schools that it currently serves.
+  * It cannot change parent feedback status or reply to the parent. */
+ private async kitchenScope(actor:AuthUser) {
+  if(![UserRole.CENTRAL_KITCHEN,UserRole.SCHOOL_KITCHEN].includes(actor.role as UserRole))
+   throw new ForbiddenException('Chỉ tài khoản bếp mới được sử dụng.');
+  const kitchen=await this.prisma.kitchen.findFirst({
+   where:{
+    isActive:true,
+    ...(actor.role===UserRole.CENTRAL_KITCHEN?{type:'CENTRAL'}:{type:'SCHOOL'}),
+    OR:[
+     ...(actor.kitchenId?[{id:actor.kitchenId}]:[]),
+     ...(actor.role===UserRole.SCHOOL_KITCHEN&&actor.schoolId?[{schoolId:actor.schoolId}]:[]),
+    ],
+   },
+   select:{id:true,name:true,schoolId:true,type:true},
+  });
+  if(!kitchen)throw new ForbiddenException('Chưa xác định được bếp đang quản lý.');
+  let schoolIds:string[]=[];
+  if(kitchen.type==='SCHOOL'){
+   if(!kitchen.schoolId || (actor.schoolId&&actor.schoolId!==kitchen.schoolId))
+    throw new ForbiddenException('Bếp tại trường chưa được liên kết đúng trường.');
+   schoolIds=[kitchen.schoolId];
+  }else{
+   const now=new Date();
+   const assignments=await this.prisma.kitchenSchoolAssignment.findMany({
+    where:{kitchenId:kitchen.id,isActive:true,startsAt:{lte:now},
+     OR:[{endsAt:null},{endsAt:{gte:now}}]},
+    select:{schoolId:true},
+   });
+   schoolIds=assignments.map(row=>row.schoolId);
+  }
+  return {kitchen,schoolIds};
+ }
+ async listKitchen(actor:AuthUser,filters:{
+  page?:string;pageSize?:string;schoolId?:string;kind?:string;status?:string;q?:string;from?:string;to?:string;
+ }){
+  const {kitchen,schoolIds}=await this.kitchenScope(actor);
+  const page=parsePositiveInteger(filters.page,1,100000);
+  const pageSize=parsePositiveInteger(filters.pageSize,10,50);
+  const schoolId=filters.schoolId?.trim()||'';
+  if(schoolId&&!schoolIds.includes(schoolId))throw new ForbiddenException('Trường không do bếp phục vụ.');
+  const kind=filters.kind?.trim()||'';
+  if(kind&&!['MENU_SUGGESTION','MEAL_QUALITY_REPORT'].includes(kind))
+   throw new BadRequestException('Loại ý kiến không hợp lệ.');
+  const status=filters.status?.trim()||'';
+  if(status&&!['RECEIVED','REPLIED'].includes(status))
+   throw new BadRequestException('Trạng thái không hợp lệ.');
+  const q=filters.q?.trim()??'';
+  if(q.length>120)throw new BadRequestException('Từ khóa tìm kiếm quá dài.');
+  const from=parseLocalDay(filters.from,false),to=parseLocalDay(filters.to,true);
+  if(from&&to&&from>=to)throw new BadRequestException('Khoảng ngày không hợp lệ.');
+  const where:Prisma.ParentSchoolFeedbackWhereInput={
+   schoolId:{in:schoolId?[schoolId]:schoolIds},
+   ...(kind?{kind}:{}),...(status?{status}:{}),
+   ...(q?{OR:[{content:{contains:q,mode:'insensitive'}},
+     {school:{name:{contains:q,mode:'insensitive'}}}]}:{}),
+   ...(from||to?{createdAt:{...(from?{gte:from}:{}),...(to?{lt:to}:{})}}:{}),
+  };
+  const [total,received,replied,schools,records]=await this.prisma.$transaction([
+   this.prisma.parentSchoolFeedback.count({where}),
+   this.prisma.parentSchoolFeedback.count({where:{...where,status:'RECEIVED'}}),
+   this.prisma.parentSchoolFeedback.count({where:{...where,status:'REPLIED'}}),
+   this.prisma.school.findMany({where:{id:{in:schoolIds}},select:{id:true,name:true},orderBy:{name:'asc'}}),
+   this.prisma.parentSchoolFeedback.findMany({
+    where,orderBy:[{createdAt:'desc'},{id:'desc'}],
+    skip:(page-1)*pageSize,take:pageSize,
+    select:{id:true,schoolId:true,kind:true,content:true,status:true,createdAt:true,
+     repliedAt:true,reply:true,school:{select:{name:true}},
+     kitchenExplanations:{where:{kitchenId:kitchen.id},select:{id:true}}},
+   }),
+  ]);
+  return {kitchen:{id:kitchen.id,name:kitchen.name},schools,total,received,replied,page,pageSize,
+   pages:Math.max(1,Math.ceil(total/pageSize)),
+   items:records.map(row=>({id:row.id,schoolId:row.schoolId,schoolName:row.school.name,
+    kind:row.kind,content:row.content,status:row.status,
+    createdAt:row.createdAt,repliedAt:row.repliedAt,reply:row.reply,
+    explained:row.kitchenExplanations.length>0}))};
+ }
+ async kitchenDetail(actor:AuthUser,id:string){
+  const {kitchen,schoolIds}=await this.kitchenScope(actor);
+  if(!/^[0-9a-f-]{36}$/i.test(id))throw new BadRequestException('Mã phản ánh không hợp lệ.');
+  const row=await this.prisma.parentSchoolFeedback.findFirst({
+   where:{id,schoolId:{in:schoolIds}},
+   select:{id:true,schoolId:true,kind:true,content:true,status:true,createdAt:true,
+    repliedAt:true,reply:true,school:{select:{name:true}},
+    kitchenExplanations:{
+     where:{kitchenId:kitchen.id},select:{id:true,content:true,createdAt:true,
+      kitchen:{select:{name:true}},author:{select:{fullName:true}}},
+    }},
+   },
+  });
+  if(!row)throw new NotFoundException('Phản ánh không thuộc trường bếp đang phục vụ.');
+  return {id:row.id,schoolId:row.schoolId,schoolName:row.school.name,
+   kind:row.kind,content:row.content,status:row.status,createdAt:row.createdAt,
+   repliedAt:row.repliedAt,reply:row.reply,explanation:row.kitchenExplanations[0]??null};
+ }
+ async explainKitchen(actor:AuthUser,id:string,input:unknown){
+  const {kitchen,schoolIds}=await this.kitchenScope(actor);
+  if(!/^[0-9a-f-]{36}$/i.test(id))throw new BadRequestException('Mã phản ánh không hợp lệ.');
+  const content=typeof input==='string'?input.trim():'';
+  if(content.length<20||content.length>3000)
+   throw new BadRequestException('Giải trình cần từ 20 đến 3.000 ký tự.');
+  const record=await this.prisma.parentSchoolFeedback.findFirst({
+   where:{id,schoolId:{in:schoolIds}},select:{id:true,schoolId:true},
+  });
+  if(!record)throw new NotFoundException('Phản ánh không thuộc trường bếp đang phục vụ.');
+  try{
+   await this.prisma.kitchenFeedbackExplanation.create({
+    data:{feedbackId:id,schoolId:record.schoolId,kitchenId:kitchen.id,
+     authorId:actor.sub,content},
+   });
+  }catch(error){
+   if(error instanceof Prisma.PrismaClientKnownRequestError&&error.code==='P2002')
+    throw new ConflictException('Bếp đã gửi giải trình cho phản ánh này. Nội dung đã được lưu trong hồ sơ.');
+   throw error;
+  }
+  await this.notifications.forSchool('kitchen-feedback-explanation:'+id+':'+kitchen.id,
+   record.schoolId,'KITCHEN_FEEDBACK_EXPLANATION','Bếp đã gửi giải trình phản ánh',
+   'Có giải trình nghiệp vụ từ bếp '+kitchen.name+' để BGH xem xét.',
+   '/phan-anh',actor.sub,'SCHOOL_ADMIN');
+  return this.kitchenDetail(actor,id);
+ }
  async listParent(actor:AuthUser){
   this.requireRole(actor,UserRole.PARENT);
   const records=await this.prisma.parentSchoolFeedback.findMany({
@@ -103,8 +226,14 @@ export class ParentFeedbackService {
   const schoolId=this.schoolOfAdmin(actor);
   const records=await this.prisma.parentSchoolFeedback.findMany({
    where:{schoolId},orderBy:{createdAt:'desc'},take:150,
+   include:{kitchenExplanations:{
+    select:{id:true,content:true,createdAt:true,
+     kitchen:{select:{name:true}},author:{select:{fullName:true}}},
+    orderBy:{createdAt:'asc'},
+   }},
   });
-  return records.map(ParentFeedbackService.present);
+  return records.map(record=>({...ParentFeedbackService.present(record),
+   kitchenExplanations:record.kitchenExplanations}));
  }
 
  /** UBND oversight: ward-scoped, read-only feedback with server-side pagination.
@@ -176,7 +305,13 @@ export class ParentFeedbackService {
   return {id:record.id,schoolId:record.schoolId,schoolName:record.school.name,
    kind:record.kind,content:record.content,status:record.status,
    reply:record.reply,createdAt:record.createdAt,repliedAt:record.repliedAt,
-   attachments:Array.isArray(record.attachments)?record.attachments:[]};
+   attachments:Array.isArray(record.attachments)?record.attachments:[],
+   kitchenExplanations:await this.prisma.kitchenFeedbackExplanation.findMany({
+    where:{feedbackId:id,school:{wardId:actor.wardId}},
+    select:{id:true,content:true,createdAt:true,
+     kitchen:{select:{name:true}},author:{select:{fullName:true}}},
+    orderBy:{createdAt:'asc'},
+   })};
  }
 
  async reply(actor:AuthUser,id:string,text:unknown){
