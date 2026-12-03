@@ -14,7 +14,7 @@ async function request<T>(path:string,init:RequestInit={}):Promise<T>{
  return response.json() as Promise<T>;
 }
 export type KitchenExplanation={
- id:string;content:string;createdAt:string;
+ id:string;content:string;createdAt:string;fileName?:string|null;fileSize?:number|null;
  kitchen:{name:string};author:{fullName:string};
 };
 export type SchoolFeedback=Feedback&{reply:string|null;repliedAt:string|null;
@@ -73,7 +73,29 @@ export const listKitchenFeedback=(filters:KitchenFeedbackFilters)=>{
 };
 export const getKitchenFeedback=(id:string)=>
  request<KitchenFeedbackDetail>('/kitchen/'+encodeURIComponent(id));
-export const submitKitchenExplanation=(id:string,content:string)=>
- request<KitchenFeedbackDetail>('/kitchen/'+encodeURIComponent(id)+'/explanation',{
-  method:'POST',body:JSON.stringify({content}),
+export const submitKitchenExplanation=(id:string,input:{
+ note:string;fileName:string;fileBase64:string;
+})=>request<KitchenFeedbackDetail>('/kitchen/'+encodeURIComponent(id)+'/explanation',{
+ method:'POST',body:JSON.stringify(input),
+});
+export async function downloadKitchenExplanationDocument(id:string,fileName:string){
+ const token=getAccessToken();
+ if(!token)throw new Error('Vui lòng đăng nhập.');
+ const response=await fetch(BASE+'/parent-feedback/explanations/'+encodeURIComponent(id)+'/document',{
+  headers:{Authorization:'Bearer '+token},cache:'no-store',
  });
+ if(!response.ok){
+  const body=await response.json().catch(()=>null);
+  throw new Error(body?.message||'Không thể tải văn bản giải trình.');
+ }
+ const blob=await response.blob();
+ const url=URL.createObjectURL(blob);
+ try{
+  const link=document.createElement('a');
+  link.href=url;
+  link.download=fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+ }finally{window.setTimeout(()=>URL.revokeObjectURL(url),2000)}
+}
