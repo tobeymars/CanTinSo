@@ -42,7 +42,13 @@ export class DishesService {
     this.requireKitchenUser(user);
     return this.prisma.ingredient.findMany({
       orderBy: [{ category: 'asc' }, { name: 'asc' }],
-      select: { id: true, code: true, name: true, unit: true, category: true },
+      select: {
+        id: true, code: true, name: true, unit: true, category: true,
+        nutritionProfiles: {
+          where: { nutritionReference: { code: 'MOH-3958-QD-BYT-2025-APPENDIX-7-V1' } },
+          select: { id: true }, take: 1,
+        },
+      },
     });
   }
 
@@ -467,7 +473,22 @@ export class DishesService {
       throw new BadRequestException('Có nguyên liệu không tồn tại trong danh mục chuẩn.');
     }
 
+    // Never certify a new recipe as nutritionally analyzable if any ingredient
+    // lacks the standardized Appendix 7 profile or its quantity/unit is unsupported.
+    const missing = foundIngredients.filter(item => item.nutritionProfiles.length === 0);
+    if (missing.length) {
+      throw new BadRequestException(
+        'Nguyên liệu chưa có dữ liệu dinh dưỡng Phụ lục 7: ' +
+        missing.map(item => item.name).join(', ') + '. Vui lòng chọn nguyên liệu khác.',
+      );
+    }
     const nutritionSnapshot = this.buildNutritionSnapshot(dto.ingredients, foundIngredients);
+    if (!(nutritionSnapshot.coverage as { complete: boolean }).complete) {
+      throw new BadRequestException(
+        'Chưa thể phân tích đầy đủ dinh dưỡng từ nguyên liệu và đơn vị đã chọn. ' +
+        'Vui lòng kiểm tra lại đơn vị g/ml và hồ sơ chuẩn.',
+      );
+    }
 
     return this.prisma.$transaction(async (tx) => {
       const latest = await tx.dishVersion.findFirst({
