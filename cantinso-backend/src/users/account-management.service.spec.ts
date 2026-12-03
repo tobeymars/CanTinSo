@@ -20,7 +20,7 @@ const bgh: AuthUser = {
 const ward: AuthUser = { ...bgh, role: UserRole.UBND_ADMIN, schoolId: null, wardId: WARD };
 const root: AuthUser = { ...bgh, role: UserRole.SUPER_ADMIN, schoolId: null };
 const sut = (db: object) => new AccountManagementService(db as PrismaService);
-const newUser = (role = UserRole.SCHOOL_STAFF): CreateUserDto => ({
+const newUser = (role: UserRole = UserRole.SCHOOL_STAFF): CreateUserDto => ({
   email: 'staff@example.test', password: 'test-only-pass',
   fullName: 'Nhân viên', role, schoolId: SCHOOL,
 });
