@@ -190,7 +190,8 @@ export class SchoolsService {
           ...schoolScope, serviceDate: { gte: from, lt: end },
           ...(input.mealType ? { mealType: input.mealType } : {}),
         },
-        select: { schoolId: true, serviceDate: true, mealType: true, stages: true, checks: true },
+        select: { schoolId: true, serviceDate: true, mealType: true, stages: true, checks: true,
+          kitchen: { select: { type: true } } },
       }),
       // Feedback is timestamped in UTC, and its reporting day is local UTC+7.
       this.prisma.parentSchoolFeedback.findMany({
@@ -277,7 +278,7 @@ export class SchoolsService {
       for (const stage of stages) {
         // School kitchens do not have dispatch/arrival milestones.
         const applicable = ["DISPATCHED", "ARRIVED"].includes(stage.key)
-          ? plan.kitchen?.type === "CENTRAL"
+          ? (plan.kitchen?.type ?? record?.kitchen?.type) === "CENTRAL"
           : true;
         if (applicable) {
           stage.eligible++;
