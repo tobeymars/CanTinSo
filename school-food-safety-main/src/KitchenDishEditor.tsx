@@ -86,8 +86,7 @@ export default function KitchenDishEditor({ school, role, value, onClose, onSave
       return
     }
     const resolved = rows.map(row => {
-      const item = ingredientCatalog.find(candidate => candidate.id === row.inventoryItemId)
-        ?? ingredientCatalog.find(candidate => normalizeCatalogName(candidate.name) === normalizeCatalogName(row.name))
+      const item = eligibleIngredients.find(candidate => candidate.id === row.inventoryItemId)
       return item ? { ingredientId: item.id, ingredientName: item.name, quantity: Number(row.amount), unitCode: row.unit } : null
     })
     if (resolved.some(item => !item)) {
@@ -137,7 +136,8 @@ export default function KitchenDishEditor({ school, role, value, onClose, onSave
   }, [backendNutrition, localNutrition])
   const suggested = useMemo(() => grade === 'KINDERGARTEN' ? [] : suggestMeals(mealType, ageBand, goal, avoid), [mealType, ageBand, goal, avoid, grade])
   const starterSuggestions = useMemo(() => grade === 'KINDERGARTEN' ? [] : suggestMeals(mealType, ageBand, 'BALANCED', []).slice(0, 3), [mealType, ageBand, grade])
-  const catalogItemForRow = (row: IngredientDraft) => ingredientCatalog.find(item => item.id === row.inventoryItemId) ?? ingredientCatalog.find(item => normalizeCatalogName(item.name) === normalizeCatalogName(row.name))
+  const eligibleIngredients = ingredientCatalog.filter(item => item.nutritionProfiles?.length > 0)
+  const catalogItemForRow = (row: IngredientDraft) => eligibleIngredients.find(item => item.id === row.inventoryItemId)
   const linked = rows.filter(row => !!catalogItemForRow(row)).length
   const totalWeight = rows.reduce((sum, row) => sum + (Number(row.amount) || 0), 0)
   const dirty = useMemo(() => JSON.stringify({ name, description, mealType, ageBand, weight, servings, priority, imageUrl, rows: rows.map(row => ({ inventoryItemId: row.inventoryItemId, name: row.name, amount: row.amount, unit: row.unit })), threeStep, retainedSample, supervisor, recordedAt, safetyNote }) !== JSON.stringify({ name: value?.name ?? '', description: value?.description ?? '', mealType: value?.mealType ?? 'LUNCH', ageBand: bandFor(value, school), weight: String(value?.portionWeightGrams ?? 320), servings: String(value?.expectedQuantity ?? 485), priority: String(value?.priority ?? 1), imageUrl: value?.imageUrl ?? '', rows: value?.ingredientRecords.map(row => ({ inventoryItemId: row.inventoryItemId ?? '', name: row.name, amount: String(row.amountPerServing ?? ''), unit: row.unit })) ?? [{ inventoryItemId: '', name: '', amount: '', unit: 'g' }], threeStep: value?.safetyMonitoring.threeStep ?? 'NOT_RECORDED', retainedSample: value?.safetyMonitoring.retainedSample ?? 'NOT_RECORDED', supervisor: value?.safetyMonitoring.supervisor ?? '', recordedAt: value?.safetyMonitoring.recordedAt.slice(0, 16) ?? '', safetyNote: value?.safetyMonitoring.note ?? '' }), [name, description, mealType, ageBand, weight, servings, priority, imageUrl, rows, threeStep, retainedSample, supervisor, recordedAt, safetyNote, school, value])
@@ -160,16 +160,17 @@ export default function KitchenDishEditor({ school, role, value, onClose, onSave
     if (target >= 2) {
       if (!rows.length) return 'Cần ít nhất một nguyên liệu.'
       if (rows.some(row => !row.name.trim() || !Number.isFinite(Number(row.amount)) || Number(row.amount) <= 0)) return 'Nhập đủ tên và định lượng lớn hơn 0 cho từng nguyên liệu.'
-      if (new Set(rows.map(row => row.name.trim().toLocaleLowerCase('vi'))).size !== rows.length) return 'Không được nhập trùng nguyên liệu trong cùng một món.'
-      if (rows.some(row => !catalogItemForRow(row))) return 'Mỗi nguyên liệu phải được chọn từ danh mục chuẩn của hệ thống.'
+      if (new Set(rows.map(row => row.inventoryItemId)).size !== rows.length) return 'Không được chọn trùng nguyên liệu trong cùng một món.'
+      if (rows.some(row => !catalogItemForRow(row))) return 'Mỗi nguyên liệu phải được chọn từ danh mục chuẩn có hồ sơ dinh dưỡng Phụ lục 7.'
+      if (backendNutrition && !backendNutrition.coverage.complete) return 'Còn nguyên liệu hoặc đơn vị chưa phân tích đầy đủ dinh dưỡng. Vui lòng kiểm tra bước Phân tích.'
     }
     return ''
   }
-  const forward = () => { const target = (step + 1) as Step; const reason = step === 1 ? '' : validate(target === 3 ? 2 : target); if (reason) setError(reason); else { setError(''); setStep(target) } }
-  const goTo = (next: Step) => { if (next < step) { setError(''); setStep(next) } else if (next === step) return; else { const reason = validate(next === 2 ? 1 : next === 3 ? 2 : next); if (reason) setError(reason); else { setError(''); setStep(next) } } }
+  const forward = () => { const target = (step + 1) as Step; const reason = validate(target === 3 ? 2 : target); if (reason) setError(reason); else { setError(''); setStep(target) } }
+  const goTo = (next: Step) => { if (next < step) { setError(''); setStep(next) } else if (next === step) return; else { const reason = validate(next === 3 ? 2 : next); if (reason) setError(reason); else { setError(''); setStep(next) } } }
   const applySuggestion = (recipe: typeof suggested[number]) => {
     setName(recipe.title); setDescription(recipe.description)
-    setRows(recipe.ingredients.map(food => { const item = ingredientCatalog.find(catalogItem => catalogItem.name.toLocaleLowerCase('vi') === food.name.toLocaleLowerCase('vi')); return { key: uid(), inventoryItemId: '', name: item?.name ?? food.name, amount: String(food.amount), unit: food.unit } }))
+    setRows(recipe.ingredients.map(food => { const item = eligibleIngredients.find(catalogItem => normalizeCatalogName(catalogItem.name) === normalizeCatalogName(food.name)); return { key: uid(), inventoryItemId: item?.id ?? '', name: item?.name ?? food.name, amount: String(food.amount), unit: food.unit } }))
     setWeight(String(Math.round(recipe.ingredients.reduce((sum, ingredient) => sum + ingredient.amount, 0))))
     setError('')
     setStep(1) // Trở lại định lượng để bếp xác nhận và liên kết lô của công thức gợi ý.
@@ -186,7 +187,7 @@ export default function KitchenDishEditor({ school, role, value, onClose, onSave
     void saveKitchenDish({
       value, name: name.trim(), description: description.trim(), mealType, gradeLevel: grade, ageBand,
       imageUrl, expectedQuantity: Number(servings), portionWeightGrams: Number(weight), priority: Number(priority),
-      safetyMonitoring, ingredients: rows.map(row => ({ ingredientId: catalogItemForRow(row)?.id ?? '', name: row.name.trim(), quantity: Number(row.amount), unitCode: row.unit })),
+      safetyMonitoring, ingredients: rows.map(row => ({ ingredientId: row.inventoryItemId, name: catalogItemForRow(row)?.name ?? '', quantity: Number(row.amount), unitCode: row.unit })),
       ingredientCatalog,
       schoolIds: kitchenContext.kitchen.schools?.map(item => item.school.id) ?? (kitchenContext.kitchen.schoolId ? [kitchenContext.kitchen.schoolId] : []),
     }).then(result => onSaved(name.trim(), !!value, result.submitted)).catch(reason => {
@@ -210,9 +211,21 @@ export default function KitchenDishEditor({ school, role, value, onClose, onSave
             <label className="dish-field">Đơn vị chế biến<input disabled value={actualKitchenName || 'Đang tải thông tin bếp…'} readOnly/></label>
             <label className="dish-field wide">Mô tả và hướng dẫn chế biến <span>*</span><textarea maxLength={500} value={description} onChange={e => setDescription(e.target.value)} rows={4} placeholder="Nguyên liệu chính, chế biến, cách phục vụ, lưu ý dinh dưỡng..." /></label>
           </div></div>}
-          {step === 1 && <div className="dish-editor-section"><div className="dish-section-intro dish-section-inline"><div><h3>Nguyên liệu & định lượng</h3><p>Định lượng trên một suất ăn. Nguyên liệu phải chọn từ danh mục chuẩn trong cơ sở dữ liệu CanTinSo.</p></div><div className="dish-section-buttons"><button className="dish-secondary" type="button" onClick={() => { setError(''); setStep(2) }}><Sparkles size={16}/> Gợi ý công thức</button><button className="dish-secondary" type="button" onClick={() => setRows(items => [...items, newIngredient()])}><Plus size={16}/> Thêm nguyên liệu</button></div></div>
-            <div className="dish-ingredient-list">{rows.map((row, index) => { return <div key={row.key} className="dish-ingredient-item"><div className="dish-ingredient-index"><strong>{String(index + 1).padStart(2, '0')}</strong><button aria-label={`Xóa nguyên liệu ${index + 1}`} type="button" onClick={() => setRows(items => items.filter(item => item.key !== row.key))}><Trash2 size={16}/></button></div><div className="dish-ingredient-content"><div className="dish-fields dish-ingredient-fields"><label className="dish-field">Thực phẩm <span>*</span><input list="dish-editor-food-list" value={row.name} onChange={e => { const item = ingredientCatalog.find(candidate => candidate.name === e.target.value); updateRow(row.key, { name: e.target.value, inventoryItemId: item?.id ?? '' }) }} placeholder="Chọn hoặc nhập tên thực phẩm" /></label><label className="dish-field">Định lượng / suất <span>*</span><div className="dish-inline-amount"><input type="number" min="0.01" step="any" value={row.amount} onChange={e => updateRow(row.key, { amount: e.target.value })}/><select aria-label={`Đơn vị của nguyên liệu ${index + 1}`} value={row.unit} onChange={e => updateRow(row.key, { unit: e.target.value as 'g' | 'ml' })}><option value="g">g</option><option value="ml">ml</option></select></div></label><label className="dish-field wide">Nguyên liệu trong danh mục chuẩn <span>*</span><select value={row.inventoryItemId || catalogItemForRow(row)?.id || ''} onChange={e => { const item = ingredientCatalog.find(candidate => candidate.id === e.target.value); updateRow(row.key, { name: item?.name ?? '', inventoryItemId: item?.id ?? '' }) }}><option value="">Chọn nguyên liệu từ cơ sở dữ liệu</option>{ingredientCatalog.map(item => <option key={item.id} value={item.name}>{item.name} · {item.code} · {item.unit}</option>)}</select></label></div><div className="dish-source-info"><span>Mã nguyên liệu: <b>{catalogItemForRow(row)?.code ?? 'Chưa chọn danh mục'}</b></span><span>Đơn vị chuẩn: <b>{catalogItemForRow(row)?.unit ?? '—'}</b></span></div>{row.name.trim() && !catalogItemForRow(row) && <p className="dish-inline-warning"><AlertTriangle size={14}/> Chưa chọn được nguyên liệu trong danh mục chuẩn. Vui lòng chọn một mục từ danh sách dữ liệu hệ thống.</p>}</div></div> })}</div>
-            <datalist id="dish-editor-food-list">{ingredientCatalog.map(item => <option key={item.id} value={item.name}/>)}</datalist><div className="dish-ingredient-foot"><span><Scale size={16}/> Tổng định lượng đã nhập: <b>{pretty(totalWeight)}</b> <small>(g/ml, cần quy đổi từng nguyên liệu về gam ăn được)</small></span><span>{linked}/{rows.length} nguyên liệu thuộc danh mục chuẩn</span></div>
+          {step === 1 && <div className="dish-editor-section"><div className="dish-section-intro dish-section-inline"><div><h3>Nguyên liệu & định lượng</h3><p>Định lượng trên một suất ăn. Nguyên liệu phải chọn từ danh mục chuẩn trong cơ sở dữ liệu CanTinSo.</p></div><div className="dish-section-buttons"><button className="dish-secondary" type="button" onClick={() => { const reason = validate(2); if(reason) setError(reason); else { setError(''); setStep(2) } }}><Sparkles size={16}/> Phân tích dinh dưỡng</button><button className="dish-secondary" type="button" onClick={() => setRows(items => [...items, newIngredient()])}><Plus size={16}/> Thêm nguyên liệu</button></div></div>
+            <div className="dish-ingredient-list">{rows.map((row, index) => { return <div key={row.key} className="dish-ingredient-item"><div className="dish-ingredient-index"><strong>{String(index + 1).padStart(2, '0')}</strong><button aria-label={`Xóa nguyên liệu ${index + 1}`} type="button" onClick={() => setRows(items => items.filter(item => item.key !== row.key))}><Trash2 size={16}/></button></div><div className="dish-ingredient-content"><div className="dish-fields dish-ingredient-fields"><label className="dish-field wide">Nguyên liệu thuộc danh mục chuẩn <span>*</span>
+  <select value={row.inventoryItemId} onChange={e => {
+    const item = eligibleIngredients.find(candidate => candidate.id === e.target.value)
+    updateRow(row.key, { name: item?.name ?? '', inventoryItemId: item?.id ?? '' })
+  }}>
+    <option value="">Chọn nguyên liệu có dữ liệu dinh dưỡng...</option>
+    {eligibleIngredients.map(item => <option key={item.id} value={item.id}>{item.name} · {item.code} · {item.unit}</option>)}
+  </select>
+</label>
+<label className="dish-field">Định lượng / suất <span>*</span><div className="dish-inline-amount">
+  <input type="number" min="0.01" step="any" value={row.amount} onChange={e => updateRow(row.key, { amount: e.target.value })}/>
+  <select aria-label={`Đơn vị của nguyên liệu ${index + 1}`} value={row.unit} onChange={e => updateRow(row.key, { unit: e.target.value as 'g' | 'ml' })}><option value="g">g</option><option value="ml">ml</option></select>
+</div></label></label></div><div className="dish-source-info"><span>Mã nguyên liệu: <b>{catalogItemForRow(row)?.code ?? 'Chưa chọn danh mục'}</b></span><span>Đơn vị chuẩn: <b>{catalogItemForRow(row)?.unit ?? '—'}</b></span></div>{row.name.trim() && !catalogItemForRow(row) && <p className="dish-inline-warning"><AlertTriangle size={14}/> Chưa chọn được nguyên liệu trong danh mục chuẩn. Vui lòng chọn một mục từ danh sách dữ liệu hệ thống.</p>}</div></div> })}</div>
+            <p className="dish-analysis-note"><CheckCircle2 size={15}/> Có {eligibleIngredients.length} / {ingredientCatalog.length} nguyên liệu trong danh mục đã liên kết hồ sơ dinh dưỡng Phụ lục 7. Chỉ những nguyên liệu đủ hồ sơ mới có thể chọn để tạo công thức.</p><div className="dish-ingredient-foot"><span><Scale size={16}/> Tổng định lượng đã nhập: <b>{pretty(totalWeight)}</b> <small>(g/ml, cần quy đổi từng nguyên liệu về gam ăn được)</small></span><span>{linked}/{rows.length} nguyên liệu thuộc danh mục chuẩn</span></div>
           </div>}
           {step === 2 && <div className="dish-editor-section"><div className="dish-assistant-hero"><Sparkles size={24}/><div><h3>Trợ lý dinh dưỡng học đường</h3><p>Gợi ý theo nhóm lớp và mục tiêu. Bộ tính theo quy tắc, dùng nguyên liệu đối chiếu đúng tên từ Phụ lục 7 Quyết định 3958/QĐ-BYT; không phải AI trực tuyến hay kết luận của chuyên gia.</p></div></div>
             <div className="dish-assistant-controls">
