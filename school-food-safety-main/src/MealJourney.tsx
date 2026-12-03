@@ -7,6 +7,7 @@ import { portionQrDemo, portionTraceUrl, subscribePortionQrUpdates } from './lib
 import { isServerSupervisionScope } from './lib/supervisionApi'
 import type { MealType } from '../packages/domain/portion-qr'
 import readyServingDemo from './assets/ready-service-demo.jpg'
+import './MealJourney.css'
 import breakfastDemo from './assets/dishes/porridge.svg'
 import snackDemo from './assets/dishes/fruit.svg'
 
@@ -74,7 +75,14 @@ export function MealJourneyProgress({
       <Clock3 size={20}/>
     </div>
     <div className="timeline compact" aria-label="Nhật ký vận hành bữa ăn">
-      {entries.map(({status,label,event}) => <div className="timeline-item" key={status}>
+      {entries.map(({status,label,event}, index) => {
+        const next = entries[index + 1]
+        const connector = event?.confirmed && next?.event?.confirmed
+          ? 'completed'
+          : event?.confirmed && next && !next.event?.confirmed
+            ? 'transitioning'
+            : 'idle'
+        return <div className={`timeline-item journey-timeline-item journey-connector--${connector}`} key={status}>
         <span className={`timeline-node ${event?.confirmed ? 'done' : 'pending'}`}>
           {event?.confirmed ? <Check size={14}/> : <Clock3 size={14}/>}
         </span>
@@ -94,7 +102,8 @@ export function MealJourneyProgress({
             </a> : <div className="journey-ready-qr-empty"><QrCode size={22}/><span><strong>QR từng món chưa được phát hành</strong><small>Bếp trung tâm cần phát hành đúng một QR cho mỗi món của bữa.</small></span></div>)}
           </div>}
         </div>
-      </div>)}
+      </div>
+      })}
     </div>
     <div className="journey-footer"><ShieldCheck size={17}/><p>Mỗi bước ghi nhận, thêm một phần an tâm.<br/><span>Trạng thái quy trình không thay kết luận ATTP.</span></p></div>
   </div>
