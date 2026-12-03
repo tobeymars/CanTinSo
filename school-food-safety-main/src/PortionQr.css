@@ -355,3 +355,56 @@
  .real-qr-selected-plan{align-items:flex-start;flex-wrap:wrap}
  .real-qr-selected-plan>small{margin-left:25px}
 }
+
+
+/* Dish QR: approval panel layout, with a clear hierarchy and compact metadata. */
+.real-qr-overview{padding:0!important;overflow:hidden}
+.real-qr-approval-header{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:22px 24px 18px;border-bottom:1px solid var(--border)}
+.real-qr-approval-heading{display:flex;align-items:center;gap:12px;min-width:0}
+.real-qr-approval-heading>.real-qr-step{height:38px;min-width:38px;flex:none;border-radius:11px}
+.real-qr-approval-heading h3{font-size:17px;font-weight:800;letter-spacing:-.25px;color:var(--text);margin:0 0 5px;line-height:1.35}
+.real-qr-approval-heading p{font-size:11.5px;line-height:1.5;color:var(--muted);margin:0}
+.real-qr-approval-header>.real-qr-status{flex:none;padding:9px 12px}
+.real-qr-approval-details{display:grid;grid-template-columns:minmax(210px,1.3fr) repeat(3,minmax(140px,1fr));gap:0;padding:20px 24px}
+.real-qr-approval-detail{display:flex;align-items:center;gap:11px;min-width:0;padding:7px 16px;border-left:1px solid var(--border)}
+.real-qr-approval-detail:first-child{padding-left:0;border-left:0}
+.real-qr-approval-detail-icon,.real-qr-approval-version-icon{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:11px;background:var(--surface-alt);color:var(--primary);font-weight:850;font-size:14px}
+.real-qr-approval-detail>div{display:grid;gap:6px;min-width:0}
+.real-qr-approval-detail small{font-size:10.5px;color:var(--muted);font-weight:650}
+.real-qr-approval-detail strong{font-size:13px;color:var(--text);font-weight:800;line-height:1.45;overflow-wrap:anywhere}
+.real-qr-approval-dishes{margin:0 24px 20px;padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--surface-alt)}
+.real-qr-approval-dishes-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 13px}
+.real-qr-approval-dishes-heading>div{display:flex;align-items:center;gap:9px;min-width:0}
+.real-qr-approval-dishes-heading svg{color:var(--primary);flex:none}
+.real-qr-approval-dishes-heading strong{font-size:12px;font-weight:800;line-height:1.4;color:var(--text)}
+.real-qr-approval-dishes-heading>span{padding:5px 9px;border-radius:8px;background:var(--surface);border:1px solid var(--border);font-size:10.5px;font-weight:750;color:var(--muted);white-space:nowrap}
+.real-qr-approval-dishes-list{display:flex;flex-wrap:wrap;gap:9px}
+.real-qr-approval-dish{display:inline-flex;align-items:center;gap:9px;max-width:100%;min-height:37px;padding:6px 12px 6px 7px;border:1px solid var(--border);border-radius:9px;background:var(--surface)}
+.real-qr-approval-dish>span{display:grid;place-items:center;min-width:25px;height:25px;padding:2px 5px;background:var(--primary-soft);border-radius:6px;color:var(--primary-dark);font-weight:800;font-size:10px}
+.real-qr-approval-dish strong{font-size:11.5px;font-weight:750;line-height:1.4;color:var(--text);overflow-wrap:anywhere}
+.real-qr-approval-dishes-list>p{font-size:12px;margin:0;color:var(--muted)}
+.real-qr-approval-note{display:flex;align-items:flex-start;gap:10px;padding:14px 24px;border-top:1px solid var(--border);background:var(--surface-alt)}
+.real-qr-approval-note svg{flex:none;margin-top:1px;color:var(--primary)}
+.real-qr-approval-note p{margin:0;color:var(--muted);font-size:11.5px;line-height:1.7}
+.real-qr-approval-note strong{color:var(--text);font-weight:800}
+@media(max-width:1080px){
+ .real-qr-approval-details{grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 0}
+ .real-qr-approval-detail:nth-child(3){padding-left:0;border-left:0}
+}
+@media(max-width:650px){
+ .real-qr-approval-header{align-items:flex-start;flex-direction:column;padding:18px 16px;gap:12px}
+ .real-qr-approval-details{padding:17px 16px;gap:14px 0}
+ .real-qr-approval-detail{padding:5px 10px;gap:8px}
+ .real-qr-approval-detail:nth-child(odd){padding-left:0;border-left:0}
+ .real-qr-approval-detail-icon,.real-qr-approval-version-icon{width:33px;height:33px}
+ .real-qr-approval-detail strong{font-size:12px}
+ .real-qr-approval-dishes{margin:0 16px 16px;padding:13px}
+ .real-qr-approval-note{padding:13px 16px}
+}
+@media(max-width:390px){
+ .real-qr-approval-details{grid-template-columns:1fr}
+ .real-qr-approval-detail{padding:6px 0!important;border-left:0!important}
+}
+@media print{
+ .real-qr-overview{display:none!important}
+}
