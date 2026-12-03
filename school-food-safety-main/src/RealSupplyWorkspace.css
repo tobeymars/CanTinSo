@@ -1094,3 +1094,70 @@
  .supply-workspace .supply-expired-alert__content{flex:1 1 calc(100% - 60px)}
  .supply-workspace .supply-expired-alert__action{width:100%}
 }
+
+
+/* Warehouse lot status: high-contrast priority for expired stock with quantity remaining. */
+.supply-workspace .supply-table--lots tbody tr.supply-lot-row{
+  transition:background-color .15s ease;
+}
+.supply-workspace .supply-table--lots .supply-lot-code{font-weight:800}
+.supply-workspace .supply-table--lots tbody tr.supply-lot-row--expired-warning{
+  background:#fff2f1;
+}
+.supply-workspace .supply-table--lots tbody tr.supply-lot-row--expired-warning:hover{
+  background:#ffe8e6;
+}
+.supply-workspace .supply-table--lots tbody tr.supply-lot-row--expired-warning td:first-child{
+  box-shadow:inset 4px 0 0 #c92f2f;
+}
+.supply-workspace .supply-table--lots tbody tr.supply-lot-row--expired-warning .supply-lot-code{
+  color:#aa2020;
+}
+.supply-workspace .supply-table--lots tbody tr.supply-lot-row--expired-isolated{
+  background:#fff9ed;
+}
+.supply-workspace .supply-table--lots tbody tr.supply-lot-row--expired-isolated:hover{
+  background:#fff3dd;
+}
+.supply-workspace .supply-table--lots tbody tr.supply-lot-row--expired-isolated td:first-child{
+  box-shadow:inset 4px 0 0 #d78b27;
+}
+.supply-workspace .supply-table--lots tbody tr.supply-lot-row--depleted{
+  background:#f9fafb;
+}
+.supply-workspace .supply-table--lots .supply-lot-status{
+  display:inline-flex;
+  align-items:center;
+  padding:6px 10px;
+  border-radius:999px;
+  border:1px solid transparent;
+  font-size:11px;
+  font-weight:800;
+  line-height:1.4;
+  white-space:nowrap;
+}
+.supply-workspace .supply-table--lots .supply-lot-status--expired-warning{
+  background:#fee2e2;
+  border-color:#fecaca;
+  color:#a51b1b;
+}
+.supply-workspace .supply-table--lots .supply-lot-status--expired-isolated{
+  background:#ffedd5;
+  border-color:#fed7aa;
+  color:#9a4e0c;
+}
+.supply-workspace .supply-table--lots .supply-lot-status--depleted{
+  background:#edf0f5;
+  border-color:#dfe5ee;
+  color:#637086;
+}
+.supply-workspace .supply-table--lots .supply-lot-status--available{
+  background:#e6f6ec;
+  border-color:#c9ebd4;
+  color:#216342;
+}
+.supply-workspace .supply-table--lots .supply-lot-status--isolated{
+  background:#fff0d8;
+  border-color:#f4d9a7;
+  color:#8e580e;
+}
