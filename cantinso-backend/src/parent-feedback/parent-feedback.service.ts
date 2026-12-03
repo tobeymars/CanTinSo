@@ -188,7 +188,7 @@ export class ParentFeedbackService {
     kitchenExplanations:{
      where:{kitchenId:kitchen.id},
      select:{
-      id:true,content:true,createdAt:true,
+      id:true,content:true,fileName:true,fileSize:true,createdAt:true,
       kitchen:{select:{name:true}},
       author:{select:{fullName:true}},
      },
@@ -200,12 +200,49 @@ export class ParentFeedbackService {
    kind:row.kind,content:row.content,status:row.status,createdAt:row.createdAt,
    repliedAt:row.repliedAt,reply:row.reply,explanation:row.kitchenExplanations[0]??null};
  }
+ private explainDocument(input:unknown){
+  if(!input||typeof input!=='object')throw new BadRequestException('Vui lòng đính kèm tệp Word.');
+  const data=input as Record<string,unknown>;
+  const content=typeof data.note==='string'?data.note.trim():'';
+  if(content.length>500)throw new BadRequestException('Ghi chú tối đa 500 ký tự.');
+  const fileName=typeof data.fileName==='string'?data.fileName.trim():'';
+  if(fileName.length<6||fileName.length>180||!/^([^\\/\u0000-\u001f]+)\.docx$/i.test(fileName))
+   throw new BadRequestException('Chỉ hỗ trợ tệp Word .docx, tên tệp tối đa 180 ký tự.');
+  const fileBase64=data.fileBase64;
+  if(typeof fileBase64!=='string'||!fileBase64||fileBase64.length>4_200_000
+    ||! /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(fileBase64))
+   throw new BadRequestException('Dữ liệu tệp Word không hợp lệ hoặc vượt quá 3 MB.');
+  const bytes=Buffer.from(fileBase64,'base64');
+  if(!bytes.length||bytes.length>3*1024*1024||bytes[0]!==0x50||bytes[1]!==0x4b
+    ||bytes[2]!==0x03||bytes[3]!==0x04)
+   throw new BadRequestException('Tệp phải là tài liệu Word .docx hợp lệ, tối đa 3 MB.');
+  return {content,fileName,fileData:bytes,fileMime:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',fileSize:bytes.length};
+ }
+ async downloadExplanation(actor:AuthUser,id:string){
+  if(!/^[0-9a-f-]{36}$/i.test(id))throw new BadRequestException('Mã giải trình không hợp lệ.');
+  const record=await this.prisma.kitchenFeedbackExplanation.findUnique({
+   where:{id},select:{id:true,kitchenId:true,schoolId:true,fileData:true,fileName:true,fileMime:true},
+  });
+  if(!record||!record.fileData||!record.fileName)throw new NotFoundException('Không tìm thấy tệp Word giải trình.');
+  if(actor.role===UserRole.SCHOOL_ADMIN){
+   if(!actor.schoolId||actor.schoolId!==record.schoolId)throw new ForbiddenException('Không có quyền xem văn bản.');
+  }else if(actor.role===UserRole.UBND_ADMIN){
+   if(!actor.wardId)throw new ForbiddenException('Tài khoản chưa được gán địa bàn.');
+   const school=await this.prisma.school.findFirst({
+    where:{id:record.schoolId,wardId:actor.wardId},select:{id:true},
+   });
+   if(!school)throw new ForbiddenException('Văn bản không thuộc phường quản lý.');
+  }else if(actor.role===UserRole.CENTRAL_KITCHEN||actor.role===UserRole.SCHOOL_KITCHEN){
+   const {kitchen,schoolIds}=await this.kitchenScope(actor);
+   if(kitchen.id!==record.kitchenId||!schoolIds.includes(record.schoolId))
+    throw new ForbiddenException('Văn bản không thuộc phạm vi bếp.');
+  }else throw new ForbiddenException('Tài khoản không có quyền tải văn bản.');
+  return {fileName:record.fileName,fileData:Buffer.from(record.fileData),mimeType:record.fileMime!};
+ }
  async explainKitchen(actor:AuthUser,id:string,input:unknown){
   const {kitchen,schoolIds}=await this.kitchenScope(actor);
   if(!/^[0-9a-f-]{36}$/i.test(id))throw new BadRequestException('Mã phản ánh không hợp lệ.');
-  const content=typeof input==='string'?input.trim():'';
-  if(content.length<20||content.length>3000)
-   throw new BadRequestException('Giải trình cần từ 20 đến 3.000 ký tự.');
+  const {content,fileName,fileData,fileMime,fileSize}=this.explainDocument(input);
   const record=await this.prisma.parentSchoolFeedback.findFirst({
    where:{id,schoolId:{in:schoolIds}},select:{id:true,schoolId:true},
   });
@@ -213,7 +250,7 @@ export class ParentFeedbackService {
   try{
    await this.prisma.kitchenFeedbackExplanation.create({
     data:{feedbackId:id,schoolId:record.schoolId,kitchenId:kitchen.id,
-     authorId:actor.sub,content},
+     authorId:actor.sub,content,fileName,fileData,fileMime,fileSize},
    });
   }catch(error){
    if(error instanceof Prisma.PrismaClientKnownRequestError&&error.code==='P2002')
@@ -238,7 +275,7 @@ export class ParentFeedbackService {
   const records=await this.prisma.parentSchoolFeedback.findMany({
    where:{schoolId},orderBy:{createdAt:'desc'},take:150,
    include:{kitchenExplanations:{
-    select:{id:true,content:true,createdAt:true,
+    select:{id:true,content:true,fileName:true,fileSize:true,createdAt:true,
      kitchen:{select:{name:true}},author:{select:{fullName:true}}},
     orderBy:{createdAt:'asc'},
    }},
@@ -319,7 +356,7 @@ export class ParentFeedbackService {
    attachments:Array.isArray(record.attachments)?record.attachments:[],
    kitchenExplanations:await this.prisma.kitchenFeedbackExplanation.findMany({
     where:{feedbackId:id,school:{wardId:actor.wardId}},
-    select:{id:true,content:true,createdAt:true,
+    select:{id:true,content:true,fileName:true,fileSize:true,createdAt:true,
      kitchen:{select:{name:true}},author:{select:{fullName:true}}},
     orderBy:{createdAt:'asc'},
    })};
