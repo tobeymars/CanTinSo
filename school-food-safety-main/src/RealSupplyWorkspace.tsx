@@ -246,7 +246,21 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
     setIssueInspection(emptyInspection());setIssueEvidences([])
     setError('')
   }
-  const matchedLots=(lots.data??[]).filter(lot=>(lot.lotCode+' '+lot.ingredient.name+' '+lot.supplier.name).toLocaleLowerCase('vi').includes(lotSearch.toLocaleLowerCase('vi')))
+  // Highlight actionable, expired stock first; empty lots remain visually secondary.
+  const lotVisualState=(lot:SupplyLot)=>{
+    if(lot.remainingQty<=0||lot.status==='DEPLETED')return 'depleted' as const
+    if(expired(lot.expiryDate)){
+      return lot.status==='QUARANTINED'||lot.status==='EXPIRED'
+        ? 'expired-isolated' as const : 'expired-warning' as const
+    }
+    return lot.status==='AVAILABLE'?'available' as const:'isolated' as const
+  }
+  const lotUrgency:Record<ReturnType<typeof lotVisualState>,number>={
+    'expired-warning':0,'expired-isolated':1,isolated:2,available:3,depleted:4
+  }
+  const matchedLots=(lots.data??[])
+    .filter(lot=>(lot.lotCode+' '+lot.ingredient.name+' '+lot.supplier.name).toLocaleLowerCase('vi').includes(lotSearch.toLocaleLowerCase('vi')))
+    .sort((a,b)=>lotUrgency[lotVisualState(a)]-lotUrgency[lotVisualState(b)] || (a.expiryDate??'9999').localeCompare(b.expiryDate??'9999'))
   const lotPageCount=Math.max(1,Math.ceil(matchedLots.length/lotPageSize))
   const currentLotPage=Math.min(lotPage,lotPageCount)
   const visibleLots=matchedLots.slice((currentLotPage-1)*lotPageSize,currentLotPage*lotPageSize)
@@ -501,7 +515,12 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
 
         {lots.data?.length===0&&<p className="muted">Bếp chưa có lô nguyên liệu thật. Hãy tạo nhà cung cấp và nhập kho.</p>}
         <div className="supply-table-scroll"><table className="supply-table supply-table--lots"><thead><tr><th>Lô</th><th>Nguyên liệu</th><th>Nhà cung cấp</th><th>Tồn</th><th>Hạn dùng</th><th>Trạng thái</th><th></th></tr></thead><tbody>
-        {visibleLots.map(lot=><tr key={lot.id}><td><strong>{lot.lotCode}</strong><small style={{display:'block'}}>{lot.storageLocation||'Chưa cập nhật vị trí'}</small></td><td>{lot.ingredient.name}</td><td>{lot.supplier.name}</td><td><strong>{readableStockQuantity(lot.remainingQty,lot.unit)}</strong>{readableStockQuantity(lot.remainingQty,lot.unit)!==fmt(lot.remainingQty)+' '+lot.unit&&<small style={{display:'block'}}>Số liệu kho: {fmt(lot.remainingQty)} {lot.unit}</small>}</td><td>{date(lot.expiryDate)}</td><td>{lot.remainingQty<=0||lot.status==='DEPLETED'?'Đã hết':expired(lot.expiryDate)?(lot.status==='QUARANTINED'||lot.status==='EXPIRED'?'Quá hạn · đã cách ly':'Quá hạn · cần cách ly'):lot.status==='AVAILABLE'?'Có thể xuất':'Cách ly / tạm ngưng'}</td><td><div style={{display:'flex',gap:5,flexWrap:'wrap'}}>
+        {visibleLots.map(lot=><tr key={lot.id} className={`supply-lot-row supply-lot-row--${lotVisualState(lot)}`}><td><strong className="supply-lot-code">{lot.lotCode}</strong><small style={{display:'block'}}>{lot.storageLocation||'Chưa cập nhật vị trí'}</small></td><td>{lot.ingredient.name}</td><td>{lot.supplier.name}</td><td><strong>{readableStockQuantity(lot.remainingQty,lot.unit)}</strong>{readableStockQuantity(lot.remainingQty,lot.unit)!==fmt(lot.remainingQty)+' '+lot.unit&&<small style={{display:'block'}}>Số liệu kho: {fmt(lot.remainingQty)} {lot.unit}</small>}</td><td>{date(lot.expiryDate)}</td><td><span className={`supply-lot-status supply-lot-status--${lotVisualState(lot)}`}>
+          {lotVisualState(lot)==='expired-warning'?'⚠ Quá hạn · cần cách ly':
+           lotVisualState(lot)==='expired-isolated'?'● Quá hạn · đã cách ly':
+           lotVisualState(lot)==='depleted'?'Đã hết':
+           lotVisualState(lot)==='available'?'Có thể xuất':'Cách ly / tạm ngưng'}
+        </span></td><td><div style={{display:'flex',gap:5,flexWrap:'wrap'}}>
           {canEdit&&lot.status==='AVAILABLE'&&!expired(lot.expiryDate)&&lot.remainingQty>0&&<button type="button" className="outline" onClick={()=>{setIssuePlanLink(null);setIssueLot(lot);setIssue({...emptyIssue(),unit:preferredReceiptUnit(lot.unit,lot.remainingQty)})}}>Xuất lô</button>}
           {canEdit&&lot.status!=='DEPLETED'&&<button type="button" className="outline" onClick={()=>{setMoveLot(lot);setNewLocation(lot.storageLocation??'');setMoveReason('');setSection('transfers')}}>Chuyển vị trí</button>}
           {canEdit&&lot.remainingQty>0&&(lot.status==='AVAILABLE'||(lot.status==='QUARANTINED'&&!expired(lot.expiryDate)))&&<button type="button" className="outline" onClick={()=>{setStatusLot(lot);setStatusReason('')}}>{lot.status==='QUARANTINED'?'Mở cách ly':'Cách ly'}</button>}
