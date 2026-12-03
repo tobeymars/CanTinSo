@@ -40,7 +40,7 @@
 .sif-lifecycle-items strong{font-size:14px;overflow-wrap:anywhere}
 .sif-lifecycle-items small{font-size:12px;color:#52657e;line-height:1.6;overflow-wrap:anywhere}
 .sif-lifecycle-items article>div:last-child{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
-.sif-complete{color:#186b50;font-size:12px;font-weight:650;overflow-wrap:anywhere}
+.sif-complete{color:var(--primary-dark);font-size:12px;font-weight:650;overflow-wrap:anywhere}
 .sif-lifecycle-form{display:grid;gap:12px;padding:14px;border:1px solid #cadbef;background:#fff;border-radius:12px}
 .sif-lifecycle-form label{display:grid;gap:6px;font-size:13px;font-weight:650;min-width:0}
 .sif-lifecycle-form :is(input:not([type=checkbox]),textarea){width:100%;min-width:0;box-sizing:border-box;border:1px solid #cbd7e6;border-radius:9px;padding:10px;font:inherit;color:#132b46}
