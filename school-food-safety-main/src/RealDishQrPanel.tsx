@@ -163,7 +163,7 @@ export default function RealDishQrPanel() {
         <div className="real-qr-section-title"><div><span className="real-qr-step">03</span><h3>Phát hành mã QR</h3></div>{missingCount !== null && <span className="real-qr-missing">{missingCount > 0 ? `Còn thiếu ${missingCount} mã` : 'Đã đủ mã'}</span>}</div>
         <div className="real-qr-issue-content"><p>Mã được tạo riêng cho từng món ăn và nhóm tuổi. Không phát hành trùng mã đã tồn tại.</p><div className="real-qr-issue-buttons">
           <button type="button" className="real-qr-btn real-qr-btn-primary" disabled={busy || registry.plan.status !== 'APPROVED' || missingCount === null || missingCount === 0} onClick={() => void mutate('issue')}><QrCode size={17}/>{registry.records.length ? 'Bổ sung QR còn thiếu' : 'Phát hành QR'}</button>
-          <button type="button" className="real-qr-btn real-qr-btn-outline" disabled={busy || !active.length} onClick={() => window.print()}><Printer size={17}/> In mã QR</button>
+          <button type="button" className="real-qr-btn real-qr-btn-outline" disabled={busy || !rows.length} onClick={() => window.print()} title="In các mã đang hiển thị ở trang hiện tại"><Printer size={17}/> In trang mã đang xem</button>
         </div></div>
         {missingCount === null && <p className="real-qr-hint">Backend chưa trả về số lượng mã cần phát hành. Hãy khởi động lại backend phiên bản mới.</p>}
       </section>}
