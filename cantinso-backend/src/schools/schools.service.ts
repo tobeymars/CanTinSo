@@ -129,6 +129,196 @@ export class SchoolsService {
     };
   }
 
+  /** Aggregated chart data for UBND only; max 31 calendar days per request. */
+  async wardReportInsights(
+    user: AuthUser,
+    input: { from?: string; to?: string; schoolId?: string; mealType?: string },
+  ) {
+    if (user.role !== UserRole.UBND_ADMIN || !user.wardId) {
+      throw new ForbiddenException("Chỉ UBND được xem thống kê thuộc phường quản lý.");
+    }
+    const parseDate = (raw: string | undefined) => {
+      if (!raw || !/^\d{4}-\d{2}-\d{2}$/.test(raw))
+        throw new ForbiddenException("Ngày thống kê không hợp lệ.");
+      const value = new Date(raw + "T00:00:00.000Z");
+      if (!Number.isFinite(value.getTime()) || value.toISOString().slice(0, 10) !== raw)
+        throw new ForbiddenException("Ngày thống kê không hợp lệ.");
+      return value;
+    };
+    const from = parseDate(input.from);
+    const to = parseDate(input.to);
+    const spanDays = Math.round((to.getTime() - from.getTime()) / 86400000) + 1;
+    if (spanDays < 1 || spanDays > 31) {
+      throw new ForbiddenException("Chỉ xem tối đa 31 ngày liên tiếp mỗi lần.");
+    }
+    const allowedMeals = ["BREAKFAST", "LUNCH", "SNACK", "DINNER"];
+    if (input.mealType && !allowedMeals.includes(input.mealType)) {
+      throw new ForbiddenException("Loại bữa ăn không hợp lệ.");
+    }
+    if (input.schoolId && !/^[0-9a-f-]{36}$/i.test(input.schoolId)) {
+      throw new ForbiddenException("Mã trường không hợp lệ.");
+    }
+    const wardId = user.wardId;
+    const schools = await this.prisma.school.findMany({
+      where: { wardId },
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+    });
+    if (input.schoolId && !schools.some(school => school.id === input.schoolId)) {
+      throw new ForbiddenException("Trường không thuộc phạm vi quản lý.");
+    }
+    const end = new Date(to.getTime() + 86400000);
+    const schoolScope = { school: { wardId }, ...(input.schoolId ? { schoolId: input.schoolId } : {}) };
+    const [plans, supervision, feedback] = await Promise.all([
+      this.prisma.mealPlan.findMany({
+        where: {
+          ...schoolScope, serviceDate: { gte: from, lt: end },
+          ...(input.mealType ? { mealType: input.mealType as "BREAKFAST" | "LUNCH" | "SNACK" | "DINNER" } : {}),
+          revisions: { some: { status: "APPROVED" } },
+        },
+        select: {
+          id: true, schoolId: true, serviceDate: true, mealType: true,
+          kitchen: { select: { type: true } },
+          revisions: {
+            where: { status: "APPROVED" }, orderBy: { revisionNo: "desc" }, take: 1,
+            select: { ageGroups: { select: { plannedServings: true } } },
+          },
+        },
+      }),
+      this.prisma.supervisionMeal.findMany({
+        where: {
+          ...schoolScope, serviceDate: { gte: from, lt: end },
+          ...(input.mealType ? { mealType: input.mealType } : {}),
+        },
+        select: { schoolId: true, serviceDate: true, mealType: true, stages: true, checks: true },
+      }),
+      // Feedback is timestamped in UTC, and its reporting day is local UTC+7.
+      this.prisma.parentSchoolFeedback.findMany({
+        where: {
+          ...schoolScope,
+          createdAt: {
+            gte: new Date(from.getTime() - 7 * 3600000),
+            lt: new Date(end.getTime() - 7 * 3600000),
+          },
+        },
+        select: { schoolId: true, status: true, createdAt: true },
+      }),
+    ]);
+    type DayRow = {
+      date: string; approvedMeals: number; plannedServings: number;
+      ready: number; progress: number; notRecorded: number;
+      feedbackTotal: number; feedbackReplied: number;
+    };
+    type SchoolRow = {
+      schoolId: string; schoolName: string; plannedServings: number;
+      approvedMeals: number; readyMeals: number; feedbackTotal: number;
+    };
+    const days: DayRow[] = Array.from({ length: spanDays }, (_, index) => ({
+      date: new Date(from.getTime() + index * 86400000).toISOString().slice(0, 10),
+      approvedMeals: 0, plannedServings: 0, ready: 0, progress: 0,
+      notRecorded: 0, feedbackTotal: 0, feedbackReplied: 0,
+    }));
+    const dayMap = new Map(days.map(row => [row.date, row]));
+    const schoolMap = new Map<string, SchoolRow>(
+      schools.filter(school => !input.schoolId || school.id === input.schoolId).map(school => [
+        school.id,
+        { schoolId: school.id, schoolName: school.name, plannedServings: 0,
+          approvedMeals: 0, readyMeals: 0, feedbackTotal: 0 },
+      ]),
+    );
+    const supervisionKey = (schoolId: string, date: string, mealType: string) =>
+      schoolId + "|" + date + "|" + mealType;
+    const records = new Map(supervision.map(item => [
+      supervisionKey(item.schoolId, item.serviceDate.toISOString().slice(0, 10), item.mealType), item,
+    ] as const));
+    const checkIds = [
+      { key: "ingredient_receipt", label: "Kiểm thực bước 1" },
+      { key: "processing", label: "Kiểm thực bước 2" },
+      { key: "before_serving", label: "Kiểm thực bước 3" },
+      { key: "food_sample", label: "Lưu mẫu thức ăn" },
+    ];
+    const checks = checkIds.map(item => ({
+      ...item, confirmed: 0, reported: 0, notRecorded: 0,
+    }));
+    const stages = [
+      { key: "DISPATCHED", label: "Xuất bếp", confirmed: 0, eligible: 0 },
+      { key: "ARRIVED", label: "Đến trường", confirmed: 0, eligible: 0 },
+      { key: "PLATED", label: "Ra món", confirmed: 0, eligible: 0 },
+      { key: "READY", label: "Sẵn sàng phục vụ", confirmed: 0, eligible: 0 },
+    ];
+    const object = (raw: unknown): Record<string, unknown> =>
+      raw && typeof raw === "object" && !Array.isArray(raw)
+        ? raw as Record<string, unknown> : {};
+    const confirmedStage = (raw: unknown) => {
+      const value = object(raw);
+      return value.confirmed === true &&
+        value.revisionRequested !== true && value.needsAttention !== true;
+    };
+    for (const plan of plans) {
+      const date = plan.serviceDate.toISOString().slice(0, 10);
+      const day = dayMap.get(date);
+      const school = schoolMap.get(plan.schoolId);
+      if (!day || !school) continue;
+      const servings = plan.revisions[0]?.ageGroups.reduce(
+        (sum, group) => sum + group.plannedServings, 0,
+      ) ?? 0;
+      day.approvedMeals++;
+      day.plannedServings += servings;
+      school.approvedMeals++;
+      school.plannedServings += servings;
+      const record = records.get(supervisionKey(plan.schoolId, date, plan.mealType));
+      const stageData = object(record?.stages);
+      const ready = confirmedStage(stageData.READY);
+      const progressing = ["DISPATCHED", "ARRIVED", "PLATED"]
+        .some(key => confirmedStage(stageData[key]));
+      if (ready) { day.ready++; school.readyMeals++; }
+      else if (progressing) day.progress++;
+      else day.notRecorded++;
+      for (const stage of stages) {
+        // School kitchens do not have dispatch/arrival milestones.
+        const applicable = ["DISPATCHED", "ARRIVED"].includes(stage.key)
+          ? plan.kitchen?.type === "CENTRAL"
+          : true;
+        if (applicable) {
+          stage.eligible++;
+          if (confirmedStage(stageData[stage.key])) stage.confirmed++;
+        }
+      }
+      const checkData = object(record?.checks);
+      for (const check of checks) {
+        const status = object(checkData[check.key]).status;
+        if (status === "confirmed" || status === "CONFIRMED") check.confirmed++;
+        else if (status === "reported") check.reported++;
+        else check.notRecorded++;
+      }
+    }
+    for (const item of feedback) {
+      const date = new Date(item.createdAt.getTime() + 7 * 3600000)
+        .toISOString().slice(0, 10);
+      const day = dayMap.get(date);
+      const school = schoolMap.get(item.schoolId);
+      if (!day || !school) continue;
+      day.feedbackTotal++;
+      school.feedbackTotal++;
+      if (item.status === "REPLIED") day.feedbackReplied++;
+    }
+    return {
+      from: input.from, to: input.to, schools: [...schoolMap.values()],
+      days, stages, checks,
+      feedback: {
+        total: feedback.length,
+        replied: feedback.filter(item => item.status === "REPLIED").length,
+        received: feedback.filter(item => item.status !== "REPLIED").length,
+      },
+      notes: {
+        plannedServings: "Suất dự kiến theo phiên bản thực đơn đã duyệt.",
+        supervision: "Chỉ tính các mốc xác nhận, không suy diễn mốc chưa ghi nhận.",
+        checks: "Trạng thái ghi nhận hồ sơ kiểm thực không phải kết luận an toàn thực phẩm.",
+        feedback: "Trạng thái phản hồi tính tại thời điểm xem cho ý kiến gửi trong kỳ.",
+      },
+    };
+  }
+
   async getMySchool(user: AuthUser) {
     if ((user.role !== UserRole.SCHOOL_ADMIN && user.role !== UserRole.SCHOOL_KITCHEN) || !user.schoolId) {
       throw new ForbiddenException("Tài khoản chưa được gán trường.");
