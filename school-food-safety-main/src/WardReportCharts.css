@@ -78,3 +78,30 @@
  .ward-chart-check{grid-template-columns:1fr 1fr 57px}
  .ward-chart-footer{align-items:stretch;flex-direction:column;padding:14px 18px}
 }
+
+
+/* Daily meal timeline: compare recorded statuses without sparse equal-height columns. */
+.ward-chart-card--timeline{display:flex;flex-direction:column}
+.ward-chart-timeline-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:18px 0 3px}
+.ward-chart-timeline-summary>div{display:flex;flex-direction:column;gap:4px;padding:11px 12px;background:var(--surface-alt);border:1px solid var(--border);border-radius:10px;min-width:0}
+.ward-chart-timeline-summary strong{font-size:20px;line-height:1.25;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums}
+.ward-chart-timeline-summary span{font-size:10.5px;color:var(--muted);line-height:1.5}
+.ward-chart-timeline{display:grid;gap:0;max-height:330px;overflow-y:auto;scrollbar-width:thin;margin-top:1px}
+.ward-chart-timeline-row{display:grid;grid-template-columns:minmax(100px,130px) minmax(80px,1fr) minmax(100px,120px);align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--border)}
+.ward-chart-timeline-date{display:flex;flex-direction:column;gap:4px;min-width:0}
+.ward-chart-timeline-date strong{font-size:12px;color:var(--text);font-weight:800;font-variant-numeric:tabular-nums}
+.ward-chart-timeline-date small{font-size:10.5px;color:var(--muted);line-height:1.4}
+.ward-chart-timeline-track{display:flex;align-items:stretch;width:100%;height:15px;border-radius:6px;background:var(--surface-alt);overflow:hidden;border:1px solid var(--border)}
+.ward-chart-timeline-track>span{height:100%;display:block;flex:none}
+.ward-chart-timeline-track .is-ready{background:#28946f}
+.ward-chart-timeline-track .is-progress{background:#e3a24a}
+.ward-chart-timeline-track .is-pending{background:#c7d1dd}
+.ward-chart-timeline-total{font-size:10.5px;white-space:nowrap;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.ward-chart-card .ward-chart-timeline-note{padding-top:12px;color:var(--muted);font-size:10.5px;line-height:1.6}
+@media(max-width:540px){
+ .ward-chart-timeline-summary{gap:6px}
+ .ward-chart-timeline-summary>div{padding:9px}
+ .ward-chart-timeline-summary strong{font-size:18px}
+ .ward-chart-timeline-row{grid-template-columns:75px minmax(60px,1fr);gap:8px}
+ .ward-chart-timeline-total{grid-column:2;justify-self:end}
+}
