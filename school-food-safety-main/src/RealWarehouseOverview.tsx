@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Boxes, ClipboardList, Clock3, PackageCheck, ShieldAlert, Truck, Wallet } from 'lucide-react'
+import { ArrowRight, Boxes, ClipboardList, Clock3, PackageCheck, ShieldAlert, Truck, Wallet } from 'lucide-react'
 import type { SupplyFinance,SupplyLot,SupplyMovement,SupplyMinimum } from './lib/supplyApi'
 import { convertReceiptQuantity, readableStockQuantity } from './lib/supervisionUnits'
 
@@ -79,7 +79,20 @@ export default function RealWarehouseOverview({lots,movements,finance,minimums,o
     {low.map(row=><p key={row.ingredientId} className="muted">{row.ingredient.name}: còn {readableStockQuantity(stockByIngredient.get(row.ingredientId)??0,row.ingredient.unit)}, định mức {readableStockQuantity(Number(row.minimumQty),row.ingredient.unit)}</p>)}
     <button type="button" className="outline" onClick={()=>onOpen('stock')}>Kiểm tra tồn kho</button>
   </section>}
-  {expired.length>0&&<section className="card supply-panel supply-warning-panel"><strong>Chú ý: Có {expired.length} lô quá hạn</strong><p className="muted">Không được xuất các lô quá hạn. Kiểm tra và xử lý theo quy trình cách ly.</p><button type="button" className="outline" onClick={()=>onOpen('lots')}>Xem lô cần xử lý</button></section>}
+  {expired.length>0&&<section className="card supply-expired-alert" role="alert" aria-label="Cảnh báo lô nguyên liệu quá hạn">
+    <span className="supply-expired-alert__icon"><ShieldAlert size={21}/></span>
+    <div className="supply-expired-alert__content">
+      <div className="supply-expired-alert__heading"><strong>{expired.length} lô nguyên liệu đã quá hạn</strong><span>Cần xử lý</span></div>
+      <p>Không được xuất sử dụng. Kiểm tra hạn dùng và xử lý theo quy trình cách ly.</p>
+      <div className="supply-expired-alert__lots">
+        {expired.slice(0,3).map(lot=><span key={lot.id} title={lot.ingredient.name+' · '+lot.lotCode}>
+          {lot.lotCode} · {lot.ingredient.name}
+        </span>)}
+        {expired.length>3&&<span>+{expired.length-3} lô khác</span>}
+      </div>
+    </div>
+    <button type="button" className="supply-expired-alert__action" onClick={()=>onOpen('lots')}>Xem lô cần xử lý <ArrowRight size={16}/></button>
+  </section>}
   <section className="card supply-panel supply-ingredient-summary">
    <header className="card-header"><div><div className="section-kicker">TỒN KHO THEO NGUYÊN LIỆU</div><h3>Tổng hợp tồn kho</h3><p className="muted">Số lượng theo từng nguyên liệu, chỉ cộng các lô cùng đơn vị. Hàng cách ly, quá hạn không tính vào lượng có thể xuất.</p></div>
     <span className="supply-ingredient-summary__count">{totalsRows.length} nguyên liệu</span>
