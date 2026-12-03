@@ -223,3 +223,36 @@ export type WardDailyReport = {
 };
 export const getWardDailyReport = (date:string) =>
   request<WardDailyReport>(`/schools/ward-report?date=${encodeURIComponent(date)}`);
+
+export type WardInsightDay={
+  date:string;approvedMeals:number;plannedServings:number;
+  ready:number;progress:number;notRecorded:number;
+  feedbackTotal:number;feedbackReplied:number;
+};
+export type WardInsightSchool={
+  schoolId:string;schoolName:string;plannedServings:number;
+  approvedMeals:number;readyMeals:number;feedbackTotal:number;
+};
+export type WardInsightStage={
+  key:string;label:string;confirmed:number;eligible:number;
+};
+export type WardInsightCheck={
+  key:string;label:string;confirmed:number;reported:number;notRecorded:number;
+};
+export type WardReportInsights={
+  from:string;to:string;schools:WardInsightSchool[];
+  days:WardInsightDay[];stages:WardInsightStage[];
+  checks:WardInsightCheck[];
+  feedback:{total:number;replied:number;received:number};
+  notes:{plannedServings:string;supervision:string;checks:string;feedback:string};
+};
+export const getWardReportInsights=(params:{
+  from:string;to:string;schoolId?:string;mealType?:string;
+})=>{
+  const query=new URLSearchParams();
+  query.set('from',params.from);
+  query.set('to',params.to);
+  if(params.schoolId)query.set('schoolId',params.schoolId);
+  if(params.mealType)query.set('mealType',params.mealType);
+  return request<WardReportInsights>('/schools/ward-report/insights?'+query.toString());
+};
