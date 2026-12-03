@@ -6,6 +6,7 @@
     "build": "nest build",
     "test:units": "tsx --test src/supply/quantity-units.spec.ts",
     "test:users-shift": "tsx --test src/users/kitchen-shift-policy.spec.ts",
+    "test:users-provider": "tsx --test src/users/kitchen-provider-and-shifts.spec.ts",
     "test:users-guardians": "tsx --test src/users/guardian-management.service.spec.ts",
     "test:users-kitchens": "tsx --test src/users/central-kitchen-management.service.spec.ts",
     "test:users-accounts": "tsx --test src/users/account-management.service.spec.ts",
