@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import {
+  DishApprovalEventType,
   DishApprovalStatus,
   DishVersionStatus,
   Prisma,
