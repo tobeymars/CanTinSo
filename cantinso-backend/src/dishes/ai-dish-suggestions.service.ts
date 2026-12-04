@@ -1,9 +1,25 @@
-import { BadGatewayException, ForbiddenException, Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { BadGatewayException, ForbiddenException, Injectable, Logger, ServiceUnavailableException, UnauthorizedException, TooManyRequestsException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { buildNutritionSnapshot } from './dish-nutrition-calculator';
 import type { AuthUser } from '../common/current-user.decorator';
 
 type SuggestionInput = { ageBand: string; mealType: string; goal?: string; avoid?: string[] };
+
+type OpenAiErrorBody = { error?: { code?: string; type?: string; message?: string } };
+
+export function explainOpenAiError(status: number, body: OpenAiErrorBody | null): Error {
+  const code = body?.error?.code;
+  if (status === 401) return new UnauthorizedException('OpenAI từ chối API key (401). Hãy kiểm tra OPENAI_API_KEY trong backend và khởi động lại.');
+  if (status === 403) return new ForbiddenException('OpenAI từ chối quyền truy cập (403). Kiểm tra quyền Chat Completions: Request trong API key và quyền truy cập model của project.');
+  if (status === 429 && (code === 'insufficient_quota' || body?.error?.type === 'insufficient_quota')) {
+    return new ServiceUnavailableException('OpenAI API hết hạn mức hoặc chưa có số dư thanh toán (429, insufficient_quota). Kiểm tra Billing và project.');
+  }
+  if (status === 429) return new TooManyRequestsException('OpenAI giới hạn tốc độ gửi yêu cầu (429). Hãy thử lại sau.');
+  if (status === 404 || code === 'model_not_found') return new ServiceUnavailableException('Model OpenAI không tồn tại hoặc project không có quyền dùng. Kiểm tra OPENAI_MODEL.');
+  if (status === 400) return new BadGatewayException('OpenAI từ chối tham số yêu cầu (400). Kiểm tra model và khả năng hỗ trợ JSON mode.');
+  if (status >= 500) return new BadGatewayException(`OpenAI đang gặp lỗi dịch vụ (${status}). Hãy thử lại sau.`);
+  return new BadGatewayException(`OpenAI không xử lý được yêu cầu (HTTP ${status}). Kiểm tra cấu hình API trên backend.`);
+}
 
 const REFERENCE = 'MOH-3958-QD-BYT-2025-APPENDIX-7-V1';
 const MEALS = new Set(['BREAKFAST', 'LUNCH', 'SNACK']);
@@ -15,6 +31,7 @@ const asRecord = (value: unknown): Record<string, unknown> | null =>
 
 @Injectable()
 export class AiDishSuggestionsService {
+  private readonly logger = new Logger(AiDishSuggestionsService.name);
   constructor(private readonly prisma: PrismaService) {}
 
   async suggest(user: AuthUser, input: SuggestionInput) {
@@ -77,11 +94,28 @@ export class AiDishSuggestionsService {
           ],
         }),
       });
-      if (!response.ok) throw new Error(`AI HTTP ${response.status}`);
+      if (!response.ok) {
+        const errorBody = await response.json().catch(() => null) as OpenAiErrorBody | null;
+        this.logger.warn(`OpenAI request failed: HTTP ${response.status}, code=${errorBody?.error?.code || 'unknown'}, requestId=${response.headers?.get('x-request-id') || 'unknown'}`);
+        throw explainOpenAiError(response.status, errorBody);
+      }
       const body = await response.json() as {choices?: Array<{message?:{content?:string}}>} ;
-      modelResponse = JSON.parse(body.choices?.[0]?.message?.content || '{}');
-    } catch {
-      throw new BadGatewayException('Không lấy được gợi ý AI. Vui lòng thử lại hoặc kiểm tra cấu hình AI trên backend.');
+      const content = body.choices?.[0]?.message?.content;
+      if (!content) throw new BadGatewayException('OpenAI trả về nội dung rỗng. Hãy thử tạo gợi ý lại.');
+      try {
+        modelResponse = JSON.parse(content);
+      } catch {
+        throw new BadGatewayException('OpenAI trả về dữ liệu không đúng định dạng JSON. Hãy thử tạo gợi ý lại.');
+      }
+    } catch (error) {
+      if (error instanceof UnauthorizedException || error instanceof ForbiddenException ||
+          error instanceof ServiceUnavailableException || error instanceof TooManyRequestsException ||
+          error instanceof BadGatewayException) throw error;
+      if (controller.signal.aborted) {
+        throw new BadGatewayException('Yêu cầu AI quá thời gian xử lý (22 giây). Hãy thử lại.');
+      }
+      this.logger.warn('Unable to reach OpenAI API (network or TLS failure).');
+      throw new BadGatewayException('Không kết nối được máy chủ OpenAI. Kiểm tra Internet, proxy, DNS hoặc tường lửa của backend.');
     } finally { clearTimeout(timeout); }
 
     const rawSuggestions = asRecord(modelResponse)?.suggestions;
