@@ -18,11 +18,18 @@ import { PreviewDishNutritionDto } from './dto/preview-dish-nutrition.dto';
 import { DishDecisionDto } from './dto/dish-decision.dto';
 import { SubmitDishVersionDto } from './dto/submit-dish-version.dto';
 import { DishesService } from './dishes.service';
+import { AiDishSuggestionsService } from './ai-dish-suggestions.service';
 
 @Controller('dishes')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class DishesController {
-  constructor(private readonly dishes: DishesService) {}
+  constructor(private readonly dishes: DishesService, private readonly aiSuggestions: AiDishSuggestionsService) {}
+
+  @Post('ai-suggestions')
+  @Roles('CENTRAL_KITCHEN', 'SCHOOL_KITCHEN')
+  suggestWithAi(@CurrentUser() user: AuthUser, @Body() input: {ageBand:string;mealType:string;goal?:string;avoid?:string[]}) {
+    return this.aiSuggestions.suggest(user, input);
+  }
 
   @Post('nutrition-preview')
   @Roles('CENTRAL_KITCHEN', 'SCHOOL_KITCHEN')
