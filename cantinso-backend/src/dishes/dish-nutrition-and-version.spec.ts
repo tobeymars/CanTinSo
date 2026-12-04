@@ -131,7 +131,34 @@ test('version creation refuses missing Annex 7 profiles and unsupported units', 
     ingredient:{findMany:async()=>catalog()},
   });
   const dto=newVersion();dto.ingredients[0].unitCode='hộp';
-  await assert.rejects(()=>invalid.createVersion(kitchenActor,DISH,dto),/Chưa thể phân tích đầy đủ/);
+  await assert.rejects(()=>invalid.createVersion(kitchenActor,DISH,dto),/Chưa đủ dữ liệu năng lượng/);
+});
+
+test('micronutrients absent from Annex 7 remain flagged but allow saving a valid recipe version', async () => {
+  let stored: unknown;
+  const oilProfile = {...profile(), calciumMg: null, zincMg: null};
+  const client = {
+    dishVersion: {
+      findFirst: async () => null,
+      create: async (args: unknown) => { stored = args; return {id: VERSION}; },
+      findUnique: async () => ({id: VERSION, versionNo: 1}),
+    },
+    dishIngredient: { createMany: async () => ({count: 1}) },
+  };
+  const sut = versionSut({
+    dish: {findFirst: async () => ({id: DISH})},
+    ingredient: {findMany: async () => catalog([oilProfile])},
+    $transaction: async (fn: (tx: typeof client) => Promise<unknown>) => fn(client),
+  });
+  const result = await sut.createVersion(kitchenActor, DISH, newVersion());
+  assert.equal(result?.versionNo, 1);
+  const nutritionSnapshot = (stored as {data:{nutritionSnapshot: {
+    coverage:{recipeReady:boolean; complete:boolean}; warnings:string[]
+  }}}).data.nutritionSnapshot;
+  assert.equal(nutritionSnapshot.coverage.recipeReady, true);
+  assert.equal(nutritionSnapshot.coverage.complete, false);
+  assert.equal(nutritionSnapshot.warnings.some(w => w.includes('calciumMg')), true);
+  assert.equal(nutritionSnapshot.warnings.some(w => w.includes('zincMg')), true);
 });
 
 test('valid recipe version is written in a single transaction with immutable snapshots', async () => {
