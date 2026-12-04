@@ -161,6 +161,12 @@ export function buildNutritionSnapshot(
       calculatedCount: details.filter((item) => item.status === 'CALCULATED').length,
       missingProfileCount: details.filter((item) => item.status === 'MISSING_NUTRITION_PROFILE').length,
       unsupportedUnitCount: details.filter((item) => item.status === 'UNSUPPORTED_UNIT').length,
+      // Recipe creation requires analyzable ingredients and reliable core energy/macros.
+      // Missing published micronutrients remain warnings, not an automatic block.
+      recipeReady: recipeIngredients.length > 0 &&
+        details.length === recipeIngredients.length &&
+        details.every((item) => item.status === 'CALCULATED') &&
+        (['energyKcal', 'proteinG', 'fatG', 'carbohydrateG'] as const).every((field) => complete[field]),
       complete: warnings.length === 0 && nutrientFields.every((field) => complete[field]),
     },
     ingredients: details,
