@@ -8,6 +8,7 @@
     "test:users-shift": "tsx --test src/users/kitchen-shift-policy.spec.ts",
     "test:users-provider": "tsx --test src/users/kitchen-provider-and-shifts.spec.ts",
     "test:dish-approvals": "tsx --test src/dishes/dish-approval.service.spec.ts",
+    "test:dish-nutrition": "tsx --test src/dishes/dish-nutrition-calculator.spec.ts src/dishes/dish-nutrition-and-version.spec.ts",
     "test:users-guardians": "tsx --test src/users/guardian-management.service.spec.ts",
     "test:users-kitchens": "tsx --test src/users/central-kitchen-management.service.spec.ts",
     "test:users-accounts": "tsx --test src/users/account-management.service.spec.ts",
