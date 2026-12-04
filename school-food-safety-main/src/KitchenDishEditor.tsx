@@ -246,7 +246,7 @@ export default function KitchenDishEditor({ school, role, value, onClose, onSave
       <nav className="dish-step-nav" aria-label="Các bước tạo món">{steps.map((label, index) => <button key={label} type="button" className={`dish-step ${index === step ? 'active' : ''} ${index < step ? 'done' : ''}`} onClick={() => goTo(index as Step)} aria-current={index === step ? 'step' : undefined}><span className="dish-step-num">{index < step ? <Check size={14}/> : index + 1}</span><span>{label}</span></button>)}</nav>
       <form onSubmit={save} className="dish-editor-form" noValidate>
         <div className="dish-editor-scroll">
-          {step === 0 && <div className="dish-editor-section">{<section className="dish-starter" aria-labelledby="dish-starter-title">
+          {step === 0 && <div className="dish-editor-section"><section className="dish-starter" aria-labelledby="dish-starter-title">
               <div className="dish-starter-heading">
                 <div><span><Sparkles size={15}/> GỢI Ý MÓN ĂN BẰNG AI</span>
                   <h3 id="dish-starter-title">Bắt đầu nhanh với công thức AI</h3>
