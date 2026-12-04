@@ -30,7 +30,7 @@ import {
   downloadStudentImportTemplate,
   type BulkImportResult,
 } from "./lib/studentApi";
-import { getAttendanceEvents, type AttendanceEvent } from "./lib/attendanceApi";
+import { getAttendanceEvents, streamAttendance, type AttendanceEvent } from "./lib/attendanceApi";
 type Student = {
   id: string;
   code: string;
@@ -179,46 +179,37 @@ export default function StudentManagement() {
   );
   useEffect(() => {
     if (activeTab !== "face") return;
+    const controller = new AbortController();
+    let requestVersion = 0;
 
-    let cancelled = false;
-
-    const loadAttendance = async () => {
+    const loadAttendance = async (initial = false) => {
+      const version = ++requestVersion;
       try {
-        setAttendanceLoading(true);
-
-        const [events, studentResult] = await Promise.all([
-          getAttendanceEvents(200),
-          getStudents(),
-        ]);
-
-        if (!cancelled) {
+        if (initial) setAttendanceLoading(true);
+        const events = await getAttendanceEvents(200);
+        const studentResult = initial ? await getStudents() : null;
+        if (!controller.signal.aborted && version === requestVersion) {
           setAttendanceEvents(events);
-          setStudents(studentResult.data);
+          if (studentResult) setStudents(studentResult.data);
         }
       } catch (error) {
-        if (!cancelled) {
-          setNotice(
-            error instanceof Error
-              ? error.message
-              : "Không thể tải dữ liệu điểm danh.",
-          );
+        if (!controller.signal.aborted && version === requestVersion) {
+          setNotice(error instanceof Error ? error.message : "Không thể tải dữ liệu điểm danh.");
         }
       } finally {
-        if (!cancelled) {
+        if (!controller.signal.aborted && version === requestVersion && initial) {
           setAttendanceLoading(false);
         }
       }
     };
 
-    void loadAttendance();
-
-    const timer = window.setInterval(() => {
-      void loadAttendance();
-    }, 5000);
-
+    void loadAttendance(true);
+    void streamAttendance(() => { void loadAttendance(); }, controller.signal);
+    // Recovery for dropped SSE signals; device polling already runs server-side.
+    const fallback = window.setInterval(() => { void loadAttendance(); }, 30000);
     return () => {
-      cancelled = true;
-      window.clearInterval(timer);
+      controller.abort();
+      window.clearInterval(fallback);
     };
   }, [activeTab]);
   const [attendanceLoading, setAttendanceLoading] = useState(false);

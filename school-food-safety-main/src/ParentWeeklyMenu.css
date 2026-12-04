@@ -1,0 +1,77 @@
+.parent-weekly-menu{border:1px solid var(--border,#e2e8f1);background:var(--surface,#fff);border-radius:18px;padding:24px;color:var(--text,#24354c)}
+.parent-weekly-head{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:18px}
+.parent-weekly-kicker{display:inline-flex;align-items:center;gap:7px;font-weight:800;font-size:11px;letter-spacing:.07em;color:#2b6cb8}
+.parent-weekly-head h2{font-size:22px;margin:6px 0;letter-spacing:-.5px}
+.parent-weekly-head p{font-size:12px;margin:0;color:var(--muted,#65748a)}
+.parent-weekly-navigation{display:flex;align-items:center;gap:7px;padding:4px;border:1px solid var(--border,#e1e7f0);border-radius:11px}
+.parent-weekly-navigation span{font-size:12px;font-weight:700;color:var(--muted,#596c83);padding:0 7px}
+.parent-weekly-navigation button{display:grid;place-items:center;width:33px;height:33px;border:0;border-radius:8px;background:var(--surface-alt,#f2f6fb);color:var(--text,#20334d);cursor:pointer}
+.parent-weekly-student-bar{display:flex;align-items:end;justify-content:space-between;gap:15px;flex-wrap:wrap;padding:14px 16px;margin-bottom:17px;background:var(--surface-alt,#f4f8fc);border-radius:12px}
+.parent-weekly-student-bar label{display:grid;gap:7px;font-weight:700;font-size:12px;min-width:min(100%,275px);flex:1}
+.parent-weekly-student-bar select{height:42px;min-width:0;max-width:360px;width:100%;border:1px solid var(--border,#d7e2ed);border-radius:9px;background:var(--surface,#fff);padding:0 10px;color:var(--text,#24364a);font:inherit;font-size:13px}
+.parent-weekly-group{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:750;color:#2462a5;background:#e8f1ff;padding:10px 12px;border-radius:9px}
+.parent-weekly-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:9px}
+.parent-weekly-day{display:flex;flex-direction:column;gap:12px;padding:11px;border:1px solid var(--border,#e3eaf3);border-radius:12px;min-width:0;background:var(--surface,#fff)}
+.parent-weekly-day.selected{border-color:#78a8e6;background:color-mix(in srgb,var(--surface,#fff) 90%,#dceaff)}
+.parent-weekly-day-head{display:flex;align-items:center;gap:8px;min-width:0}
+.parent-weekly-day-number{display:grid;place-items:center;flex:0 0 36px;border-radius:9px;padding:5px;background:#eaf1fb;color:#2e62a0}
+.parent-weekly-day-number small{font-size:10px}.parent-weekly-day-number strong{font-size:15px}
+.parent-weekly-day-head>div{display:grid;gap:3px;min-width:0}
+.parent-weekly-day-head>div strong{font-size:11px}.parent-weekly-day-head>div small{font-size:10px;color:var(--muted,#738198)}
+.parent-weekly-meals{flex:1;display:grid;align-content:start;gap:12px}
+.parent-weekly-meal strong{display:flex;align-items:center;gap:5px;font-size:11px;color:#315e94}
+.parent-weekly-meal ul{padding-left:15px;margin:5px 0 0;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.parent-weekly-meal li+li{margin-top:3px}
+.parent-weekly-meal>span,.parent-weekly-no-menu{font-size:11px;color:var(--muted,#77879b);line-height:1.5}
+.parent-weekly-open-day{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;margin-top:auto;padding:9px 4px;border:1px solid var(--border,#dbe3ef);border-radius:8px;background:var(--surface-alt,#f5f8fc);font-size:11px;font-weight:750;color:#285f9c;cursor:pointer}
+.parent-weekly-open-day:hover{border-color:#8bb6e9;background:#eaf3ff}
+.parent-weekly-footer{margin:16px 0 0;font-size:11px;color:var(--muted,#718099);line-height:1.6}
+.parent-weekly-state{display:flex;align-items:center;gap:10px;min-height:105px;padding:20px;justify-content:center;text-align:center;font-size:13px;color:var(--muted,#64748b)}
+.parent-weekly-state.error{color:#a6453c}
+.parent-weekly-state button{padding:7px 10px;border:1px solid currentColor;border-radius:7px;font-weight:700}
+@media(max-width:1250px){.parent-weekly-days{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:700px){.parent-weekly-menu{padding:15px}.parent-weekly-days{grid-template-columns:repeat(2,minmax(0,1fr))}.parent-weekly-group{width:100%}}
+@media(max-width:400px){.parent-weekly-days{grid-template-columns:1fr}.parent-weekly-day{gap:9px}}
+
+
+/* Same 7-day / 3-meal timetable language as the BGH and kitchen workspaces.
+   All selectors are parent-specific so their permissions and demo views stay untouched. */
+.parent-weekly-timetable-scroll{width:100%;max-width:100%;overflow-x:auto;border:1px solid var(--border,#dce4f0);border-radius:16px;scrollbar-width:thin;background:var(--surface,#fff)}
+.parent-weekly-timetable{display:grid;grid-template-columns:124px repeat(7,minmax(165px,1fr));min-width:1279px}
+.parent-weekly-timetable-corner{position:sticky;left:0;z-index:6;display:flex;align-items:center;justify-content:center;min-height:98px;padding:14px;background:#12213c;color:#fff;text-transform:none;font-size:12px;font-weight:800;text-align:center}
+.parent-weekly-timetable-day{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:98px;padding:12px 8px;border:0;border-left:1px solid rgba(255,255,255,.38);border-bottom:1px solid #dce4ef;color:#fff;cursor:pointer;text-align:center}
+.parent-weekly-day-color-0{background:#c42c61}
+.parent-weekly-day-color-1{background:#e0922c}
+.parent-weekly-day-color-2{background:#65bc3e}
+.parent-weekly-day-color-3{background:#239cba}
+.parent-weekly-day-color-4{background:#5072d1}
+.parent-weekly-day-color-5{background:#8744ba}
+.parent-weekly-day-color-6{background:#487eab}
+.parent-weekly-day-topline{width:18px;height:3px;background:#ffffff80;border-radius:8px}
+.parent-weekly-day-label{font-weight:800;font-size:12px}
+.parent-weekly-day-date{display:inline-grid;place-items:center;min-width:50px;min-height:25px;padding:3px 9px;border-radius:999px;background:#10284a4d;font-size:12px;font-variant-numeric:tabular-nums}
+.parent-weekly-timetable-day small{color:#fff;font-size:10px;font-weight:650}
+.parent-weekly-timetable-day.is-active{box-shadow:inset 0 -5px #fff, inset 0 0 0 2px #ffffff7d}
+.parent-weekly-timetable-day:hover{filter:brightness(1.05)}
+.parent-weekly-timetable-row{display:contents}
+.parent-weekly-timetable-meal-title{position:sticky;left:0;z-index:4;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:8px;min-height:230px;padding:17px 11px;border-bottom:1px solid var(--border,#dce4f0);background:var(--surface-alt,#f3f7fb);color:var(--text,#233855);text-align:left}
+.parent-weekly-timetable-meal-title strong{font-size:13px;font-weight:850}
+.parent-weekly-timetable-meal-title small{font-size:10px;color:var(--muted,#708098)}
+.parent-weekly-meal-icon{display:grid;place-items:center;width:36px;height:36px;border:1px solid #d9e8fb;border-radius:12px;background:#fff;color:#3074bd}
+.parent-weekly-meal-icon-lunch{color:#e08c17;border-color:#f3e1c9}
+.parent-weekly-meal-icon-snack{color:#964bc2;border-color:#ecdbf5}
+.parent-weekly-timetable-cell{display:flex;align-items:stretch;min-width:0;min-height:230px;padding:10px 9px;border-left:1px solid var(--border,#dce4f0);border-bottom:1px solid var(--border,#dce4f0);overflow-wrap:anywhere;background:var(--surface,#fff)}
+.parent-weekly-timetable-cell.is-active{background:color-mix(in srgb,var(--surface,#fff) 93%,#dceaff)}
+.parent-weekly-dish-stack{display:flex;flex-direction:column;gap:8px;width:100%;align-self:flex-start}
+.parent-weekly-dish-card{display:flex;align-items:flex-start;gap:8px;min-height:62px;width:100%;padding:11px 8px;border:1px solid var(--border,#dce4f0);border-radius:12px;background:var(--surface-alt,#f7f9fc);box-shadow:0 2px 5px #10233808}
+.parent-weekly-dish-number{display:grid;place-items:center;flex:0 0 21px;width:21px;height:21px;border-radius:7px;background:#e2edfc;color:#2166b3;font-weight:800;font-size:10px}
+.parent-weekly-dish-info{display:flex;flex:1;flex-direction:column;gap:5px;min-width:0}
+.parent-weekly-dish-info strong{font-size:11px;font-weight:800;line-height:1.45;overflow-wrap:anywhere;color:var(--text,#1d314b)}
+.parent-weekly-dish-info small{font-size:10px;color:var(--muted,#63738c);line-height:1.35}
+.parent-weekly-dish-check{flex:0 0 15px;color:#23855c}
+.parent-weekly-empty-meal{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;min-height:204px;width:100%;border:1px dashed #d8e3f1;border-radius:14px;text-align:center;padding:12px 8px;background:color-mix(in srgb,var(--surface-alt,#f4f8fd) 75%,#fff)}
+.parent-weekly-empty-icon{display:grid;place-items:center;width:36px;height:36px;border-radius:12px;background:#e9f0f8;color:#809bb9}
+.parent-weekly-empty-meal strong{font-size:11px;font-weight:750;color:var(--muted,#58708f)}
+.parent-weekly-empty-meal small{font-size:10px;line-height:1.5;color:var(--muted,#8b9aaf)}
+.parent-weekly-timetable-day:focus-visible{outline:3px solid #fff;outline-offset:-5px}
+@media(max-width:700px){.parent-weekly-timetable{grid-template-columns:105px repeat(7,minmax(152px,1fr));min-width:1169px}.parent-weekly-timetable-meal-title{padding:13px 9px}.parent-weekly-timetable-day{min-height:88px}.parent-weekly-timetable-corner{min-height:88px}}

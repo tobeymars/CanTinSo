@@ -1,0 +1,103 @@
+.parent-accounts{margin-top:22px;padding:24px;border:1px solid var(--border,#e3e8f0);border-radius:18px;background:var(--surface,#fff)}
+.parent-accounts-header{display:flex;justify-content:space-between;gap:20px;align-items:center;flex-wrap:wrap;margin-bottom:20px}
+.parent-accounts-header h2{font-size:20px;margin:8px 0;color:var(--foreground,#142339)}
+.parent-accounts-header p{font-size:13px;color:var(--muted,#64748b);margin:0;line-height:1.7}
+.parent-accounts-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.parent-accounts-actions button,.parent-accounts-activation-row button{display:inline-flex;align-items:center;gap:7px}
+.parent-accounts-message{background:#eaf8ed;color:#146436;padding:12px 15px;border-radius:10px;font-size:13px}
+.parent-accounts-activation{border:1px solid #b7d0f5;border-radius:12px;background:#f2f7ff;padding:16px;margin-bottom:18px}
+.parent-accounts-activation strong{display:flex;gap:7px;align-items:center;color:#114882}
+.parent-accounts-activation p{font-size:12px;color:#536782;line-height:1.6}
+.parent-accounts-activation-row{display:flex;align-items:center;gap:9px}
+.parent-accounts-activation-row input{min-width:0;flex:1;padding:10px;border:1px solid #ccd9ed;border-radius:8px}
+.parent-accounts-dismiss{background:transparent;color:#3563a2;text-decoration:underline;margin-top:8px;font-size:12px}
+.parent-accounts-search{display:flex;align-items:center;gap:10px;padding:0 12px;border:1px solid var(--border,#dce2eb);border-radius:10px;margin-bottom:14px}
+.parent-accounts-search input{width:100%;min-width:0;padding:12px 0;border:0;background:transparent;outline:none;color:inherit}
+.parent-accounts-list{display:grid;gap:10px}
+.parent-account-row{border:1px solid var(--border,#e4e8ee);border-radius:12px;padding:16px;display:grid;gap:12px}
+.parent-account-person{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.parent-account-person>div{display:grid;gap:3px;flex:1;min-width:150px}
+.parent-account-person strong,.parent-account-children strong{font-size:13px}
+.parent-account-person small,.parent-account-children small{font-size:12px;color:var(--muted,#63748d)}
+.parent-account-avatar{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:#e5efff;color:#1753a7;font-weight:800}
+.parent-account-state{font-size:11px;font-weight:700;border-radius:999px;padding:5px 8px;background:#fef3dc;color:#9a630c}
+.parent-account-state.active{background:#e5f6e9;color:#207645}
+.parent-account-children{display:flex;flex-wrap:wrap;gap:8px}
+.parent-account-children>div{display:flex;align-items:center;gap:12px;border-radius:9px;padding:9px 11px;background:var(--surface-alt,#f4f7fb)}
+.parent-account-children>div>div{display:grid;gap:3px}
+.parent-account-children button{color:#b44141;background:transparent;border:0;padding:7px;cursor:pointer}
+.parent-accounts-empty{padding:24px;text-align:center;color:var(--muted,#667085);font-size:13px}
+
+/* Parent-account dialog is scoped independently from the generic .um-modal.
+   This prevents generic form input styles from stretching checkboxes and rows. */
+.parent-guardian-overlay{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(16,32,53,.62);backdrop-filter:blur(5px)}
+.parent-guardian-modal{box-sizing:border-box;width:min(100%,720px);max-height:min(90dvh,820px);display:flex;flex-direction:column;overflow:hidden;border:1px solid #e0e7f0;border-radius:20px;background:var(--surface,#fff);color:var(--text,#20314b);box-shadow:0 28px 90px #091a3540}
+.parent-guardian-modal *, .parent-guardian-modal *::before, .parent-guardian-modal *::after{box-sizing:border-box}
+.parent-guardian-modal-head{display:flex;align-items:flex-start;gap:14px;padding:23px 26px 20px;border-bottom:1px solid var(--border,#e7ebf1);flex:0 0 auto}
+.parent-guardian-modal-symbol{display:grid;place-items:center;flex:0 0 44px;height:44px;border-radius:14px;background:#eaf2ff;color:#175db2}
+.parent-guardian-modal-heading{flex:1;min-width:0}
+.parent-guardian-modal-kicker{font-size:10px;letter-spacing:1.1px;font-weight:800;color:#4173b9}
+.parent-guardian-modal-heading h3{font-size:20px;line-height:1.3;font-weight:800;letter-spacing:-.45px;margin:4px 0 5px;color:var(--text,#1c2b44)}
+.parent-guardian-modal-heading p{font-size:12px;line-height:1.55;color:var(--muted,#61718a);margin:0;max-width:520px}
+.parent-guardian-close{display:grid;place-items:center;flex:0 0 34px;height:34px;padding:0;border:0;border-radius:9px;background:var(--surface-alt,#f1f5f9);color:var(--muted,#5c6b82);cursor:pointer}
+.parent-guardian-close:hover{background:#e8eef7}
+.parent-guardian-modal-body{padding:22px 26px 18px;overflow-y:auto;overscroll-behavior:contain;min-height:0;flex:1 1 auto}
+.parent-guardian-section-heading{display:flex;align-items:center;gap:9px;margin:0 0 13px;color:var(--text,#253652);font-size:13px}
+.parent-guardian-section-heading strong{font-size:13px;font-weight:800}
+.parent-guardian-step{display:grid;place-items:center;width:25px;height:25px;flex:0 0 25px;border-radius:8px;background:#eaf2ff;color:#1f62b7;font-size:11px;font-weight:800}
+.parent-guardian-input-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:15px}
+.parent-guardian-modal label.parent-guardian-field{display:flex;flex-direction:column;gap:8px;min-width:0;margin:0;font-size:12px;font-weight:700;line-height:1.4;color:var(--text,#2c3d56)}
+.parent-guardian-field i{font-style:normal;color:#d74b4b}
+.parent-guardian-field input{display:block;width:100%;min-width:0;height:44px;padding:0 13px;background:var(--surface,#fff);color:var(--text,#203450);border:1px solid var(--border,#dbe2ec);border-radius:10px;outline:none;font:inherit;font-size:13px;font-weight:500}
+.parent-guardian-field input::placeholder,.parent-guardian-search input::placeholder{color:#91a0b3}
+.parent-guardian-field input:focus,.parent-guardian-search:focus-within{border-color:#3678cc;box-shadow:0 0 0 3px rgba(47,119,209,.12)}
+.parent-guardian-students-heading{margin-top:23px}
+.parent-guardian-selection-count{margin-left:auto;font-size:11px;font-weight:750;color:#2763ad;background:#edf4ff;padding:6px 10px;border-radius:999px}
+.parent-guardian-modal .parent-guardian-search{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;width:100%;padding:0 13px;height:44px;min-height:44px;margin:0 0 12px;background:var(--surface,#fff);border:1px solid var(--border,#dae2ed);border-radius:10px;color:#8290a2}
+.parent-guardian-modal .parent-guardian-search input{display:block;flex:1 1 auto;width:0;min-width:0;height:42px;min-height:0;padding:0;margin:0;border:0;border-radius:0;outline:0;box-shadow:none;background:transparent;color:var(--text,#243650);font-size:13px;line-height:42px;font-weight:500}
+.parent-guardian-modal .parent-guardian-search-icon{display:block;flex:0 0 18px;width:18px;height:18px;color:#8290a2}.parent-guardian-modal .parent-guardian-search button{display:grid;place-items:center;flex:0 0 26px;width:26px;height:26px;padding:0;margin:0;border:0;background:transparent;color:#73869f;cursor:pointer}
+.parent-guardian-list{min-height:108px;max-height:240px;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--border,#e1e7f0);border-radius:12px;padding:5px;background:var(--surface,#fff);display:flex;flex-direction:column;gap:3px}
+.parent-guardian-modal label.parent-guardian-student{display:flex!important;align-items:center!important;flex-direction:row!important;gap:12px!important;padding:10px 12px!important;min-height:62px!important;width:100%;max-width:100%;margin:0!important;border:1px solid transparent;border-radius:9px;cursor:pointer;line-height:1.35;text-align:left;color:var(--text,#25364e)}
+.parent-guardian-student:hover{background:var(--surface-alt,#f3f7fc)}
+.parent-guardian-student.is-selected{background:#eff6ff;border-color:#c9dcf7}
+.parent-guardian-student input[type="checkbox"]{display:block!important;appearance:auto!important;position:static!important;flex:0 0 17px!important;width:17px!important;min-width:17px!important;max-width:17px!important;height:17px!important;min-height:17px!important;max-height:17px!important;margin:0!important;padding:0!important;border-radius:4px!important;accent-color:#2168bf;box-shadow:none!important}
+.parent-guardian-student-avatar{display:grid;place-items:center;flex:0 0 35px;width:35px;height:35px;border-radius:10px;background:#e8eef8;color:#35649e;font-size:13px;font-weight:800}
+.parent-guardian-student-info{display:flex;flex:1;min-width:0;flex-direction:column;justify-content:center;gap:4px}
+.parent-guardian-student-info strong{display:block;font-size:13px;font-weight:750;line-height:1.3;overflow-wrap:anywhere}
+.parent-guardian-student-info small{display:block;color:var(--muted,#6d7d91);font-size:11px;line-height:1.35}
+.parent-guardian-student-check{color:#236dbf;flex-shrink:0}
+.parent-guardian-list-empty{padding:30px 15px;text-align:center;font-size:12px;color:var(--muted,#6e7c90)}
+.parent-guardian-note{display:flex;align-items:flex-start;gap:8px;margin:13px 0 0;font-size:11px;line-height:1.55;color:var(--muted,#66758b)}
+.parent-guardian-note svg{flex:0 0 16px;margin-top:1px;color:#41836c}
+.parent-guardian-error{font-size:12px;color:#b12e31;margin:12px 0 0}
+.parent-guardian-modal-footer{display:flex;align-items:center;justify-content:space-between;flex:0 0 auto;flex-wrap:wrap;gap:12px;padding:16px 26px;background:var(--surface-alt,#f6f8fb);border-top:1px solid var(--border,#e3e9f1)}
+.parent-guardian-modal-footer>span{font-size:12px;color:var(--muted,#66778c);font-weight:650}
+.parent-guardian-modal-buttons{display:flex;align-items:center;justify-content:flex-end;gap:9px;margin-left:auto}
+.parent-guardian-modal-buttons button{height:41px;border-radius:10px;padding:0 16px;border:1px solid transparent;font-size:12px;font-weight:750;cursor:pointer;white-space:nowrap}
+.parent-guardian-cancel{background:var(--surface,#fff);border-color:var(--border,#d8e1eb)!important;color:var(--text,#30425b)}
+.parent-guardian-submit{background:#1962b9;color:#fff}
+.parent-guardian-submit:hover:not(:disabled){background:#14549f}
+.parent-guardian-modal-buttons button:disabled{cursor:not-allowed;opacity:.55}
+.parent-guardian-modal button:focus-visible,.parent-guardian-student:focus-within{outline:2px solid #3985dd;outline-offset:2px}
+@media(max-width:640px){
+ .parent-guardian-overlay{padding:10px;align-items:center}
+ .parent-guardian-modal{width:100%;max-height:calc(100dvh - 20px);border-radius:16px}
+ .parent-guardian-modal-head{padding:16px;gap:10px}
+ .parent-guardian-modal-symbol{flex-basis:38px;height:38px;border-radius:11px}
+ .parent-guardian-modal-heading h3{font-size:17px}
+ .parent-guardian-modal-body{padding:17px 16px}
+ .parent-guardian-input-grid{grid-template-columns:1fr;gap:12px}
+ .parent-guardian-students-heading{margin-top:18px}
+ .parent-guardian-list{max-height:200px}
+ .parent-guardian-modal-footer{padding:13px 16px}
+ .parent-guardian-modal-footer>span{display:none}
+ .parent-guardian-modal-buttons{width:100%}
+ .parent-guardian-modal-buttons button{flex:1;padding:0 10px}
+}
+
+/* Keep controls protected from broad form label/input rules in App.css. */
+.parent-guardian-modal .parent-guardian-search input:focus{outline:0!important;border:0!important;box-shadow:none!important}
+.parent-guardian-modal .parent-guardian-student input[type="checkbox"]{margin:0!important}
+.parent-guardian-modal label.parent-guardian-student{margin:0!important;font-size:13px!important;font-weight:500!important}
+.parent-guardian-modal-body::-webkit-scrollbar,.parent-guardian-list::-webkit-scrollbar{width:7px}
+.parent-guardian-modal-body::-webkit-scrollbar-thumb,.parent-guardian-list::-webkit-scrollbar-thumb{background:#c5ceda;border-radius:999px}

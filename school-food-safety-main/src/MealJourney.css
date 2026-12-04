@@ -1,0 +1,78 @@
+/* Shared meal journey for every role: confirmed milestones are green.
+   The only moving light is the handoff after the last confirmed step. */
+.journey-progress .journey-timeline-item .timeline-node.done{
+  background:#def7e9;
+  border:1px solid #a3dfbb;
+  color:#16834f;
+  box-shadow:0 0 0 3px rgba(33,170,103,.08);
+}
+.journey-progress .journey-timeline-item .timeline-node.done svg{
+  stroke-width:3;
+}
+.journey-progress .journey-timeline-item .confirmed-text{
+  color:#178455;
+  font-weight:700;
+}
+.journey-progress .journey-timeline-item.journey-connector--completed:not(:last-child)::before{
+  width:3px;
+  left:10px;
+  border-radius:4px;
+  background:#32b879;
+}
+.journey-progress .journey-timeline-item.journey-connector--transitioning:not(:last-child)::before{
+  width:3px;
+  left:10px;
+  border-radius:4px;
+  background:linear-gradient(to bottom,#32b879,#c9ecdd);
+}
+.journey-progress .journey-timeline-item.journey-connector--transitioning:not(:last-child)::after{
+  content:'';
+  position:absolute;
+  z-index:0;
+  pointer-events:none;
+  top:24px;
+  bottom:1px;
+  left:9px;
+  width:5px;
+  border-radius:5px;
+  background:linear-gradient(to bottom,transparent 0%,#5bffb8 35%,#fff 48%,#5bffb8 65%,transparent 100%);
+  background-size:100% 48px;
+  background-repeat:no-repeat;
+  filter:drop-shadow(0 0 5px rgba(29,201,115,.85));
+  animation:journey-line-flow 2s linear infinite;
+}
+@keyframes journey-line-flow{
+  from{background-position:center -48px}
+  to{background-position:center calc(100% + 48px)}
+}
+@media(prefers-reduced-motion:reduce){
+  .journey-progress .journey-timeline-item.journey-connector--transitioning:not(:last-child)::after{
+    animation:none;
+    background-position:center center;
+    opacity:.6;
+  }
+}
+
+/* Meal supervision follows CanTinSo's blue theme, including dark mode.
+   Green is reserved for actual safety/quality semantics elsewhere. */
+.journey-progress .journey-timeline-item .timeline-node.done{
+  background:var(--primary-soft);
+  border:1px solid color-mix(in srgb,var(--primary-dark) 32%,var(--border));
+  color:var(--primary-dark);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--primary-dark) 9%,transparent);
+}
+.journey-progress .journey-timeline-item .confirmed-text{
+  color:var(--primary-dark);
+}
+.journey-progress .journey-timeline-item.journey-connector--completed:not(:last-child)::before{
+  background:var(--primary-dark);
+}
+.journey-progress .journey-timeline-item.journey-connector--transitioning:not(:last-child)::before{
+  background:linear-gradient(to bottom,var(--primary-dark),var(--primary-soft));
+}
+.journey-progress .journey-timeline-item.journey-connector--transitioning:not(:last-child)::after{
+  background:linear-gradient(to bottom,transparent 0%,var(--primary-dark) 33%,#fff 48%,var(--primary-dark) 65%,transparent 100%);
+  background-size:100% 48px;
+  background-repeat:no-repeat;
+  filter:drop-shadow(0 0 5px color-mix(in srgb,var(--primary-dark) 75%,transparent));
+}
