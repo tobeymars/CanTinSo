@@ -4,12 +4,14 @@ on:
   push:
     branches:
       - feature/ubnd-ward-school-access
+      - refactor/solid-safe
     paths:
       - 'school-food-safety-main/**'
       - '.github/workflows/frontend-validation.yml'
   pull_request:
     branches:
       - feature/ubnd-ward-school-access
+      - refactor/solid-safe
     paths:
       - 'school-food-safety-main/**'
       - '.github/workflows/frontend-validation.yml'
