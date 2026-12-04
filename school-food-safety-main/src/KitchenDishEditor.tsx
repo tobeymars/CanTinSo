@@ -10,6 +10,7 @@ import { getAccessToken, getStoredUser } from './lib/authApi'
 import { fetchMyKitchenContext, type MyKitchenContext } from './lib/myKitchenApi'
 import { listIngredientCatalog, saveKitchenDish, type IngredientCatalogItem } from './lib/dishCatalogApi'
 import { previewDishNutrition, type BackendNutritionSnapshot } from './lib/dishNutritionApi'
+import { fetchAiDishSuggestions, type AiRecipeSuggestion } from './lib/aiDishSuggestionsApi'
 import { compressDishPhoto, dishImage } from './lib/dishImages'
 import { gradeForSchool, mealTypeOptions } from './lib/boardingMenu'
 import type { BoardingMealType, KitchenDishProposal } from './lib/boardingMenu'
@@ -57,6 +58,10 @@ export default function KitchenDishEditor({ school, role, value, onClose, onSave
   const [backendNutrition, setBackendNutrition] = useState<BackendNutritionSnapshot | null>(null)
   const [nutritionLoading, setNutritionLoading] = useState(false)
   const [nutritionError, setNutritionError] = useState('')
+  const [aiSuggestions, setAiSuggestions] = useState<AiRecipeSuggestion[]>([])
+  const [aiKey, setAiKey] = useState('')
+  const [aiLoading, setAiLoading] = useState(false)
+  const [aiError, setAiError] = useState('')
   const grade = gradeForAgeBand(ageBand)
   useEffect(() => {
     const user = getStoredUser()
@@ -178,7 +183,44 @@ export default function KitchenDishEditor({ school, role, value, onClose, onSave
     setError('')
     setStep(1) // Trở lại định lượng để bếp xác nhận và liên kết lô của công thức gợi ý.
   }
-  const upload = async (file?: File) => { if (!file) return; setPhotoBusy(true); try { setImageUrl(await compressDishPhoto(file)); setError('') } catch (reason) { setError(reason instanceof Error ? reason.message : 'Không thể đọc ảnh.') } finally { setPhotoBusy(false) } }
+  const suggestionKey = JSON.stringify({ageBand,mealType,goal,avoid})
+  const requestAiSuggestions = async () => {
+    if (aiLoading) return
+    setAiLoading(true)
+    setAiError('')
+    setAiSuggestions([])
+    setAiKey('')
+    try {
+      const result = await fetchAiDishSuggestions({ageBand,mealType,goal,avoid})
+      setAiSuggestions(result.suggestions)
+      setAiKey(suggestionKey)
+    } catch (reason) {
+      setAiError(reason instanceof Error ? reason.message : 'Không thể gợi ý món bằng AI.')
+    } finally {
+      setAiLoading(false)
+    }
+  }
+  const applyAiSuggestion = (recipe: AiRecipeSuggestion) => {
+    // IDs and quantities are revalidated by the backend when the recipe is saved.
+    const resolved = recipe.ingredients.map(food => {
+      const item = eligibleIngredients.find(candidate => candidate.id === food.ingredientId)
+      return item && Number.isFinite(food.quantity) && food.quantity > 0
+        ? {key:uid(),inventoryItemId:item.id,name:item.name,amount:String(food.quantity),unit:'g' as const}
+        : null
+    })
+    if (resolved.some(item => !item)) {
+      setAiError('Danh mục nguyên liệu đã thay đổi. Vui lòng tải lại trang và yêu cầu gợi ý mới.')
+      return
+    }
+    setName(recipe.title)
+    setDescription(recipe.description)
+    setRows(resolved as IngredientDraft[])
+    setWeight(String(Math.round(recipe.ingredients.reduce((total, ingredient) => total + ingredient.quantity, 0))))
+    setBackendNutrition(null)
+    setError('')
+    setStep(1) // The kitchen reviews ingredient selection before nutrition verification and saving.
+  }
+    const upload = async (file?: File) => { if (!file) return; setPhotoBusy(true); try { setImageUrl(await compressDishPhoto(file)); setError('') } catch (reason) { setError(reason instanceof Error ? reason.message : 'Không thể đọc ảnh.') } finally { setPhotoBusy(false) } }
   const save = (event: FormEvent) => {
     event.preventDefault()
     const reason = validate(2)
@@ -204,7 +246,45 @@ export default function KitchenDishEditor({ school, role, value, onClose, onSave
       <nav className="dish-step-nav" aria-label="Các bước tạo món">{steps.map((label, index) => <button key={label} type="button" className={`dish-step ${index === step ? 'active' : ''} ${index < step ? 'done' : ''}`} onClick={() => goTo(index as Step)} aria-current={index === step ? 'step' : undefined}><span className="dish-step-num">{index < step ? <Check size={14}/> : index + 1}</span><span>{label}</span></button>)}</nav>
       <form onSubmit={save} className="dish-editor-form" noValidate>
         <div className="dish-editor-scroll">
-          {step === 0 && <div className="dish-editor-section">{starterSuggestions.length > 0 && <section className="dish-starter" aria-labelledby="dish-starter-title"><div className="dish-starter-heading"><div><span><Sparkles size={15}/> BẮT ĐẦU NHANH</span><h3 id="dish-starter-title">Gợi ý món ăn phù hợp</h3><p>Chọn một công thức tham khảo để tự điền thông tin và nguyên liệu. Bạn vẫn có thể chỉnh sửa toàn bộ trước khi lưu.</p></div><small>{AGE_BAND_LABEL(ageBand)} · {mealTypeOptions.find(item => item.value === mealType)?.label}</small></div><div className="dish-starter-list">{starterSuggestions.map(recipe => { const summary = analyzeRecipe(recipe.ingredients, ageBand, mealType); return <button key={recipe.id} className="dish-starter-card" type="button" aria-label={`Dùng công thức gợi ý ${recipe.title}`} onClick={() => applySuggestion(recipe)}><span className="dish-starter-card-label"><Leaf size={14}/> CÔNG THỨC THAM KHẢO</span><strong>{recipe.title}</strong><p>{recipe.description}</p><small>{recipe.ingredients.length} nguyên liệu · {pretty(summary.energy)} kcal đã đối chiếu{!summary.isComplete?" (chưa đủ)":""}/suất</small><span className="dish-starter-card-action">Dùng công thức <ArrowRight size={15}/></span></button> })}</div></section>}<div className="dish-section-intro"><h3>Thông tin cơ bản</h3><p>Những thông tin Ban Giám hiệu sẽ thấy khi lựa chọn món đưa vào thực đơn.</p></div><div className="dish-fields">
+          {step === 0 && <div className="dish-editor-section">{<section className="dish-starter" aria-labelledby="dish-starter-title">
+              <div className="dish-starter-heading">
+                <div><span><Sparkles size={15}/> GỢI Ý MÓN ĂN BẰNG AI</span>
+                  <h3 id="dish-starter-title">Bắt đầu nhanh với công thức AI</h3>
+                  <p>AI tạo công thức dựa trên nhóm lớp, bữa ăn và nguyên liệu chuẩn có trong CanTinSo. Bếp chỉ việc chọn và kiểm tra định lượng trước khi lưu.</p>
+                </div>
+                <small>{AGE_BAND_LABEL(ageBand)} · {mealTypeOptions.find(item => item.value === mealType)?.label}</small>
+              </div>
+              <div className="dish-ai-actions">
+                <button type="button" className="dish-primary" onClick={() => void requestAiSuggestions()} disabled={aiLoading || !eligibleIngredients.length || grade === 'KINDERGARTEN'}>
+                  <Sparkles size={15}/>{aiLoading ? 'AI đang xây dựng công thức…' : aiSuggestions.length ? 'Tạo gợi ý AI khác' : 'Gợi ý món bằng AI'}
+                </button>
+                <span>AI không tự lưu hoặc phê duyệt món. Số kcal được tính lại từ Phụ lục 7.</span>
+              </div>
+              {grade === 'KINDERGARTEN' && <p className="dish-ai-notice">Chưa có quy chuẩn dinh dưỡng cho nhóm mầm non trong tính năng này.</p>}
+              {aiError && <p className="dish-inline-warning" role="alert"><AlertTriangle size={15}/>{aiError}</p>}
+              {aiKey === suggestionKey && aiSuggestions.length > 0 && <div className="dish-starter-list dish-ai-results">
+                {aiSuggestions.map((recipe,index) => <button key={index} type="button" className="dish-starter-card" onClick={() => applyAiSuggestion(recipe)}>
+                  <span className="dish-starter-card-label"><Sparkles size={14}/> GỢI Ý DO AI TẠO</span>
+                  <strong>{recipe.title}</strong><p>{recipe.description}</p>
+                  <small>{recipe.ingredients.length} nguyên liệu · {pretty(recipe.energyKcal)} kcal đối chiếu/suất</small>
+                  {recipe.warnings.length > 0 && <small>Có {recipe.warnings.length} chỉ tiêu chưa được công bố trong Phụ lục 7</small>}
+                  <span className="dish-starter-card-action">Chọn công thức <ArrowRight size={15}/></span>
+                </button>)}
+              </div>}
+              {aiKey !== suggestionKey && aiSuggestions.length > 0 && <p className="dish-ai-notice">Bộ lọc đã thay đổi. Hãy yêu cầu AI gợi ý lại theo điều kiện mới.</p>}
+              {!aiSuggestions.length && starterSuggestions.length > 0 && <div className="dish-ai-static">
+                <small>Công thức mẫu có sẵn (không phải AI)</small>
+                <div className="dish-starter-list">{starterSuggestions.map(recipe => {
+                  const summary = analyzeRecipe(recipe.ingredients,ageBand,mealType)
+                  return <button key={recipe.id} className="dish-starter-card" type="button" onClick={() => applySuggestion(recipe)}>
+                    <span className="dish-starter-card-label"><Leaf size={14}/> CÔNG THỨC THAM KHẢO</span>
+                    <strong>{recipe.title}</strong><p>{recipe.description}</p>
+                    <small>{recipe.ingredients.length} nguyên liệu · {pretty(summary.energy)} kcal minh họa/suất</small>
+                    <span className="dish-starter-card-action">Dùng công thức mẫu <ArrowRight size={15}/></span>
+                  </button>
+                })}</div>
+              </div>}
+            </section><div className="dish-section-intro"><h3>Thông tin cơ bản</h3><p>Những thông tin Ban Giám hiệu sẽ thấy khi lựa chọn món đưa vào thực đơn.</p></div><div className="dish-fields">
             <label className="dish-field wide">Tên món <span>*</span><input autoFocus value={name} maxLength={120} onChange={e => setName(e.target.value)} placeholder="Ví dụ: Cơm gà rau củ, canh bí đỏ" /></label>
             <label className="dish-field">Bữa ăn <span>*</span><select value={mealType} onChange={e => setMealType(e.target.value as BoardingMealType)}>{mealTypeOptions.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
             <label className="dish-field">Nhóm lớp <span>*</span><select value={ageBand} onChange={e => setAgeBand(e.target.value as SchoolAgeBand)}>{AGE_BANDS.map(item => <option key={item.id} value={item.id}>{item.label}{item.id === 'GRADES_3_5' ? ' · dữ liệu cũ' : ''}</option>)}</select></label>
