@@ -1219,3 +1219,24 @@ form .feedback-photo-picker.disabled{cursor:not-allowed;opacity:.6}
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+
+/* Prevent the dispatch update button from wrapping its short action label. */
+.supervision-journey-actions .supervision-checklist-actions .primary {
+  white-space: nowrap;
+  flex-shrink: 0;
+  min-width: max-content;
+}
+.supervision-journey-actions .supervision-checklist-actions .primary svg {
+  flex: 0 0 auto;
+}
+@media (max-width: 900px) {
+  .supervision-journey-actions .supervision-checklist-header {
+    flex-wrap: wrap;
+  }
+  .supervision-journey-actions .supervision-checklist-actions {
+    flex: 0 1 auto;
+    min-width: 0;
+    justify-content: flex-start;
+  }
+}
