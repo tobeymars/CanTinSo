@@ -21,7 +21,11 @@ const reference = {
   documentNo:'3958/QD-BYT', appendix:'7', sourceUrl:'https://example.test',
   effectiveAt: new Date('2025-01-01T00:00:00Z'),
 };
-function catalog(nutritionProfiles = [profile()]) {
+type TestNutritionProfile = Omit<ReturnType<typeof profile>, 'calciumMg' | 'zincMg'> & {
+  calciumMg: Prisma.Decimal | null;
+  zincMg: Prisma.Decimal | null;
+};
+function catalog(nutritionProfiles: TestNutritionProfile[] = [profile()]) {
   return [{id: INGREDIENT, code:'G-01', name:'Gạo', unit:'g', nutritionProfiles}];
 }
 function profile() {
