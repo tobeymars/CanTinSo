@@ -36,6 +36,7 @@ export type BackendNutritionSnapshot = {
     calculatedCount: number
     missingProfileCount: number
     unsupportedUnitCount: number
+    recipeReady: boolean
     complete: boolean
   }
   ingredients: Array<{
