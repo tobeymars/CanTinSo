@@ -198,3 +198,13 @@
   .dish-catalog .dish-catalog-hero .dish-create-btn{width:100%}
   .dish-catalog .dish-catalog-hero>div:not(:first-child){width:100%}
 }
+
+/* On-demand AI ideas in the existing four-step dish editor. */
+.dish-ai-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:12px 0}
+.dish-ai-actions .dish-primary{display:inline-flex;align-items:center;gap:7px;min-height:39px}
+.dish-ai-actions>span,.dish-ai-static>small,.dish-ai-notice{color:#617986;font-size:11px;line-height:1.5}
+.dish-ai-static{margin-top:15px}
+.dish-ai-static>small{display:block;margin:0 0 9px;font-weight:750}
+.dish-ai-results{margin:13px 0 3px}
+.dish-ai-notice{margin-top:9px}
+@media(max-width:520px){.dish-ai-actions{align-items:flex-start;flex-direction:column}.dish-ai-actions .dish-primary{width:100%;justify-content:center}}
