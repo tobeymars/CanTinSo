@@ -5,11 +5,12 @@ import { DishesService } from './dishes.service';
 import { DishApprovalService } from './dish-approval.service';
 import { DishNutritionService } from './dish-nutrition.service';
 import { DishVersionService } from './dish-version.service';
+import { AiDishSuggestionsService } from './ai-dish-suggestions.service';
 
 @Module({
   imports: [NotificationsModule],
   controllers: [DishesController],
-  providers: [DishesService, DishApprovalService, DishNutritionService, DishVersionService],
+  providers: [DishesService, DishApprovalService, DishNutritionService, DishVersionService, AiDishSuggestionsService],
   exports: [DishesService],
 })
 export class DishesModule {}
