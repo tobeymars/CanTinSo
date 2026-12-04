@@ -4,7 +4,6 @@ import { buildNutritionSnapshot } from './dish-nutrition-calculator';
 import type { AuthUser } from '../common/current-user.decorator';
 
 type SuggestionInput = { ageBand: string; mealType: string; goal?: string; avoid?: string[] };
-type CatalogIngredient = Awaited<ReturnType<PrismaService['ingredient']['findMany']>>[number];
 
 const REFERENCE = 'MOH-3958-QD-BYT-2025-APPENDIX-7-V1';
 const MEALS = new Set(['BREAKFAST', 'LUNCH', 'SNACK']);
@@ -35,7 +34,7 @@ export class AiDishSuggestionsService {
       take: 150,
       orderBy: [{ category: 'asc' }, { name: 'asc' }],
       select: {
-        id: true, name: true, category: true, unit: true,
+        id: true, code: true, name: true, category: true, unit: true,
         nutritionProfiles: {
           where: { nutritionReference: { code: REFERENCE } }, take: 1,
           include: { nutritionReference: { select: {
