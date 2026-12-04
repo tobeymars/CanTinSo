@@ -74,6 +74,8 @@ jobs:
         run: npm run test:users-accounts
       - name: Validate dish approval permissions and atomic decisions
         run: npm run test:dish-approvals
+      - name: Validate Annex 7 nutrition and immutable recipe versions
+        run: npm run test:dish-nutrition
       - name: Validate dispatch handover forms
         run: npm run test:supervision-dispatch
       - name: Validate approved meal-plan warehouse forecasts
