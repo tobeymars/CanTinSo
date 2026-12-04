@@ -72,6 +72,8 @@ jobs:
         run: npm run test:users-kitchens
       - name: Validate account access and password safety after SOLID refactor
         run: npm run test:users-accounts
+      - name: Validate dish approval permissions and atomic decisions
+        run: npm run test:dish-approvals
       - name: Validate dispatch handover forms
         run: npm run test:supervision-dispatch
       - name: Validate approved meal-plan warehouse forecasts
