@@ -4,7 +4,7 @@ import { Prisma, UserRole } from '@prisma/client';
 import { ForbiddenException, ServiceUnavailableException, BadGatewayException } from '@nestjs/common';
 import type { AuthUser } from '../common/current-user.decorator';
 import type { PrismaService } from '../prisma/prisma.service';
-import { AiDishSuggestionsService } from './ai-dish-suggestions.service';
+import { AiDishSuggestionsService, explainOpenAiError } from './ai-dish-suggestions.service';
 
 const actor: AuthUser = {
   sub:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
@@ -93,6 +93,41 @@ test('AI cannot return unvalidated or invented ingredients', async () => {
   try{
     const service=new AiDishSuggestionsService({ingredient:{findMany:async()=>ingredients}} as unknown as PrismaService);
     await assert.rejects(()=>service.suggest(actor,input),BadGatewayException);
+  } finally {
+    globalThis.fetch=originalFetch;
+    if(originalKey===undefined)delete process.env.OPENAI_API_KEY;
+    else process.env.OPENAI_API_KEY=originalKey;
+  }
+});
+
+test('OpenAI errors are actionable without leaking upstream text or credentials', () => {
+  const scenarios: Array<[number, {error?: {code?:string; type?:string; message?:string}} | null, RegExp]> = [
+    [401, {error:{message:'secret value'}}, /API key.*401/],
+    [403, {error:{message:'secret value'}}, /quyền.*403/],
+    [429, {error:{code:'insufficient_quota',message:'secret value'}}, /hạn mức.*429/],
+    [429, {error:{code:'rate_limit_exceeded',message:'secret value'}}, /giới hạn tốc độ.*429/],
+    [404, {error:{code:'model_not_found',message:'secret value'}}, /Model OpenAI/],
+    [400, {error:{message:'secret value'}}, /tham số.*400/],
+    [503, null, /dịch vụ.*503/],
+  ];
+  for (const [status,body,message] of scenarios) {
+    const error = explainOpenAiError(status,body);
+    assert.match(error.message,message);
+    assert.equal(error.message.includes('secret value'),false);
+  }
+});
+
+test('AI API errors are propagated with actionable messages instead of generic failure', async () => {
+  const originalKey=process.env.OPENAI_API_KEY;
+  const originalFetch=globalThis.fetch;
+  process.env.OPENAI_API_KEY='test-server-key';
+  globalThis.fetch=async()=>({
+    ok:false,status:429,headers:{get:()=> 'request-id'},
+    json:async()=>({error:{code:'insufficient_quota',message:'Never expose upstream details'}}),
+  }) as unknown as Response;
+  try {
+    const service=new AiDishSuggestionsService({ingredient:{findMany:async()=>ingredients}} as unknown as PrismaService);
+    await assert.rejects(()=>service.suggest(actor,input),/hạn mức/);
   } finally {
     globalThis.fetch=originalFetch;
     if(originalKey===undefined)delete process.env.OPENAI_API_KEY;
