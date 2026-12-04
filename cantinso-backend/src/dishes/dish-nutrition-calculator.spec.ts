@@ -35,7 +35,7 @@ test('Annex 7 is calculated per 100g edible portion, not gross weight', () => {
   });
   assert.deepEqual(result.coverage, {
     ingredientCount: 1, calculatedCount: 1,
-    missingProfileCount: 0, unsupportedUnitCount: 0, complete: true,
+    missingProfileCount: 0, unsupportedUnitCount: 0, recipeReady: true, complete: true,
   });
   assert.equal(result.ingredients[0].grossWeightG, 200);
   assert.equal(result.ingredients[0].edibleWeightG, 160);
@@ -54,6 +54,7 @@ test('grams, kilograms and milligrams give equivalent results', () => {
 test('missing nutrition profiles preserve missing coverage instead of inventing nutrients', () => {
   const result = buildNutritionSnapshot(recipe(100, 'g'), [{ ...item(), nutritionProfiles: [] }]);
   assert.equal(result.coverage.missingProfileCount, 1);
+  assert.equal(result.coverage.recipeReady, false);
   assert.equal(result.coverage.complete, false);
   assert.equal(result.ingredients[0].status, 'MISSING_NUTRITION_PROFILE');
   assert.equal((result.totals as Record<string, number>).energyKcal, 0);
@@ -63,6 +64,7 @@ test('missing nutrition profiles preserve missing coverage instead of inventing 
 test('unsupported unit is not silently converted into grams', () => {
   const result = buildNutritionSnapshot(recipe(1, 'hộp'), [item()]);
   assert.equal(result.coverage.unsupportedUnitCount, 1);
+  assert.equal(result.coverage.recipeReady, false);
   assert.equal(result.coverage.complete, false);
   assert.equal(result.ingredients[0].status, 'UNSUPPORTED_UNIT');
   assert.equal((result.totals as Record<string, number>).energyKcal, 0);
@@ -73,6 +75,7 @@ test('nullable Appendix 7 nutrients make coverage incomplete while preserving kn
   assert.equal(result.coverage.complete, false);
   assert.equal((result.totals as Record<string, number>).energyKcal, 560);
   assert.equal((result.totals as Record<string, number>).proteinG, 0);
+  assert.equal(result.coverage.recipeReady, false);
   assert.equal((result.ingredients[0].contribution as Record<string, unknown>).proteinG, null);
   assert.equal(result.warnings.some(w => w.includes('proteinG')), true);
 });
@@ -95,4 +98,23 @@ test('the snapshot records the official reference metadata and detailed source i
   });
   assert.equal(result.ingredients[0].sourceRowNo, 1);
   assert.equal(result.ingredients[0].sourceCategory, 'Ngũ cốc');
+});
+
+test('missing calcium and zinc in soy oil does not block a recipe with complete macronutrients', () => {
+  const oil = {...item({calciumMg:null, zincMg:null}), id:'soy-oil', name:'Dầu đậu tương'};
+  const result = buildNutritionSnapshot(recipe(5.6, 'g', 'soy-oil'), [oil]);
+  assert.equal(result.coverage.calculatedCount, 1);
+  assert.equal(result.coverage.recipeReady, true);
+  assert.equal(result.coverage.complete, false);
+  assert.equal(result.warnings.length, 2);
+  assert.equal((result.ingredients[0].contribution as Record<string, unknown>).calciumMg, null);
+  assert.equal((result.ingredients[0].contribution as Record<string, unknown>).zincMg, null);
+  assert.equal((result.totals as Record<string, number>).energyKcal > 0, true);
+});
+
+test('missing energy or macronutrient still blocks creating a recipe', () => {
+  for (const field of ['energyKcal','proteinG','fatG','carbohydrateG']) {
+    const result = buildNutritionSnapshot(recipe(100, 'g'), [item({[field]:null})]);
+    assert.equal(result.coverage.recipeReady, false, field);
+  }
 });
