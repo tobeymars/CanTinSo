@@ -1,4 +1,4 @@
-import { BadGatewayException, ForbiddenException, Injectable, Logger, ServiceUnavailableException, UnauthorizedException, TooManyRequestsException } from '@nestjs/common';
+import { BadGatewayException, ForbiddenException, Injectable, Logger, ServiceUnavailableException, UnauthorizedException, HttpException, HttpStatus } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { buildNutritionSnapshot } from './dish-nutrition-calculator';
 import type { AuthUser } from '../common/current-user.decorator';
@@ -14,7 +14,7 @@ export function explainOpenAiError(status: number, body: OpenAiErrorBody | null)
   if (status === 429 && (code === 'insufficient_quota' || body?.error?.type === 'insufficient_quota')) {
     return new ServiceUnavailableException('OpenAI API hết hạn mức hoặc chưa có số dư thanh toán (429, insufficient_quota). Kiểm tra Billing và project.');
   }
-  if (status === 429) return new TooManyRequestsException('OpenAI giới hạn tốc độ gửi yêu cầu (429). Hãy thử lại sau.');
+  if (status === 429) return new HttpException('OpenAI giới hạn tốc độ gửi yêu cầu (429). Hãy thử lại sau.', HttpStatus.TOO_MANY_REQUESTS);
   if (status === 404 || code === 'model_not_found') return new ServiceUnavailableException('Model OpenAI không tồn tại hoặc project không có quyền dùng. Kiểm tra OPENAI_MODEL.');
   if (status === 400) return new BadGatewayException('OpenAI từ chối tham số yêu cầu (400). Kiểm tra model và khả năng hỗ trợ JSON mode.');
   if (status >= 500) return new BadGatewayException(`OpenAI đang gặp lỗi dịch vụ (${status}). Hãy thử lại sau.`);
@@ -109,7 +109,7 @@ export class AiDishSuggestionsService {
       }
     } catch (error) {
       if (error instanceof UnauthorizedException || error instanceof ForbiddenException ||
-          error instanceof ServiceUnavailableException || error instanceof TooManyRequestsException ||
+          error instanceof ServiceUnavailableException || error instanceof HttpException ||
           error instanceof BadGatewayException) throw error;
       if (controller.signal.aborted) {
         throw new BadGatewayException('Yêu cầu AI quá thời gian xử lý (22 giây). Hãy thử lại.');
