@@ -78,6 +78,8 @@ jobs:
         run: npm run test:dish-nutrition
       - name: Validate AI recipe suggestion authorization and catalog constraints
         run: npm run test:dish-ai
+      - name: Verify DishesModule can instantiate controller and AI provider
+        run: npm run test:dishes-di
       - name: Validate dispatch handover forms
         run: npm run test:supervision-dispatch
       - name: Validate approved meal-plan warehouse forecasts
