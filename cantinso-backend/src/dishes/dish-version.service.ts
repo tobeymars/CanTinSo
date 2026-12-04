@@ -70,9 +70,9 @@ export class DishVersionService {
       );
     }
     const nutritionSnapshot = buildNutritionSnapshot(dto.ingredients, foundIngredients);
-    if (!(nutritionSnapshot.coverage as { complete: boolean }).complete) {
+    if (!nutritionSnapshot.coverage.recipeReady) {
       throw new BadRequestException(
-        'Chưa thể phân tích đầy đủ dinh dưỡng từ nguyên liệu và đơn vị đã chọn. ' +
+        'Chưa đủ dữ liệu năng lượng, đạm, béo, bột đường hoặc chưa quy đổi được nguyên liệu. ' +
         'Vui lòng kiểm tra lại đơn vị g/ml và hồ sơ chuẩn.',
       );
     }
