@@ -313,7 +313,12 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
   function addExistingDisposalEvidence(disposalId:string,files:FileList|null){
     if(!files?.length)return
     void execute(async()=>{
-      for(const file of Array.from(files))await uploadInventoryDisposalEvidence(activeId,disposalId,file)
+      try {
+        for(const file of Array.from(files))await uploadInventoryDisposalEvidence(activeId,disposalId,file)
+      } catch (caught) {
+        await refresh()
+        throw caught
+      }
     },'Đã tải chứng từ lên phiếu xử lý.')
   }
   function removeExistingDisposalEvidence(disposalId:string,fileId:string){
