@@ -299,7 +299,7 @@ export class SupplyService {
   async disposalList(user:AuthUser,kitchenId:string){
     await this.permitted(user,kitchenId);
     const rows=await this.prisma.inventoryDisposal.findMany({
-      where:{kitchenId},include:{lot:{select:{lotCode:true,ingredient:{select:{name:true}}}}},
+      where:{kitchenId},include:{lot:{select:{lotCode:true,ingredient:{select:{name:true}}}},attachments:{select:{id:true,name:true,mimeType:true,size:true,createdAt:true},orderBy:{createdAt:'asc'}}},
       orderBy:{createdAt:'desc'},take:300,
     });
     return rows.map(row=>({...row,quantity:Number(row.quantity)}));
@@ -341,12 +341,63 @@ export class SupplyService {
       }});
     });
   }
+  /** Chứng từ được lưu trong DB để có thể truy xuất cùng phiếu xử lý. */
+  async addDisposalEvidence(user:AuthUser,kitchenId:string,disposalId:string,body:any){
+    await this.permitted(user,kitchenId,true);
+    if(!uuid(disposalId)) throw new BadRequestException('Mã phiếu xử lý không hợp lệ.');
+    const disposal=await this.prisma.inventoryDisposal.findFirst({where:{id:disposalId,kitchenId},select:{id:true,status:true}});
+    if(!disposal) throw new NotFoundException('Không tìm thấy phiếu xử lý.');
+    if(disposal.status!=='DRAFT') throw new ConflictException('Không thể bổ sung chứng từ vào phiếu đã hoàn tất.');
+    const count=await this.prisma.inventoryDisposalAttachment.count({where:{disposalId}});
+    if(count>=8) throw new BadRequestException('Mỗi phiếu tối đa 8 tệp.');
+    const mime=body?.mimeType;
+    const name=body?.name;
+    const encoded=body?.base64;
+    if(typeof name!=='string'||!name.trim()||name.length>255||
+      !['application/pdf','image/jpeg','image/png','image/webp'].includes(mime)||
+      typeof encoded!=='string'||encoded.length>Math.ceil(8*1024*1024*4/3)+8||
+      !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded))
+      throw new BadRequestException('Chỉ nhận PDF/JPG/PNG/WEBP, tối đa 8 MB mỗi tệp.');
+    const bytes=Buffer.from(encoded,'base64');
+    if(!bytes.length||bytes.length>8*1024*1024) throw new BadRequestException('Tệp phải có dung lượng từ 1 byte đến 8 MB.');
+    const valid=(mime==='application/pdf'&&bytes.subarray(0,5).toString()==='%PDF-')||
+      (mime==='image/png'&&bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])))||
+      (mime==='image/jpeg'&&bytes[0]===255&&bytes[1]===216&&bytes[2]===255)||
+      (mime==='image/webp'&&bytes.subarray(0,4).toString()==='RIFF'&&bytes.subarray(8,12).toString()==='WEBP');
+    if(!valid)throw new BadRequestException('Nội dung tệp không khớp định dạng khai báo.');
+    return this.prisma.inventoryDisposalAttachment.create({
+      data:{disposalId,name:name.trim(),mimeType:mime,size:bytes.length,data:bytes,uploadedById:user.sub},
+      select:{id:true,name:true,mimeType:true,size:true,createdAt:true},
+    });
+  }
+  async getDisposalEvidence(user:AuthUser,kitchenId:string,disposalId:string,fileId:string){
+    await this.permitted(user,kitchenId);
+    if(!uuid(disposalId)||!uuid(fileId))throw new BadRequestException('Mã chứng từ không hợp lệ.');
+    const row=await this.prisma.inventoryDisposalAttachment.findFirst({
+      where:{id:fileId,disposalId,disposal:{kitchenId}},
+    });
+    if(!row)throw new NotFoundException('Không tìm thấy chứng từ của phiếu.');
+    return {name:row.name,mimeType:row.mimeType,base64:Buffer.from(row.data).toString('base64')};
+  }
+  async removeDisposalEvidence(user:AuthUser,kitchenId:string,disposalId:string,fileId:string){
+    await this.permitted(user,kitchenId,true);
+    if(!uuid(disposalId)||!uuid(fileId))throw new BadRequestException('Mã chứng từ không hợp lệ.');
+    const document=await this.prisma.inventoryDisposal.findFirst({where:{id:disposalId,kitchenId},select:{status:true}});
+    if(!document)throw new NotFoundException('Không tìm thấy phiếu xử lý.');
+    if(document.status!=='DRAFT')throw new ConflictException('Không được xóa chứng từ của phiếu đã hoàn tất.');
+    const file=await this.prisma.inventoryDisposalAttachment.findFirst({where:{id:fileId,disposalId},select:{id:true}});
+    if(!file)throw new NotFoundException('Không tìm thấy tệp.');
+    await this.prisma.inventoryDisposalAttachment.delete({where:{id:file.id}});
+    return {success:true};
+  }
   async completeDisposal(user:AuthUser,kitchenId:string,disposalId:string){
     await this.permitted(user,kitchenId,true);
     if(!uuid(disposalId))throw new BadRequestException('Mã phiếu xử lý không hợp lệ.');
     return this.prisma.$transaction(async tx=>{
       const document=await tx.inventoryDisposal.findFirst({where:{id:disposalId,kitchenId,status:'DRAFT'}});
       if(!document)throw new ConflictException('Phiếu không tồn tại, đã hoàn tất hoặc không thuộc bếp.');
+      const attachmentCount=await tx.inventoryDisposalAttachment.count({where:{disposalId}});
+      if(!attachmentCount) throw new ConflictException('Phải tải lên ít nhất một biên bản hoặc chứng từ trước khi hoàn tất xử lý.');
       const lot=await tx.inventoryLot.findFirst({where:{id:document.lotId,kitchenId},
         select:{id:true,status:true,remainingQty:true,expiryDate:true}});
       if(!lot || !['QUARANTINED','EXPIRED'].includes(lot.status))
