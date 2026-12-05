@@ -8,6 +8,7 @@ import { uuid, str } from './supply-input-policy';
 import { parseDisposalEvidence } from './disposal-evidence-policy';
 import { assertWarehouseAccess, isWarehouseOperator } from './warehouse-access-policy';
 import { listSuppliers, saveSupplier, importSuppliers, supplierStatus } from './supplier-registry';
+import { listStockMinimums, saveStockMinimum, listInventoryLots } from './inventory-query';
 
 @Injectable()
 export class SupplyService {
@@ -68,28 +69,15 @@ export class SupplyService {
   }
   async minimums(user:AuthUser,kitchenId:string){
     await this.permitted(user,kitchenId);
-    return this.prisma.kitchenStockMinimum.findMany({
-      where:{kitchenId},
-      select:{ingredientId:true,minimumQty:true,ingredient:{select:{name:true,unit:true}}},
-      orderBy:{ingredient:{name:'asc'}},
-    });
+    return listStockMinimums(this.prisma,kitchenId);
   }
   async setMinimum(user:AuthUser,kitchenId:string,ingredientId:string,body:any){
     await this.permitted(user,kitchenId,true);
-    if(!uuid(ingredientId))throw new BadRequestException('Nguyên liệu không hợp lệ.');
-    const item=await this.prisma.ingredient.findUnique({where:{id:ingredientId},select:{id:true,unit:true}});
-    if(!item)throw new NotFoundException('Không tìm thấy nguyên liệu.');
-    const value=canonicalQuantity(body?.minimumQty,body?.unit,item.unit,{allowZero:true}).quantity;
-    return this.prisma.kitchenStockMinimum.upsert({
-      where:{kitchenId_ingredientId:{kitchenId,ingredientId}},
-      create:{kitchenId,ingredientId,minimumQty:value,updatedById:user.sub},
-      update:{minimumQty:value,updatedById:user.sub},
-    });
+    return saveStockMinimum(this.prisma,kitchenId,ingredientId,body,user.sub);
   }
   async lots(user:AuthUser,kitchenId:string) {
     await this.permitted(user,kitchenId);
-    const lots=await this.prisma.inventoryLot.findMany({where:{kitchenId},include:{ingredient:{select:{id:true,name:true,unit:true}},supplier:{select:{id:true,name:true,contactName:true,phone:true}}},orderBy:{receivedAt:'desc'},take:500});
-    return lots.map(l=>({...l,quantity:Number(l.quantity),remainingQty:Number(l.remainingQty)}));
+    return listInventoryLots(this.prisma,kitchenId);
   }
   async receipt(user:AuthUser,kitchenId:string,input:any) {
     // The old one-line endpoint cannot record purchase documents and inspection
