@@ -94,7 +94,35 @@ export type InventoryDisposal={
   reason:string;method:string;evidenceReference:string;handlerName:string;
   status:'DRAFT'|'COMPLETED';createdAt:string;completedAt:string|null;
   lot:{lotCode:string;ingredient:{name:string}};
+  attachments:InventoryDisposalAttachment[];
 }
+export type InventoryDisposalAttachment={id:string;name:string;mimeType:string;size:number;createdAt:string};
+const fileBase64=(file:File)=>new Promise<string>((resolve,reject)=>{
+  const reader=new FileReader();
+  reader.onerror=()=>reject(new Error('Không đọc được tệp chứng từ.'));
+  reader.onload=()=>resolve(String(reader.result).split(',')[1]??'');
+  reader.readAsDataURL(file);
+});
+export async function uploadInventoryDisposalEvidence(kitchenId:string,disposalId:string,file:File){
+  if(!['application/pdf','image/jpeg','image/png','image/webp'].includes(file.type))
+    throw new Error('Chỉ hỗ trợ PDF, JPG, PNG hoặc WEBP.');
+  if(!file.size||file.size>8*1024*1024)throw new Error('Mỗi tệp phải có dung lượng từ 1 byte đến 8 MB.');
+  return request<InventoryDisposalAttachment>(kitchenPath(kitchenId)+'/disposals/'+encodeURIComponent(disposalId)+'/attachments',{
+    method:'POST',body:JSON.stringify({name:file.name,mimeType:file.type,base64:await fileBase64(file)}),
+  });
+}
+export async function downloadInventoryDisposalEvidence(kitchenId:string,disposalId:string,file:InventoryDisposalAttachment){
+  const result=await request<{name:string;mimeType:string;base64:string}>(kitchenPath(kitchenId)+'/disposals/'+encodeURIComponent(disposalId)+'/attachments/'+encodeURIComponent(file.id));
+  const raw=atob(result.base64);
+  const bytes=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+  const url=URL.createObjectURL(new Blob([bytes],{type:result.mimeType}));
+  const a=document.createElement('a');a.href=url;a.download=result.name;document.body.appendChild(a);a.click();a.remove();
+  window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+export const deleteInventoryDisposalEvidence=(kitchenId:string,disposalId:string,fileId:string)=>
+  request<{success:boolean}>(kitchenPath(kitchenId)+'/disposals/'+encodeURIComponent(disposalId)+'/attachments/'+encodeURIComponent(fileId),{method:'DELETE'});
+
 export type InventoryDisposalInput={
   number:string;quantity:number;reason:string;method:string;evidenceReference:string;handlerName:string;
 }
