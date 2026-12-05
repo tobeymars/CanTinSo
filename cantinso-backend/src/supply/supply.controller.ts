@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../common/roles.guard';
 import { Roles } from '../common/roles.decorator';
@@ -75,6 +75,21 @@ export class SupplyController {
   @Roles('CENTRAL_KITCHEN','SCHOOL_KITCHEN')
   createDisposal(@CurrentUser() user:AuthUser,@Param('kitchenId') kitchenId:string,@Param('lotId') lotId:string,@Body() body:unknown){
     return this.service.createDisposal(user,kitchenId,lotId,body);
+  }
+  @Post(':kitchenId/disposals/:disposalId/attachments')
+  @Roles('CENTRAL_KITCHEN','SCHOOL_KITCHEN')
+  addDisposalEvidence(@CurrentUser() user:AuthUser,@Param('kitchenId') kitchenId:string,@Param('disposalId') disposalId:string,@Body() body:unknown){
+    return this.service.addDisposalEvidence(user,kitchenId,disposalId,body);
+  }
+  @Get(':kitchenId/disposals/:disposalId/attachments/:fileId')
+  @Roles('CENTRAL_KITCHEN','SCHOOL_KITCHEN','SCHOOL_ADMIN','UBND_ADMIN')
+  getDisposalEvidence(@CurrentUser() user:AuthUser,@Param('kitchenId') kitchenId:string,@Param('disposalId') disposalId:string,@Param('fileId') fileId:string){
+    return this.service.getDisposalEvidence(user,kitchenId,disposalId,fileId);
+  }
+  @Delete(':kitchenId/disposals/:disposalId/attachments/:fileId')
+  @Roles('CENTRAL_KITCHEN','SCHOOL_KITCHEN')
+  removeDisposalEvidence(@CurrentUser() user:AuthUser,@Param('kitchenId') kitchenId:string,@Param('disposalId') disposalId:string,@Param('fileId') fileId:string){
+    return this.service.removeDisposalEvidence(user,kitchenId,disposalId,fileId);
   }
   @Post(':kitchenId/disposals/:disposalId/complete')
   @Roles('CENTRAL_KITCHEN','SCHOOL_KITCHEN')
