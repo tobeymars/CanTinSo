@@ -5,6 +5,7 @@ import { Prisma } from '@prisma/client';
 import { canonicalQuantity } from './quantity-units';
 import { validateStockEvidence, validateStockInspection } from './stock-voucher-policy';
 import { uuid, str } from './supply-input-policy';
+import { parseDisposalEvidence } from './disposal-evidence-policy';
 
 const dateValue = (value: unknown) => {
   if (value === null || value === undefined || value === '') return null;
@@ -350,23 +351,9 @@ export class SupplyService {
     if(disposal.status!=='DRAFT') throw new ConflictException('Không thể bổ sung chứng từ vào phiếu đã hoàn tất.');
     const count=await this.prisma.inventoryDisposalAttachment.count({where:{disposalId}});
     if(count>=8) throw new BadRequestException('Mỗi phiếu tối đa 8 tệp.');
-    const mime=body?.mimeType;
-    const name=body?.name;
-    const encoded=body?.base64;
-    if(typeof name!=='string'||!name.trim()||name.length>255||
-      !['application/pdf','image/jpeg','image/png','image/webp'].includes(mime)||
-      typeof encoded!=='string'||encoded.length>Math.ceil(8*1024*1024*4/3)+8||
-      !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded))
-      throw new BadRequestException('Chỉ nhận PDF/JPG/PNG/WEBP, tối đa 8 MB mỗi tệp.');
-    const bytes=Buffer.from(encoded,'base64');
-    if(!bytes.length||bytes.length>8*1024*1024) throw new BadRequestException('Tệp phải có dung lượng từ 1 byte đến 8 MB.');
-    const valid=(mime==='application/pdf'&&bytes.subarray(0,5).toString()==='%PDF-')||
-      (mime==='image/png'&&bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])))||
-      (mime==='image/jpeg'&&bytes[0]===255&&bytes[1]===216&&bytes[2]===255)||
-      (mime==='image/webp'&&bytes.subarray(0,4).toString()==='RIFF'&&bytes.subarray(8,12).toString()==='WEBP');
-    if(!valid)throw new BadRequestException('Nội dung tệp không khớp định dạng khai báo.');
+    const evidence=parseDisposalEvidence(body);
     return this.prisma.inventoryDisposalAttachment.create({
-      data:{disposalId,name:name.trim(),mimeType:mime,size:bytes.length,data:bytes,uploadedById:user.sub},
+      data:{disposalId,name:evidence.name,mimeType:evidence.mimeType,size:evidence.data.length,data:evidence.data,uploadedById:user.sub},
       select:{id:true,name:true,mimeType:true,size:true,createdAt:true},
     });
   }
