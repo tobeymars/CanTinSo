@@ -6,6 +6,7 @@ import { canonicalQuantity } from './quantity-units';
 import { validateStockEvidence, validateStockInspection } from './stock-voucher-policy';
 import { uuid, str } from './supply-input-policy';
 import { parseDisposalEvidence } from './disposal-evidence-policy';
+import { assertWarehouseAccess, isWarehouseOperator } from './warehouse-access-policy';
 
 const dateValue = (value: unknown) => {
   if (value === null || value === undefined || value === '') return null;
@@ -17,27 +18,15 @@ const dateValue = (value: unknown) => {
 @Injectable()
 export class SupplyService {
   constructor(private readonly prisma:PrismaService) {}
-  private isOperator(user:AuthUser) {return ['CENTRAL_KITCHEN','SCHOOL_KITCHEN'].includes(user.role);}
   async permitted(user:AuthUser, kitchenId:string, write=false) {
     if (!uuid(kitchenId)) throw new BadRequestException('Mã bếp không hợp lệ.');
     const kitchen=await this.prisma.kitchen.findUnique({where:{id:kitchenId},select:{id:true,name:true,type:true,schoolId:true,wardId:true,isActive:true}});
     if (!kitchen || !kitchen.isActive) throw new NotFoundException('Không tìm thấy bếp hoạt động.');
-    if (write && !this.isOperator(user)) throw new ForbiddenException('Chỉ tài khoản bếp được ghi nhận kho.');
-    if (this.isOperator(user)) {
-      if (!user.kitchenId || user.kitchenId!==kitchenId) throw new ForbiddenException('Không thuộc bếp này.');
-    } else if (user.role==='SCHOOL_ADMIN') {
-      // School administrators may view ONLY the inventory of an on-site kitchen
-      // owned by their school. A central kitchen's service assignment grants
-      // meal supervision rights, never access to its raw inventory or suppliers.
-      if (!user.schoolId || kitchen.type!=='SCHOOL' || kitchen.schoolId!==user.schoolId)
-        throw new ForbiddenException('BGH chỉ được xem kho của bếp tại chính trường mình, không được truy cập kho bếp trung tâm.');
-    } else if(user.role==='UBND_ADMIN') {
-      if (!user.wardId || kitchen.wardId!==user.wardId) throw new ForbiddenException('Không thuộc địa bàn quản lý.');
-    } else throw new ForbiddenException();
+    assertWarehouseAccess(user,kitchen,write);
     return kitchen;
   }
   async kitchens(user:AuthUser) {
-    if (this.isOperator(user)) {
+    if (isWarehouseOperator(user)) {
       if (!user.kitchenId) return [];
       return this.prisma.kitchen.findMany({where:{id:user.kitchenId,isActive:true},select:{id:true,name:true,type:true}});
     }
