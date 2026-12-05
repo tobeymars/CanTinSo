@@ -851,16 +851,23 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
         </tbody></table></div>
         {!disposals.isLoading&&!disposals.data?.length&&<p className="muted">Chưa có phiếu xử lý nào.</p>}
       </section>}
-      {disposalLot&&canEdit&&<form onSubmit={submitDisposal} className="card supply-panel supply-status-form">
-        <h3>Lập phiếu xử lý · {disposalLot.lotCode}</h3>
-        <p className="muted">Tồn thực tế: {readableStockQuantity(disposalLot.remainingQty,disposalLot.unit)} · Đơn vị lưu kho: {disposalLot.unit}. Lô phải được cách ly trước khi xử lý.</p>
-        <label>Số phiếu xử lý *<input required maxLength={60} value={disposalForm.number} onChange={e=>setDisposalForm({...disposalForm,number:e.target.value})}/></label>
+      {disposalLot&&canEdit&&<SupplyDialog
+        title={`Lập phiếu xử lý · ${disposalLot.lotCode}`}
+        eyebrow="QUẢN LÝ KHO · XỬ LÝ NGUYÊN LIỆU"
+        description="Lập hồ sơ xử lý lô quá hạn và lưu biên bản, hình ảnh đối chiếu."
+        busy={busy}
+        onClose={()=>{setDisposalLot(null);setDisposalFiles([]);setError('')}}
+      >
+        <form onSubmit={submitDisposal} className="supply-disposal-modal-form">
+        <div className="supply-disposal-modal-summary"><ShieldCheck size={20}/><p>Tồn thực tế: <strong>{readableStockQuantity(disposalLot.remainingQty,disposalLot.unit)}</strong> · Đơn vị lưu kho: {disposalLot.unit}. Lô phải được cách ly trước khi xử lý.</p></div>
+        
+        <div className="supply-disposal-modal-grid"><label>Số phiếu xử lý *<input required maxLength={60} value={disposalForm.number} onChange={e=>setDisposalForm({...disposalForm,number:e.target.value})}/></label>
         <label>Số lượng xử lý ({disposalLot.unit}) *<input required type="number" min="0.001" step="0.001" max={disposalLot.remainingQty} value={disposalForm.quantity||''} onChange={e=>setDisposalForm({...disposalForm,quantity:Number(e.target.value)})}/></label>
-        <label>Lý do xử lý *<textarea required minLength={10} maxLength={600} value={disposalForm.reason} onChange={e=>setDisposalForm({...disposalForm,reason:e.target.value})}/></label>
+        </div><label>Lý do xử lý *<textarea required minLength={10} maxLength={600} value={disposalForm.reason} onChange={e=>setDisposalForm({...disposalForm,reason:e.target.value})}/></label>
         <label>Phương án xử lý thực tế *<textarea required minLength={8} maxLength={400} value={disposalForm.method} onChange={e=>setDisposalForm({...disposalForm,method:e.target.value})} placeholder="Ví dụ: Tiêu hủy theo quy trình nội bộ"/></label>
         <label>Biên bản hoặc chứng từ tham chiếu *<input required minLength={3} maxLength={240} value={disposalForm.evidenceReference} onChange={e=>setDisposalForm({...disposalForm,evidenceReference:e.target.value})}/></label>
         <label>Người phụ trách *<input required minLength={2} maxLength={120} value={disposalForm.handlerName} onChange={e=>setDisposalForm({...disposalForm,handlerName:e.target.value})}/></label>
-        <label className="supply-disposal-file-label">Đính kèm biên bản, chứng từ hoặc ảnh thực tế (PDF/JPG/PNG/WEBP, tối đa 8 MB/tệp, 8 tệp/phiếu)
+        <label className="supply-disposal-file-label supply-disposal-modal-attachments">Đính kèm biên bản, chứng từ hoặc ảnh thực tế (PDF/JPG/PNG/WEBP, tối đa 8 MB/tệp, 8 tệp/phiếu)
           <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" multiple onChange={e=>{
             const selected=Array.from(e.target.files??[])
             if(selected.length>8||selected.some(file=>!['application/pdf','image/jpeg','image/png','image/webp'].includes(file.type)||!file.size||file.size>8*1024*1024)){
@@ -869,8 +876,9 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
           }}/>
         </label>
         {!!disposalFiles.length&&<p className="muted">Đã chọn: {disposalFiles.map(file=>file.name).join(', ')}</p>}
-        <div style={{display:'flex',gap:10,flexWrap:'wrap'}}><button className="primary" type="submit" disabled={busy}>Lưu phiếu nháp</button><button type="button" className="outline" disabled={busy} onClick={()=>{setDisposalLot(null);setDisposalFiles([])}}>Hủy</button></div>
-      </form>}
+        <div className="supply-disposal-modal-footer"><button className="outline" type="button" disabled={busy} onClick={()=>{setDisposalLot(null);setDisposalFiles([]);setError('')}}>Hủy</button><button className="primary" type="submit" disabled={busy}>{busy?'Đang lưu…':'Lưu phiếu nháp'}</button></div>
+      </form>
+      </SupplyDialog>}
       {statusLot&&canEdit&&<form onSubmit={confirmStatus} className="card supply-panel supply-status-form">
         <h3>{statusLot.status==='QUARANTINED'?'Mở cách ly':'Cách ly'} · {statusLot.lotCode}</h3>
         <label>Lý do và căn cứ *<input required maxLength={500} value={statusReason} onChange={e=>setStatusReason(e.target.value)}/></label>
