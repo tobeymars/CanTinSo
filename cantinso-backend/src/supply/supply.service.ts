@@ -8,13 +8,6 @@ import { uuid, str } from './supply-input-policy';
 import { parseDisposalEvidence } from './disposal-evidence-policy';
 import { assertWarehouseAccess, isWarehouseOperator } from './warehouse-access-policy';
 
-const dateValue = (value: unknown) => {
-  if (value === null || value === undefined || value === '') return null;
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new BadRequestException('Ngày hết hạn phải đúng YYYY-MM-DD.');
-  const result = new Date(value+'T00:00:00.000Z');
-  if (Number.isNaN(result.valueOf()) || result.toISOString().slice(0,10)!==value) throw new BadRequestException('Ngày hết hạn không hợp lệ.');
-  return result;
-};
 @Injectable()
 export class SupplyService {
   constructor(private readonly prisma:PrismaService) {}
