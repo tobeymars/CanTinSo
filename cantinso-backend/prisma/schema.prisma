@@ -1036,6 +1036,7 @@ model InventoryDisposal {
   method String
   evidenceReference String @map("evidence_reference")
   handlerName String @map("handler_name")
+  attachments InventoryDisposalAttachment[]
   status String @default("DRAFT")
   createdById String @map("created_by_id") @db.Uuid
   completedById String? @map("completed_by_id") @db.Uuid
@@ -1044,6 +1045,21 @@ model InventoryDisposal {
   @@unique([kitchenId,number])
   @@index([lotId,status])
   @@map("inventory_disposals")
+}
+
+/** Chứng từ/ảnh gắn trực tiếp với phiếu xử lý, chỉ truy cập qua quyền của bếp. */
+model InventoryDisposalAttachment {
+  id String @id @default(uuid()) @db.Uuid
+  disposalId String @map("disposal_id") @db.Uuid
+  disposal InventoryDisposal @relation(fields:[disposalId],references:[id],onDelete:Cascade)
+  name String
+  mimeType String @map("mime_type")
+  size Int
+  data Bytes
+  uploadedById String @map("uploaded_by_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+  @@index([disposalId])
+  @@map("inventory_disposal_attachments")
 }
 
 /** Persistent inbox rows. Every row belongs to one recipient; never expose globally. */
