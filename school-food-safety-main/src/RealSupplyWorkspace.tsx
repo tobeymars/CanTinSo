@@ -6,7 +6,7 @@ import { Boxes, ClipboardList, PackagePlus, Plus, RefreshCw, Search, ShieldCheck
 import type { ViewRole } from './lib/store'
 import {
   getSupplyKitchens,getSupplySuppliers,getSupplyIngredients,getSupplyLots,getSupplyMovements,getSupplySchools,getSupplyFinance,getSupplyMinimums,getStockVouchers,downloadStockVoucherEvidence,returnSupplyIssue,getSupplyApprovedPlans,getSupplyIngredientRequirements,
-  issueSupplyLot,getInventoryDisposals,createInventoryDisposal,completeInventoryDisposal,saveSupplySupplier,updateSupplySupplierStatus,changeSupplyLotStatus,moveSupplyLot,importSupplySuppliers,setSupplyMinimum,
+  issueSupplyLot,getInventoryDisposals,createInventoryDisposal,completeInventoryDisposal,uploadInventoryDisposalEvidence,downloadInventoryDisposalEvidence,deleteInventoryDisposalEvidence,saveSupplySupplier,updateSupplySupplierStatus,changeSupplyLotStatus,moveSupplyLot,importSupplySuppliers,setSupplyMinimum,
 } from './lib/supplyApi'
 import type { SupplySupplier,SupplyLot,StockEvidenceInput,StockVoucher,InventoryDisposalInput } from './lib/supplyApi'
 import { StockInspectionFields,StockEvidenceFields,emptyInspection } from './StockVoucherEvidenceFields'
@@ -130,6 +130,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
   const [statusLot,setStatusLot]=useState<SupplyLot|null>(null)
   const [disposalLot,setDisposalLot]=useState<SupplyLot|null>(null)
   const [disposalForm,setDisposalForm]=useState<InventoryDisposalInput>({number:'',quantity:0,reason:'Nguyên liệu hết hạn sử dụng',method:'',evidenceReference:'',handlerName:''})
+  const [disposalFiles,setDisposalFiles]=useState<File[]>([])
 
   const [statusReason,setStatusReason]=useState('')
   const [thresholdIngredient,setThresholdIngredient]=useState('')
@@ -138,7 +139,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
   const [error,setError]=useState('')
   const [notice,setNotice]=useState('')
   const [busy,setBusy]=useState(false)
-  useEffect(()=>{setEditingVendor(null);setVendor(emptySupplier());setIssueLot(null);setIssuePlanLink(null);setSelectedPlanRevisionId('');setViewingSupplier(null);setVendorDialogOpen(false);setFinanceDialogOpen(false);setStatusTarget(null);setImportDraft(null);setSupplierPage(1);setMoveLot(null);setStatusLot(null);setDisposalLot(null);setSection('overview');setReceiptFormOpen(false);setReceiptViewId(null);setReceiptSearch('');setReceiptPage(1);setSelectedVoucher(null);setReturnOpen(false);setIssueInspection(emptyInspection());setIssueEvidences([]);setError('');setNotice('')},[activeId])
+  useEffect(()=>{setEditingVendor(null);setVendor(emptySupplier());setIssueLot(null);setIssuePlanLink(null);setSelectedPlanRevisionId('');setViewingSupplier(null);setVendorDialogOpen(false);setFinanceDialogOpen(false);setStatusTarget(null);setImportDraft(null);setSupplierPage(1);setMoveLot(null);setStatusLot(null);setDisposalLot(null);setDisposalFiles([]);setSection('overview');setReceiptFormOpen(false);setReceiptViewId(null);setReceiptSearch('');setReceiptPage(1);setSelectedVoucher(null);setReturnOpen(false);setIssueInspection(emptyInspection());setIssueEvidences([]);setError('');setNotice('')},[activeId])
   async function refresh(){
     await Promise.all([
       qc.invalidateQueries({queryKey:['supply-suppliers',activeId]}),
@@ -298,9 +299,26 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
   function submitDisposal(e:FormEvent){
     e.preventDefault();if(!disposalLot)return
     void execute(async()=>{
-      await createInventoryDisposal(activeId,disposalLot.id,disposalForm)
+      const created=await createInventoryDisposal(activeId,disposalLot.id,disposalForm)
       setDisposalLot(null)
-    },'Đã tạo phiếu xử lý nháp. Tồn kho chưa bị trừ; chỉ xác nhận hoàn tất sau khi xử lý thực tế.')
+      try {
+        for(const file of disposalFiles)await uploadInventoryDisposalEvidence(activeId,created.id,file)
+      } catch (caught) {
+        await refresh()
+        throw new Error('Đã lưu phiếu nháp '+created.number+' nhưng tải chứng từ thất bại. Mở phiếu trong danh sách để tải lại. '+(caught instanceof Error?caught.message:''))
+      }
+      setDisposalFiles([])
+    },'Đã lưu phiếu xử lý nháp và tệp chứng từ. Chỉ ghi giảm tồn sau khi hoàn tất xử lý.')
+  }
+  function addExistingDisposalEvidence(disposalId:string,files:FileList|null){
+    if(!files?.length)return
+    void execute(async()=>{
+      for(const file of Array.from(files))await uploadInventoryDisposalEvidence(activeId,disposalId,file)
+    },'Đã tải chứng từ lên phiếu xử lý.')
+  }
+  function removeExistingDisposalEvidence(disposalId:string,fileId:string){
+    if(!window.confirm('Xóa chứng từ khỏi phiếu nháp?'))return
+    void execute(()=>deleteInventoryDisposalEvidence(activeId,disposalId,fileId),'Đã xóa chứng từ của phiếu nháp.')
   }
   function postDisposal(id:string,number:string){
     if(!window.confirm('Xác nhận nguyên liệu của phiếu '+number+' đã được xử lý thực tế theo chứng từ? Thao tác sẽ ghi giảm tồn kho và không thể hoàn tác.'))return
@@ -525,7 +543,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
           {canEdit&&lot.status!=='DEPLETED'&&<button type="button" className="outline" onClick={()=>{setMoveLot(lot);setNewLocation(lot.storageLocation??'');setMoveReason('');setSection('transfers')}}>Chuyển vị trí</button>}
           {canEdit&&lot.remainingQty>0&&(lot.status==='AVAILABLE'||(lot.status==='QUARANTINED'&&!expired(lot.expiryDate)))&&<button type="button" className="outline" onClick={()=>{setStatusLot(lot);setStatusReason('')}}>{lot.status==='QUARANTINED'?'Mở cách ly':'Cách ly'}</button>}
           {canEdit&&lot.remainingQty>0&&expired(lot.expiryDate)&&['QUARANTINED','EXPIRED'].includes(lot.status)&&<button type="button" className="outline" onClick={()=>{
-            setDisposalLot(lot);setDisposalForm({number:'',quantity:lot.remainingQty,reason:'Nguyên liệu hết hạn sử dụng',method:'',evidenceReference:'',handlerName:''});setError('');setSection('lots')
+            setDisposalLot(lot);setDisposalFiles([]);setDisposalForm({number:'',quantity:lot.remainingQty,reason:'Nguyên liệu hết hạn sử dụng',method:'',evidenceReference:'',handlerName:''});setError('');setSection('lots')
           }}>Lập phiếu xử lý</button>}
         </div></td></tr>)}
         </tbody></table></div>
@@ -806,13 +824,24 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
               <details style={{marginTop:6}}><summary style={{cursor:'pointer'}}>Xem hồ sơ xử lý</summary>
                 <p><strong>Lý do:</strong> {item.reason}</p>
                 <p><strong>Phương án:</strong> {item.method}</p>
-                <p><strong>Chứng từ:</strong> {item.evidenceReference}</p>
+                <p><strong>Chứng từ tham chiếu:</strong> {item.evidenceReference}</p>
+                <div className="supply-disposal-documents">
+                  <strong>Tệp đính kèm ({item.attachments?.length??0})</strong>
+                  {(item.attachments??[]).map(file=><div key={file.id} className="supply-disposal-document">
+                    <button type="button" className="text-button" onClick={()=>void downloadInventoryDisposalEvidence(activeId,item.id,file).catch(err=>setError(err instanceof Error?err.message:'Không tải được chứng từ.'))}>{file.name} ({(file.size/1024).toFixed(0)} KB)</button>
+                    {canEdit&&item.status==='DRAFT'&&<button type="button" className="outline" disabled={busy} onClick={()=>removeExistingDisposalEvidence(item.id,file.id)}>Xóa</button>}
+                  </div>)}
+                  {canEdit&&item.status==='DRAFT'&&<label className="supply-disposal-file-label">Bổ sung biên bản / ảnh
+                    <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" multiple disabled={busy} onChange={e=>{addExistingDisposalEvidence(item.id,e.target.files);e.target.value=''}}/>
+                  </label>}
+                  {!(item.attachments??[]).length&&<small>Chưa có tệp chứng từ. Cần đính kèm trước khi hoàn tất.</small>}
+                </div>
                 <p><strong>Người phụ trách:</strong> {item.handlerName}</p>
                 <p><strong>Ghi nhận:</strong> {date(item.createdAt)}{item.completedAt?' · Hoàn tất '+date(item.completedAt):''}</p>
               </details></td>
             <td>{item.lot.lotCode}</td><td>{fmt(item.quantity)} {item.unit}</td>
             <td>{item.status==='DRAFT'?'Chờ hoàn tất xử lý':'Đã xử lý · ghi giảm tồn'}</td>
-            <td>{canEdit&&item.status==='DRAFT'&&<button type="button" className="outline" disabled={busy} onClick={()=>postDisposal(item.id,item.number)}>Xác nhận đã xử lý</button>}</td>
+            <td>{canEdit&&item.status==='DRAFT'&&<button type="button" className="outline" disabled={busy||!(item.attachments?.length)} title={!(item.attachments?.length)?'Vui lòng đính kèm chứng từ trước khi hoàn tất':undefined} onClick={()=>postDisposal(item.id,item.number)}>Xác nhận đã xử lý</button>}</td>
           </tr>)}
         </tbody></table></div>
         {!disposals.isLoading&&!disposals.data?.length&&<p className="muted">Chưa có phiếu xử lý nào.</p>}
@@ -826,7 +855,16 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
         <label>Phương án xử lý thực tế *<textarea required minLength={8} maxLength={400} value={disposalForm.method} onChange={e=>setDisposalForm({...disposalForm,method:e.target.value})} placeholder="Ví dụ: Tiêu hủy theo quy trình nội bộ"/></label>
         <label>Biên bản hoặc chứng từ tham chiếu *<input required minLength={3} maxLength={240} value={disposalForm.evidenceReference} onChange={e=>setDisposalForm({...disposalForm,evidenceReference:e.target.value})}/></label>
         <label>Người phụ trách *<input required minLength={2} maxLength={120} value={disposalForm.handlerName} onChange={e=>setDisposalForm({...disposalForm,handlerName:e.target.value})}/></label>
-        <div style={{display:'flex',gap:10,flexWrap:'wrap'}}><button className="primary" type="submit" disabled={busy}>Lưu phiếu nháp</button><button type="button" className="outline" disabled={busy} onClick={()=>setDisposalLot(null)}>Hủy</button></div>
+        <label className="supply-disposal-file-label">Đính kèm biên bản, chứng từ hoặc ảnh thực tế (PDF/JPG/PNG/WEBP, tối đa 8 MB/tệp, 8 tệp/phiếu)
+          <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" multiple onChange={e=>{
+            const selected=Array.from(e.target.files??[])
+            if(selected.length>8||selected.some(file=>!['application/pdf','image/jpeg','image/png','image/webp'].includes(file.type)||!file.size||file.size>8*1024*1024)){
+              setError('Chọn tối đa 8 tệp PDF/JPG/PNG/WEBP, mỗi tệp không quá 8 MB.');setDisposalFiles([])
+            }else{setError('');setDisposalFiles(selected)}
+          }}/>
+        </label>
+        {!!disposalFiles.length&&<p className="muted">Đã chọn: {disposalFiles.map(file=>file.name).join(', ')}</p>
+        <div style={{display:'flex',gap:10,flexWrap:'wrap'}}><button className="primary" type="submit" disabled={busy}>Lưu phiếu nháp</button><button type="button" className="outline" disabled={busy} onClick={()=>{setDisposalLot(null);setDisposalFiles([])}}>Hủy</button></div>
       </form>}
       {statusLot&&canEdit&&<form onSubmit={confirmStatus} className="card supply-panel supply-status-form">
         <h3>{statusLot.status==='QUARANTINED'?'Mở cách ly':'Cách ly'} · {statusLot.lotCode}</h3>
