@@ -113,6 +113,15 @@ test('completion decrements stock once, posts disposal and creates trace atomica
   assert.equal(trace.metadata.action, 'EXPIRED_LOT_DISPOSAL');
 });
 
+test('full disposal sets lot to DEPLETED and keeps the trace record', async () => {
+  const { prisma, calls } = fakeDb({ lotRemaining: 4 });
+  const result = await completeDisposalTransaction(prisma, kitchenId, disposalId, actorId);
+  assert.equal(result.remainingQty, 0);
+  const stock = calls.find(c => c.name === 'lot.updateMany')!.args;
+  assert.equal(stock.data.status, 'DEPLETED');
+  assert.equal(calls.filter(c => c.name === 'trace.create').length, 1);
+});
+
 test('completion requires evidence and valid inventory, without stock modification on early failure', async () => {
   for (const [options, error] of [
     [{ attachmentCount: 0 }, /Phải tải lên ít nhất một biên bản/],
