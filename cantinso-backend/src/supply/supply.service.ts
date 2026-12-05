@@ -7,6 +7,7 @@ import { validateStockEvidence, validateStockInspection } from './stock-voucher-
 import { uuid, str } from './supply-input-policy';
 import { parseDisposalEvidence } from './disposal-evidence-policy';
 import { assertWarehouseAccess, isWarehouseOperator } from './warehouse-access-policy';
+import { listSuppliers, saveSupplier, importSuppliers, supplierStatus } from './supplier-registry';
 
 @Injectable()
 export class SupplyService {
@@ -51,57 +52,19 @@ export class SupplyService {
   }
   async suppliers(user:AuthUser,kitchenId:string) {
     await this.permitted(user,kitchenId);
-    return this.prisma.supplier.findMany({where:{kitchenId},orderBy:{name:'asc'},select:{id:true,code:true,name:true,taxCode:true,contactName:true,phone:true,email:true,address:true,note:true,status:true,createdAt:true}});
+    return listSuppliers(this.prisma,kitchenId);
   }
   async saveSupplier(user:AuthUser,kitchenId:string,input:any,id?:string) {
     await this.permitted(user,kitchenId,true);
-    const code=str(input?.code,'Mã nhà cung cấp',50);
-    const name=str(input?.name,'Tên nhà cung cấp');
-    const data={code,name,taxCode:str(input?.taxCode,'Mã số thuế',60,false)||null,contactName:str(input?.contactName,'Người liên hệ',150,false)||null,phone:str(input?.phone,'Điện thoại',40,false)||null,email:str(input?.email,'Email',150,false)||null,address:str(input?.address,'Địa chỉ',300,false)||null,note:str(input?.note,'Ghi chú',500,false)||null};
-    if (id) {
-      if (!uuid(id)) throw new BadRequestException('Mã nhà cung cấp không hợp lệ.');
-      const exists=await this.prisma.supplier.findFirst({where:{id,kitchenId}});
-      if (!exists) throw new NotFoundException('Không tìm thấy nhà cung cấp thuộc bếp.');
-      try{return await this.prisma.supplier.update({where:{id},data});}
-      catch(error){if(error instanceof Prisma.PrismaClientKnownRequestError && error.code==='P2002') throw new ConflictException('Mã nhà cung cấp đã tồn tại.');throw error;}
-    }
-    try{return await this.prisma.supplier.create({data:{...data,kitchenId}});}
-    catch(error){if(error instanceof Prisma.PrismaClientKnownRequestError && error.code==='P2002') throw new ConflictException('Mã nhà cung cấp đã tồn tại.');throw error;}
+    return saveSupplier(this.prisma,kitchenId,input,id);
   }
-  async importSuppliers(user:AuthUser,kitchenId:string,input:unknown){
+  async importSuppliers(user:AuthUser,kitchenId:string,input:unknown) {
     await this.permitted(user,kitchenId,true);
-    if(!Array.isArray(input)||input.length<1||input.length>100)throw new BadRequestException('Danh sách cần từ 1 đến 100 nhà cung cấp.');
-    const rows=input.map(item=>{
-      if(!item||typeof item!=='object')throw new BadRequestException('Dòng nhà cung cấp không hợp lệ.');
-      const row=item as Record<string,unknown>;
-      return {
-        kitchenId,
-        code:str(row.code,'Mã nhà cung cấp',50),
-        name:str(row.name,'Tên nhà cung cấp',200),
-        contactName:str(row.contactName??row.contact,'Người liên hệ',150,false)||null,
-        taxCode:str(row.taxCode,'Mã số thuế',60,false)||null,
-        phone:str(row.phone,'Điện thoại',40,false)||null,
-        email:str(row.email,'Email',150,false)||null,
-        address:str(row.address,'Địa chỉ',300,false)||null,
-        note:str(row.note,'Ghi chú',500,false)||null,
-      };
-    });
-    if(new Set(rows.map(row=>row.code)).size!==rows.length)throw new BadRequestException('Danh sách có mã nhà cung cấp trùng nhau.');
-    try{
-      const result=await this.prisma.supplier.createMany({data:rows});
-      return {imported:result.count,financialDataImported:false};
-    }catch(error){
-      if(error instanceof Prisma.PrismaClientKnownRequestError&&error.code==='P2002')
-        throw new ConflictException('Có mã nhà cung cấp đã tồn tại trong bếp. Hãy kiểm tra trước khi nhập.');
-      throw error;
-    }
+    return importSuppliers(this.prisma,kitchenId,input);
   }
   async supplierStatus(user:AuthUser,kitchenId:string,id:string,status:unknown) {
     await this.permitted(user,kitchenId,true);
-    if(!uuid(id) || !['ACTIVE','INACTIVE'].includes(String(status)))throw new BadRequestException('Nhà cung cấp hoặc trạng thái không hợp lệ.');
-    const exists=await this.prisma.supplier.findFirst({where:{id,kitchenId}});
-    if(!exists)throw new NotFoundException('Nhà cung cấp không thuộc bếp.');
-    return this.prisma.supplier.update({where:{id},data:{status:status as 'ACTIVE'|'INACTIVE'}});
+    return supplierStatus(this.prisma,kitchenId,id,status);
   }
   async minimums(user:AuthUser,kitchenId:string){
     await this.permitted(user,kitchenId);
