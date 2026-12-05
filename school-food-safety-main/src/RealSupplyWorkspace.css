@@ -1190,3 +1190,59 @@
   background:var(--surface);
   font-size:12px;
 }
+
+
+/* Expired-lot disposal: compact evidence-first modal, isolated from page-level forms. */
+.supply-receipt-modal__content .supply-disposal-modal-form{
+  display:grid;
+  gap:17px;
+  min-width:0;
+}
+.supply-disposal-modal-summary{
+  display:flex;
+  align-items:flex-start;
+  gap:11px;
+  min-width:0;
+  padding:15px 17px;
+  border:1px solid color-mix(in srgb,var(--primary) 22%,var(--border));
+  border-radius:12px;
+  background:var(--primary-soft);
+}
+.supply-disposal-modal-summary svg{flex:0 0 auto;color:var(--primary);margin-top:2px}
+.supply-disposal-modal-summary p{margin:0;font-size:12px;line-height:1.65;color:var(--text);overflow-wrap:anywhere}
+.supply-disposal-modal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;min-width:0}
+.supply-disposal-modal-form label{display:grid;gap:7px;min-width:0;margin:0;font-size:12px;font-weight:700;line-height:1.5;color:var(--text)}
+.supply-disposal-modal-form :is(input:not([type=file]),textarea){
+  display:block;width:100%;min-width:0;max-width:100%;
+  padding:11px 13px;margin:0;
+  border:1px solid var(--border);border-radius:10px;
+  background:var(--surface);color:var(--text);
+  font:inherit;font-size:13px;line-height:1.5;
+}
+.supply-disposal-modal-form textarea{min-height:76px;resize:vertical}
+.supply-disposal-modal-form :is(input,textarea):focus-visible{outline:2px solid var(--primary);outline-offset:1px}
+.supply-disposal-modal-attachments{
+  padding:14px 16px;
+  border:1px dashed color-mix(in srgb,var(--primary) 32%,var(--border));
+  border-radius:12px;
+  background:var(--surface-alt);
+}
+.supply-disposal-modal-form .muted{font-size:11px;line-height:1.6;overflow-wrap:anywhere}
+.supply-disposal-modal-footer{
+  position:sticky;bottom:-25px;z-index:2;
+  display:flex;align-items:center;justify-content:flex-end;gap:10px;
+  margin:2px -27px -25px;padding:15px 27px;
+  border-top:1px solid var(--border);
+  background:var(--surface);
+  box-shadow:0 -5px 16px #0b234014;
+}
+.supply-disposal-modal-footer button{min-width:120px}
+@media(max-width:650px){
+  .supply-disposal-modal-grid{grid-template-columns:minmax(0,1fr)}
+  .supply-disposal-modal-summary{padding:12px}
+  .supply-disposal-modal-attachments{padding:12px}
+  .supply-disposal-modal-footer{
+    bottom:-18px;margin:2px -13px -18px;padding:12px 13px;
+  }
+  .supply-disposal-modal-footer button{flex:1;min-width:0}
+}
