@@ -4,13 +4,8 @@ import { AuthUser } from '../common/current-user.decorator';
 import { Prisma } from '@prisma/client';
 import { canonicalQuantity } from './quantity-units';
 import { validateStockEvidence, validateStockInspection } from './stock-voucher-policy';
+import { uuid, str } from './supply-input-policy';
 
-const uuid = (value: unknown): value is string => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
-const str = (value: unknown, label: string, max = 200, required = true) => {
-  const v = typeof value === 'string' ? value.trim() : '';
-  if (v.length > max || (required && !v)) throw new BadRequestException(label + ' không hợp lệ.');
-  return v;
-};
 const dateValue = (value: unknown) => {
   if (value === null || value === undefined || value === '') return null;
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new BadRequestException('Ngày hết hạn phải đúng YYYY-MM-DD.');
