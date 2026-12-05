@@ -868,7 +868,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
             }else{setError('');setDisposalFiles(selected)}
           }}/>
         </label>
-        {!!disposalFiles.length&&<p className="muted">Đã chọn: {disposalFiles.map(file=>file.name).join(', ')}</p>
+        {!!disposalFiles.length&&<p className="muted">Đã chọn: {disposalFiles.map(file=>file.name).join(', ')}</p>}
         <div style={{display:'flex',gap:10,flexWrap:'wrap'}}><button className="primary" type="submit" disabled={busy}>Lưu phiếu nháp</button><button type="button" className="outline" disabled={busy} onClick={()=>{setDisposalLot(null);setDisposalFiles([])}}>Hủy</button></div>
       </form>}
       {statusLot&&canEdit&&<form onSubmit={confirmStatus} className="card supply-panel supply-status-form">
