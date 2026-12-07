@@ -152,7 +152,7 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
             const quantity = Number(row.quantity)
             if (!ingredient || !receiptUnitOptions(ingredient.unit).includes(unit)) throw Error('Đơn vị nhận nguyên liệu không phù hợp với lô đã chọn.')
             const baseQuantity = convertReceiptQuantity(quantity, unit, ingredient.unit)
-            if (baseQuantity === null || baseQuantity <= 0 || (serverMode && baseQuantity > (contextQuery.data?.lots.find(lot => lot.itemId === ingredient.itemId)?.quantityAvailable ?? 0) + 0.000000001)) throw Error('Số lượng thực nhận vượt số đã xuất hoặc không hợp lệ.')
+            if (baseQuantity === null || baseQuantity <= 0 || (serverMode && baseQuantity > (contextQuery.data?.lots.find(lot => lot.itemId === ingredient.itemId)?.quantityAvailable ?? 0) + 0.000000001)) throw Error('Số lượng nguyên liệu vượt tồn khả dụng hoặc không hợp lệ.')
             return serverMode ? { itemId: row.itemId, quantity, unit, documentsStatus:row.documentsStatus, sensoryStatus:row.sensoryStatus, storageCondition:row.storageCondition, handling:row.handling } : { itemId: row.itemId, quantity: baseQuantity }
           })
         : undefined
@@ -164,6 +164,8 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
           : {...inspectionDraft!,dishes:inspectionDraft!.dishes.map(line=>({...line,servings:Number(line.servings),amount:Number(line.amount),temperature:Number(line.temperature)}))}):undefined
         await writeServerSupervision(scope,{action:editing.action==='report'?'check_report':editing.action==='confirm'?'check_confirm':editing.action==='reopen'?'check_reopen':'check_revision',itemId:editing.id,note,lateReason,evidenceRef,ingredientReceipts,inspection})
         await queryClient.invalidateQueries({queryKey:['supervision-server',scope.schoolId,scope.serviceDate,scope.mealType]})
+        await queryClient.invalidateQueries({queryKey:['supervision-context',scope.schoolId,scope.serviceDate,scope.mealType]})
+        await queryClient.invalidateQueries({queryKey:['supply-lots']})
       } else updateSupervisionStatus({ scope, id: editing.id, action: editing.action as CheckAction, role, schoolMode: school.mode, note, evidenceRef, ingredientReceipts })
       setEditing(null)
       setError('')
@@ -258,10 +260,10 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
             </label>}
             {editing.action !== 'report' && <p className="supervision-edit-guidance">{editing.action === 'confirm' ? 'BGH xác nhận đã đối chiếu nội dung báo cáo.' : 'Mục này chuyển sang trạng thái đang điều chỉnh. Bản cũ, lý do, người thực hiện và thời điểm vẫn được giữ trong lịch sử.'}</p>}
             {editing.id === 'ingredient_receipt' && editing.action === 'report' && <fieldset className="supervision-ingredient-fieldset">
-              <legend>Nguyên liệu đã tiếp nhận <span aria-hidden="true">*</span></legend>
-              <p>{serverMode ? "Chọn lô đã xuất từ kho bếp cho đúng trường, ngày và bữa. Mỗi lô chỉ được chọn một lần." : "Thêm từng dòng, tìm và chọn trong toàn bộ danh mục kho của trường. Mỗi nguyên liệu chỉ được chọn một lần."}</p>
-              <div className="supervision-intake-overview"><span><strong>{ingredientRows.filter(row=>row.itemId).length}</strong> nguyên liệu đã chọn</span><span><strong>{ingredientCatalog.length}</strong> lô để đối chiếu</span></div>
-               {ingredientCatalog.length === 0 ? <div className="supervision-ingredient-empty">{serverMode ? 'Chưa có lô được xuất từ kho bếp cho đúng trường, ngày và bữa này. Hãy vào Quản lý kho → Xuất kho trước.' : 'Chưa có nguyên liệu trong danh mục kho của trường. Cần cập nhật kho trước khi lập bước kiểm thực này.'}</div> : <div className="supervision-ingredient-options">
+              <legend>Nguyên liệu kiểm nhận để sử dụng <span aria-hidden="true">*</span></legend>
+              <p>{serverMode ? "Chọn lô nguyên liệu đang có trong kho bếp. Chỉ lô còn hạn, không cách ly và có tồn khả dụng mới được dùng. Số lượng ghi nhận đạt sẽ được trừ tồn một lần khi lưu." : "Thêm từng dòng, tìm và chọn trong toàn bộ danh mục kho của trường. Mỗi nguyên liệu chỉ được chọn một lần."}</p>
+              <div className="supervision-intake-overview"><span><strong>{ingredientRows.filter(row=>row.itemId).length}</strong> nguyên liệu đã chọn</span><span><strong>{ingredientCatalog.length}</strong> lô khả dụng</span></div>
+               {ingredientCatalog.length === 0 ? <div className="supervision-ingredient-empty">{serverMode ? 'Không có lô nguyên liệu còn hạn, đủ điều kiện và có tồn trong bếp. Hãy nhập kho hoặc xử lý lô trước khi kiểm thực.' : 'Chưa có nguyên liệu trong danh mục kho của trường. Cần cập nhật kho trước khi lập bước kiểm thực này.'}</div> : <div className="supervision-ingredient-options">
                 {ingredientRows.map((row, index) => {
                   const usedIds = new Set(ingredientRows.filter(item => item.id !== row.id).map(item => item.itemId).filter(Boolean))
                   const options = ingredientCatalog.map(item => ({ value: item.itemId, label: item.ingredientName, description: `${item.lotCode} · ${item.supplierName} · ${item.supplierContact}`, tag: item.unit, disabled: usedIds.has(item.itemId) }))
@@ -290,9 +292,9 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
                         <div><dt>Người cấp / liên hệ</dt><dd>{selectedIngredient.supplierContact}</dd></div>
                         <div><dt>Hạn sử dụng</dt><dd>{formatDate(selectedIngredient.expiresAt)} <em className={expiredAtService ? 'expired' : ''}>{expiredAtService ? 'Quá hạn tại ngày bữa ăn' : 'Còn hạn tại ngày bữa ăn'}</em></dd></div>
                       </dl>
-                      <div className="supervision-intake-subtitle"><strong>B. Số lượng thực nhận</strong><small>Cân hoặc kiểm đếm thực tế, không trừ kho lần hai.</small></div>
+                      <div className="supervision-intake-subtitle"><strong>B. Số lượng thực nhận</strong><small>Cân hoặc kiểm đếm thực tế. Sau khi toàn bộ lô kiểm nhận đạt, lưu phiếu sẽ tự ghi giảm tồn.</small></div>
                        <div className="supervision-ingredient-quantity">
-                        <label>Số lượng thực nhận <input required type="number" inputMode="decimal" min="0.000001" step="any" max={serverMode ? (convertReceiptQuantity(contextQuery.data?.lots.find(lot => lot.itemId === selectedIngredient.itemId)?.quantityAvailable ?? 0, selectedIngredient.unit, row.unit || selectedIngredient.unit) ?? undefined) : undefined} aria-label={`Số lượng ${selectedIngredient.ingredientName}`} value={row.quantity} onChange={event => setIngredientRows(current => current.map(item => item.id === row.id ? { ...item, quantity: event.target.value } : item))}/></label>
+                        <label>Số lượng sử dụng <input required type="number" inputMode="decimal" min="0.000001" step="any" max={serverMode ? (convertReceiptQuantity(contextQuery.data?.lots.find(lot => lot.itemId === selectedIngredient.itemId)?.quantityAvailable ?? 0, selectedIngredient.unit, row.unit || selectedIngredient.unit) ?? undefined) : undefined} aria-label={`Số lượng ${selectedIngredient.ingredientName}`} value={row.quantity} onChange={event => setIngredientRows(current => current.map(item => item.id === row.id ? { ...item, quantity: event.target.value } : item))}/></label>
                         <label>Đơn vị
                           <select aria-label={`Đơn vị thực nhận ${selectedIngredient.ingredientName}`} value={row.unit || selectedIngredient.unit} onChange={event=>{
                             const targetUnit=event.target.value
@@ -316,11 +318,11 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
                         <label className="sif-intake-checks__wide">Xử lý / ghi chú (ghi “Không có” nếu đạt) *<textarea required rows={2} maxLength={1000} value={row.handling} onChange={e=>setIngredientRows(current=>current.map(item=>item.id===row.id?{...item,handling:e.target.value}:item))}/></label>
                         {(row.documentsStatus==='fail'||row.sensoryStatus==='fail')&&<p role="status" className="sif-warning sif-intake-checks__wide">Có chỉ tiêu Không đạt: bếp phải xử lý và ghi nhận lại, không thể coi hồ sơ là hoàn tất đạt.</p>}
                       </div>}
-                      {serverMode && <small className="muted">Đã cấp cho bữa này: {(()=>{
+                      {serverMode && <small className="muted">Tồn hiện có trong bếp: {(()=>{
                           const base=contextQuery.data?.lots.find(lot=>lot.itemId===selectedIngredient.itemId)?.quantityAvailable??0
                           const shown=convertReceiptQuantity(base,selectedIngredient.unit,row.unit||selectedIngredient.unit)
                           return formatReceiptQuantity(shown??base)+' '+(row.unit||selectedIngredient.unit)
-                        })()}. Số liệu kho gốc: {formatReceiptQuantity(contextQuery.data?.lots.find(lot=>lot.itemId===selectedIngredient.itemId)?.quantityAvailable??0)} {selectedIngredient.unit}. Hệ thống tự quy đổi khi lưu, không trừ kho lần thứ hai.</small>}
+                        })()}. Số liệu kho gốc: {formatReceiptQuantity(contextQuery.data?.lots.find(lot=>lot.itemId===selectedIngredient.itemId)?.quantityAvailable??0)} {selectedIngredient.unit}. Hệ thống tự quy đổi và ghi giảm tồn khi xác nhận hồ sơ đạt ở bước 1.</small>}
                     </div>}
                   </article>
                 })}
