@@ -688,11 +688,17 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
                 <div><dt>Nghiệp vụ</dt><dd>{selectedVoucher.kind==='RECEIPT'?'Nhập kho':selectedVoucher.kind==='RETURN'?'Nhập hoàn':'Xuất kho'}</dd></div>
                 <div><dt>Thời gian ghi sổ</dt><dd>{new Date(selectedVoucher.postedAt).toLocaleString('vi-VN')}</dd></div>
                 <div><dt>Người ghi sổ</dt><dd>{selectedVoucher.postedByName||'Chưa ghi nhận'}</dd></div>
+                {selectedVoucher.inspection.origin==='SUPERVISION_INTAKE' ? (<>
+                  <div><dt>Nguồn chứng từ</dt><dd>Tự động từ Kiểm thực bước 1</dd></div>
+                  <div><dt>Hồ sơ kiểm thực tham chiếu</dt><dd>{selectedVoucher.inspection.evidenceRef||'Kiểm thực bước 1'}</dd></div>
+                  <div><dt>Ghi giảm tồn</dt><dd>Đã trừ khi kiểm nhận nguyên liệu, không trừ thêm tại Xuất bếp</dd></div>
+                </>) : (<>
                 <div><dt>Người kiểm tra</dt><dd>{selectedVoucher.inspection.inspector||'Chưa ghi nhận'}</dd></div>
                 <div><dt>Người giao/nhận</dt><dd>{selectedVoucher.inspection.counterparty||'Chưa ghi nhận'}</dd></div>
                 <div><dt>Vị trí</dt><dd>{selectedVoucher.inspection.location||'Chưa ghi nhận'}</dd></div>
                 <div><dt>Thời điểm kiểm tra</dt><dd>{selectedVoucher.inspection.actualTime||'Chưa ghi nhận'}</dd></div>
                 <div><dt>Chứng từ tham chiếu</dt><dd>{selectedVoucher.inspection.documentNumber||'Chưa ghi nhận'}</dd></div>
+                </>)}
               </dl>
             </section>
             {selectedVoucher.receipt&&<section className="supply-voucher-detail__section">
@@ -748,7 +754,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
                     }catch(e){setError(e instanceof Error?e.message:'Không thể tải minh chứng.')}
                   })()}>Tải tệp</button>
                 </div>)}
-              </div>:<p className="muted">Chưa có tệp minh chứng được ghi nhận.</p>}
+              </div>:<p className="muted">{selectedVoucher.inspection.origin==='SUPERVISION_INTAKE'?'Phiếu được tạo từ hồ sơ Kiểm thực bước 1. Mở Giám sát & an toàn để xem biên bản kiểm nhận nguyên liệu gốc.':'Chưa có tệp minh chứng được ghi nhận.'}</p>}
             </section>
             {selectedVoucher.kind==='ISSUE'&&canEdit&&<section className="supply-voucher-detail__section">
               <h3>Nghiệp vụ nhập hoàn</h3>
