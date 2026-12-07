@@ -210,12 +210,16 @@ export class SupervisionService {
     const transportDistanceKm = kitchen?.type === 'CENTRAL'
       ? await estimatedDrivingDistanceKm(kitchen.address,school?.address)
       : null;
+    const todayParts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Ho_Chi_Minh',
+      year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+    const todayPart=(type:string)=>todayParts.find(part=>part.type===type)?.value??'';
+    const today=[todayPart('year'),todayPart('month'),todayPart('day')].join('-');
     return {
       schoolId:scope.schoolId,serviceDate:date,mealType,kitchen,transportDistanceKm,
       legalDocuments:legalDocuments.map(doc=>({...doc,expiresAt:doc.expiresAt?.toISOString().slice(0,10)??null})),
       menu:plan?.revisions[0] ? {id:plan.id,servings:plan.revisions[0].ageGroups.reduce((total,item)=>total+item.plannedServings,0),status:plan.revisions[0].status,
         dishes:plan.revisions[0]?.items.map(item=>({id:item.id,name:item.dishVersion.dish.name})) ?? []} : null,
-      lots:lots.filter(lot=>!lot.expiryDate || lot.expiryDate.toISOString().slice(0,10)>=date).map(lot=>({
+      lots:lots.filter(lot=>!lot.expiryDate || (lot.expiryDate.toISOString().slice(0,10)>=date && lot.expiryDate.toISOString().slice(0,10)>=today)).map(lot=>({
         itemId:lot.id,ingredientName:lot.ingredient.name,lotCode:lot.lotCode,
         supplierName:lot.supplier.name,supplierContact:lot.supplier.contactName || lot.supplier.phone || '',
         expiresAt:lot.expiryDate?.toISOString().slice(0,10) ?? null,
