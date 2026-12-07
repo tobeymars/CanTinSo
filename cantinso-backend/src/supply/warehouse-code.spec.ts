@@ -12,6 +12,12 @@ test('each warehouse document and catalog code has the correct prefix and a uniq
   }
 });
 
+test('generated code uses Vietnam date just after midnight',()=>{
+  const code=newWarehouseCode('receipt',new Date('2026-12-06T18:30:00.000Z'),
+    '11111111-2222-4333-8444-555555555555');
+  assert.equal(code,'NK-20261207-11111111222243338444555555555555');
+});
+
 test('concurrent calls do not share the same identifier',()=>{
   const codes=Array.from({length:1500},()=>newWarehouseCode('receipt'));
   assert.equal(new Set(codes).size,codes.length);
