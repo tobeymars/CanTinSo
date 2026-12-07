@@ -4,6 +4,7 @@ import { AuthUser } from '../common/current-user.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupplyService } from './supply.service';
 import { canonicalQuantity } from './quantity-units';
+import { warehouseCodeOrGenerate } from './warehouse-code';
 import { validateStockEvidence, validateStockInspection } from './stock-voucher-policy';
 
 const code=(v:unknown,label:string,max=100,required=true)=>{
@@ -67,7 +68,7 @@ export class SupplyFinanceService {
   }
   async createReceipt(user:AuthUser,kitchenId:string,body:any){
     await this.supply.permitted(user,kitchenId,true);
-    const number=code(body?.number,'Số phiếu nhập',60);
+    const number=code(warehouseCodeOrGenerate(body?.number,'receipt'),'Số phiếu nhập',60);
     const supplierId=body?.supplierId;
     if(!uuid(supplierId))throw new BadRequestException('Nhà cung cấp không hợp lệ.');
     const supplier=await this.prisma.supplier.findFirst({where:{id:supplierId,kitchenId,status:'ACTIVE'},select:{id:true}});
@@ -96,7 +97,7 @@ export class SupplyFinanceService {
       const productId=typeof line.productId==='string'&&line.productId?line.productId:null;
       if(productId&&products.find(product=>product.id===productId)?.ingredientId!==line.ingredientId)
         throw new BadRequestException('Sản phẩm được chọn không liên kết với nguyên liệu của dòng nhập.');
-      const lotCode=code(line?.lotCode,'Mã lô',100);
+      const lotCode=code(warehouseCodeOrGenerate(line?.lotCode,'lot'),'Mã lô',100);
       const entered=canonicalQuantity(line?.quantity,line?.unit,ingredient.unit);
       const delivered=canonicalQuantity(line?.deliveredQuantity,line?.unit,ingredient.unit);
       if(delivered.quantity<entered.quantity)
@@ -215,7 +216,7 @@ export class SupplyFinanceService {
     await this.supply.permitted(user,kitchenId,true);
     const receiptId=body?.receiptId;
     if(!uuid(receiptId))throw new BadRequestException('Phải chọn phiếu nhập cần thanh toán.');
-    const reference=code(body?.reference,'Mã phiếu chi / tham chiếu',100);
+    const reference=code(warehouseCodeOrGenerate(body?.reference,'payment'),'Mã phiếu chi / tham chiếu',100);
     const amount=money(body?.amount);
     const method=body?.method;
     if(!['BANK_TRANSFER','CASH','OTHER'].includes(method))throw new BadRequestException('Phương thức thanh toán không hợp lệ.');
