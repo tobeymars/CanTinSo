@@ -57,6 +57,10 @@ const traceEventLabels:Record<string,string>={
   REJECTED:'Cách ly / không đạt',
 }
 function traceEventLabel(event:{eventType:string;metadata:unknown}):string{
+  if(event.eventType==='ISSUED'&&event.metadata&&typeof event.metadata==='object'&&!Array.isArray(event.metadata)){
+    const meta=event.metadata as Record<string,unknown>
+    if(meta.kind==='SUPERVISION_INTAKE')return 'Ghi giảm tồn · Kiểm thực bước 1'
+  }
   if(event.eventType==='REJECTED'&&event.metadata&&typeof event.metadata==='object'&&!Array.isArray(event.metadata)){
     const meta=event.metadata as Record<string,unknown>
     if(meta.action==='EXPIRED_LOT_DISPOSAL')return 'Đã xử lý lô quá hạn'
