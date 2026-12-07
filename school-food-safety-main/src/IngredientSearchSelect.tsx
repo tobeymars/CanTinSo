@@ -53,6 +53,7 @@ export function IngredientSearchSelect({ingredients,value,onChange,lineNumber}:{
         placeholder="Tìm theo tên hoặc mã nguyên liệu..."
         value={open?term:selected?selected.name+' · '+selected.code:''}
         onFocus={()=>{setOpen(true);setTerm('');setActive(0)}}
+        onClick={()=>{if(!open){setOpen(true);setTerm('');setActive(0)}}}
         onChange={event=>{setTerm(event.target.value);setActive(0);if(value)onChange('')}}
         onKeyDown={keyDown}/>
       <ChevronDown size={16} aria-hidden="true"/>
