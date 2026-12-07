@@ -75,6 +75,8 @@ export async function completeDisposalTransaction(prisma:PrismaService,kitchenId
         description:'Đã xử lý nguyên liệu quá hạn theo phiếu '+document.number,
         metadata:{action:'EXPIRED_LOT_DISPOSAL',disposalId:document.id,
           number:document.number,quantity:Number(document.quantity),unit:document.unit,
+          beforeQty:Number(lot.remainingQty),
+          afterQty:Math.round((Number(lot.remainingQty)-Number(document.quantity))*1000)/1000,
           reason:document.reason,method:document.method,
           evidenceReference:document.evidenceReference,handlerName:document.handlerName},
       }});
