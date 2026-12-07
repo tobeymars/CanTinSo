@@ -453,7 +453,9 @@ export class SupervisionService {
             await tx.traceEvent.create({data:{lotId:line.itemId,eventType:'ISSUED',actorId:user.sub,
               description:'Kiểm thực bước 1: ghi nhận nguyên liệu sử dụng cho bữa ăn',
               metadata:{kind:'SUPERVISION_INTAKE',schoolId:s.schoolId,serviceDate:date,
-                mealType,quantity:line.quantity,unit:line.unit,supervisionMealId:current.id,checkEventId:eventId},
+                mealType,quantity:line.quantity,unit:line.unit,
+                beforeQty:Number(lot.remainingQty),afterQty:Math.round((Number(lot.remainingQty)-line.quantity)*1000)/1000,
+                supervisionMealId:current.id,checkEventId:eventId},
             }});
           }
         }
@@ -549,6 +551,17 @@ export class SupervisionService {
                   inspection:{origin:'SUPERVISION_INTAKE',source:'KIEM_THUC_BUOC_1',checkEventId,
                     supervisionMealId:current.id,dispatchEventId:eventId,evidenceRef:intake.evidenceRef,
                     documentsStatus:line.documentsStatus,sensoryStatus:line.sensoryStatus,
+                    stockDeductedAtStep1:true},
+                }});
+                // A document-only audit event: never emit another ISSUED movement here.
+                await tx.traceEvent.create({data:{
+                  lotId:line.itemId,eventType:'INSPECTED',actorId:user.sub,
+                  description:'Tự tạo phiếu xuất kho từ kiểm thực bước 1: '+posted.number,
+                  metadata:{action:'AUTO_STOCK_VOUCHER_CREATED',kind:'DOCUMENT_ONLY',
+                    voucherId:posted.id,voucherNumber:posted.number,checkEventId,
+                    supervisionMealId:current.id,dispatchEventId:eventId,
+                    schoolId:s.schoolId,serviceDate:date,mealType,
+                    quantity:Number(line.quantity),unit:line.unit,stockDelta:0,
                     stockDeductedAtStep1:true},
                 }});
                 voucherNumbers.push(posted.number);
