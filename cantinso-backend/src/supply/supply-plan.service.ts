@@ -93,8 +93,23 @@ export class SupplyPlanService {
         serviceDate:revision.mealPlan.serviceDate,mealType:revision.mealPlan.mealType},
       select:{kind:true,lotId:true,quantity:true},
     });
+    // A step-1 intake already reduces warehouse stock even before dispatch.
+    // Count it toward issued demand until the corresponding automatic voucher exists.
+    const intakes=await this.prisma.traceEvent.findMany({where:{
+      eventType:'ISSUED',lot:{kitchenId},
+      AND:[
+        {metadata:{path:['kind'],equals:'SUPERVISION_INTAKE'}},
+        {metadata:{path:['schoolId'],equals:revision.mealPlan.schoolId}},
+        {metadata:{path:['serviceDate'],equals:serviceDay}},
+        {metadata:{path:['mealType'],equals:revision.mealPlan.mealType}},
+      ],
+    },select:{lotId:true,metadata:true}});
+    const lotIds=[...new Set([
+      ...issues.map(i=>i.lotId).filter((id):id is string=>!!id),
+      ...intakes.map(event=>event.lotId),
+    ])];
     const lotIngredient=await this.prisma.inventoryLot.findMany({
-      where:{kitchenId,id:{in:issues.map(i=>i.lotId).filter((id):id is string=>!!id)}},
+      where:{kitchenId,id:{in:lotIds}},
       select:{id:true,ingredientId:true},
     });
     const ingredientByLot=new Map(lotIngredient.map(l=>[l.id,l.ingredientId]));
@@ -102,6 +117,16 @@ export class SupplyPlanService {
       const ingredientId=issue.lotId?ingredientByLot.get(issue.lotId):undefined;
       const row=ingredientId?rows.get(ingredientId):undefined;
       if(row)row.issueQuantity+=(issue.kind==='ISSUE'?1:-1)*Number(issue.quantity??0);
+    }
+    const postedLots=new Set(issues.filter(i=>i.kind==='ISSUE'&&i.lotId).map(i=>i.lotId));
+    for(const intake of intakes){
+      if(postedLots.has(intake.lotId))continue;
+      const ingredientId=ingredientByLot.get(intake.lotId);
+      const row=ingredientId?rows.get(ingredientId):undefined;
+      const metadata=intake.metadata;
+      const quantity=metadata&&typeof metadata==='object'&&!Array.isArray(metadata)
+        ? Number((metadata as Record<string,unknown>).quantity) : 0;
+      if(row&&Number.isFinite(quantity)&&quantity>0)row.issueQuantity+=quantity;
     }
     for(const row of rows.values()){
       row.plannedQuantity=round3(row.plannedQuantity);
