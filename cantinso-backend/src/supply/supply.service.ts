@@ -253,8 +253,11 @@ export class SupplyService {
     const count=await this.prisma.inventoryDisposalAttachment.count({where:{disposalId}});
     if(count>=8) throw new BadRequestException('Mỗi phiếu tối đa 8 tệp.');
     const evidence=parseDisposalEvidence(body);
+    // Prisma Bytes expects Uint8Array backed by ArrayBuffer, not Buffer<ArrayBufferLike>.
+    const bytes=new Uint8Array(evidence.data.length);
+    bytes.set(evidence.data);
     return this.prisma.inventoryDisposalAttachment.create({
-      data:{disposalId,name:evidence.name,mimeType:evidence.mimeType,size:evidence.data.length,data:evidence.data,uploadedById:user.sub},
+      data:{disposalId,name:evidence.name,mimeType:evidence.mimeType,size:bytes.length,data:bytes,uploadedById:user.sub},
       select:{id:true,name:true,mimeType:true,size:true,createdAt:true},
     });
   }
