@@ -30,10 +30,9 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,products,supp
   function submit(event:FormEvent){
     event.preventDefault()
     void execute(async()=>{
-      const codes = lines.map(line => line.lotCode.trim())
+      const codes = lines.map(line => line.lotCode.trim()).filter(Boolean)
       const firstSeen = new Map<string, number>()
       codes.forEach((code,index) => {
-        if(!code)throw new Error(`Dòng ${index+1}: Cần nhập mã lô.`)
         const previous = firstSeen.get(code)
         if(previous !== undefined)throw new Error(`Dòng ${previous+1} và dòng ${index+1} đang trùng mã lô “${code}”. Mỗi lô chỉ được khai báo một lần trong cùng phiếu nhập.`)
         firstSeen.set(code,index)
@@ -57,8 +56,8 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,products,supp
         if(Number(line.deliveredQuantity)<Number(line.quantity))throw new Error('Số hàng giao không được thấp hơn số hàng chấp nhận nhập.')
         if(Number(line.deliveredQuantity)>Number(line.quantity)&&line.rejectionReason.trim().length<10)throw new Error('Cần nêu lý do chênh lệch hàng giao và thực nhập tối thiểu 10 ký tự.')
       }
-      await createSupplyPurchase(kitchenId,{number,supplierId,invoiceNumber,reference,description,
-        inspection:{...inspection,documentNumber:invoiceNumber||reference||number},evidences,
+      await createSupplyPurchase(kitchenId,{number:'',supplierId,invoiceNumber,reference,description,
+        inspection:{...inspection,documentNumber:invoiceNumber||reference||''},evidences,
         lines:lines.map(line=>({ingredientId:line.ingredientId,productId:line.productId||null,lotCode:line.lotCode,quantity:Number(line.quantity),deliveredQuantity:Number(line.deliveredQuantity),rejectionReason:line.rejectionReason,origin:line.origin,producer:line.producer,packagingStatus:line.packagingStatus,sensoryStatus:line.sensoryStatus,unit:line.unit,
           unitPrice:Number(line.unitPrice),expiryDate:line.expiryDate,storageLocation:line.storageLocation}))})
       setNumber('');setSupplierId('');setInvoiceNumber('');setReference('');setDescription('');setLines([blank(1)]);setNextId(2);setInspection(emptyInspection());setEvidences([]);onSaved()
@@ -68,10 +67,10 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,products,supp
   return <form className="supply-purchase-form" onSubmit={submit}>
     <h3>Phiếu nhập nguyên liệu · nhiều dòng hàng</h3>
     {error && <div role="alert" className="supply-receipt-inline-error" style={{padding:'12px 14px',border:'1px solid #efb9a8',borderRadius:10,background:'#fff5f0',color:'#9a3412',fontWeight:650,margin:'10px 0 16px',lineHeight:1.5}}>Không thể ghi phiếu nhập: {error}</div>}
-    <p className="muted">Nhập mã lô mới để tạo lô riêng, hoặc nhập lại đúng mã lô đã có để cộng số lượng tồn. Lô cũ chỉ được cộng khi cùng nguyên liệu, nhà cung cấp, hạn dùng, vị trí bảo quản và nguồn gốc; lô đã hết hoặc cách ly không được tự cộng. Mỗi lần nhập vẫn có số phiếu và chứng từ riêng.</p>
+    <p className="muted">Mã phiếu nhập và mã lô mới do hệ thống tự tạo khi lưu. Chỉ nhập mã lô nếu muốn cộng bổ sung vào một lô đã có; lô cũ phải khớp nguyên liệu, nhà cung cấp, hạn dùng, vị trí và nguồn gốc.</p>
     <p className="muted">Có thể chọn kg/g hoặc lít/ml. Đơn giá tính trên đúng đơn vị đã chọn; hệ thống quy đổi tồn kho riêng. Khi đổi đơn vị, cả số lượng và đơn giá được quy đổi để giữ nguyên thành tiền (tối đa 6 chữ số thập phân cho đơn giá).</p>
     <div className="supply-form-grid supply-purchase-meta">
-      <label>Số phiếu nhập *<input required maxLength={60} value={number} onChange={e=>setNumber(e.target.value)} placeholder="NK-2026-0001"/></label>
+      <label>Số phiếu nhập (tự động)<input disabled value="Tự sinh khi xác nhận" readOnly aria-label="Số phiếu nhập được hệ thống tự tạo"/></label>
       <label>Nhà cung cấp *<select required value={supplierId} onChange={e=>setSupplierId(e.target.value)}><option value="">Chọn nhà cung cấp</option>{suppliers.filter(item=>item.status==='ACTIVE').map(item=><option value={item.id} key={item.id}>{item.code} · {item.name}</option>)}</select></label>
       <label>Số hóa đơn<input value={invoiceNumber} maxLength={100} onChange={e=>setInvoiceNumber(e.target.value)}/></label>
       <label>Tham chiếu / phiếu giao<input value={reference} maxLength={100} onChange={e=>setReference(e.target.value)}/></label>
@@ -109,7 +108,7 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,products,supp
               <IngredientSearchSelect ingredients={ingredients} value={line.ingredientId} lineNumber={index+1}
                 onChange={ingredientId=>change(line.key,{ingredientId,productId:'',unit:preferredReceiptUnit(ingredients.find(item=>item.id===ingredientId)?.unit??''),quantity:'',deliveredQuantity:'',unitPrice:''})}/>
             </div>
-            <label>Mã lô *<input aria-label={'Mã lô dòng '+(index+1)} required maxLength={100} value={line.lotCode} onChange={e=>change(line.key,{lotCode:e.target.value})} placeholder="Ví dụ: LO-2026-001"/></label>
+            <label>Mã lô (tự động nếu để trống)<input aria-label={'Mã lô dòng '+(index+1)} maxLength={100} value={line.lotCode} onChange={e=>change(line.key,{lotCode:e.target.value})} placeholder="Tự sinh khi lưu · hoặc mã lô đã có"/></label>
             {matchedLot&&<p className="muted supply-wide" role="status" style={{margin:'0 0 8px',lineHeight:1.6}}>
               <strong>Đã có lô {matchedLot.lotCode}:</strong> {matchedLot.ingredient.name} · {matchedLot.supplier.name} · còn {formatReceiptQuantity(matchedLot.remainingQty)+' '+matchedLot.unit} · hạn dùng {matchedLot.expiryDate?.slice(0,10)??'Chưa có'}.
               {matchedLot.status!=='AVAILABLE'||matchedLot.remainingQty<=0?' Lô không được nhập bổ sung tự động.':' Nếu các thông tin trùng khớp, lần nhập mới sẽ cộng vào lô này.'}
