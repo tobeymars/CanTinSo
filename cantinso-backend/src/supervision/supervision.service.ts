@@ -434,6 +434,12 @@ export class SupervisionService {
         // Step 1 is the ONLY moment stock is decremented. Later auto-generated
         // dispatch vouchers document this consumption without another decrement.
         if(itemId==='ingredient_receipt' && ingredientPass===true){
+          // Never debit again if an operator already issued stock under the old workflow.
+          const oldIssue=await tx.stockVoucher.findFirst({where:{
+            kitchenId:s.kitchenId,schoolId:s.schoolId,serviceDate:s.serviceDate,
+            mealType:s.mealType,kind:'ISSUE',
+          },select:{id:true}});
+          if(oldIssue)throw new ConflictException('Bữa này đã có phiếu xuất kho theo quy trình cũ. Hãy đối chiếu và xử lý chuyển tiếp, không được trừ kho lần hai.');
           for(const line of body.ingredientReceipts as {itemId:string;quantity:number;unit:string}[]){
             const lot=await tx.inventoryLot.findFirst({where:{id:line.itemId,kitchenId:s.kitchenId},
               select:{remainingQty:true,status:true,expiryDate:true}});
