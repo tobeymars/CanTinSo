@@ -1460,13 +1460,16 @@ function Shell() {
               </div>
               <h1>{location.pathname === "/" ? homeHeading : current.label}</h1>
               <p>
-                {role !== "parent"
+                {location.pathname === "/huong-dan"
+                  ? "Tra cứu hướng dẫn từng bước theo chức năng và quyền sử dụng của tài khoản."
+                  : role !== "parent"
                   ? (isWardAdminAccount && location.pathname === "/phan-anh" ? "Theo dõi phản ánh và phản hồi của Ban Giám hiệu từ dữ liệu thực tế của các trường thuộc phường." : isWardAdminAccount && location.pathname === "/bao-cao" ? "Theo dõi thực đơn, suất ăn và tiến trình phục vụ từ dữ liệu thực tế của các trường thuộc phường." : isRealSchoolAdmin || isSchoolKitchenReceiver ? "Theo dõi dữ liệu bữa ăn và tiếp nhận thực tế của trường được gán." : "Theo dõi, phối hợp và quản lý hoạt động bữa ăn trong không gian minh họa.")
                   : location.pathname === "/"
                     ? "Cùng nhà trường chăm chút từng bữa ăn, đồng hành cùng con khôn lớn."
                     : "Thông tin minh bạch, cập nhật từ nhà trường và đơn vị phụ trách."}
               </p>
             </div>
+            {location.pathname !== "/huong-dan" && (
             <button
               className="outline date-display"
               onClick={() => setModal("date")}
@@ -1479,6 +1482,7 @@ function Shell() {
               })}
               <ChevronDown size={14} />
             </button>
+            )}
           </div>
           {location.pathname === "/huong-dan" ? (
             <Suspense fallback={<div className="loading-grid" role="status"><div className="skeleton" /></div>}>
