@@ -5,6 +5,7 @@ import { Prisma } from '@prisma/client';
 import { canonicalQuantity } from './quantity-units';
 import { validateStockEvidence, validateStockInspection } from './stock-voucher-policy';
 import { uuid, str } from './supply-input-policy';
+import { warehouseCodeOrGenerate } from './warehouse-code';
 import { parseDisposalEvidence } from './disposal-evidence-policy';
 import { assertWarehouseAccess, isWarehouseOperator } from './warehouse-access-policy';
 import { listSuppliers, saveSupplier, importSuppliers, supplierStatus } from './supplier-registry';
@@ -90,10 +91,10 @@ export class SupplyService {
     await this.permitted(user,kitchenId,true);
     if(!uuid(lotId)) throw new BadRequestException('Mã lô không hợp lệ.');
     const reason=str(input?.note,'Lý do xuất kho',500);
-    const voucherNumber=str(input?.voucherNumber,'Số phiếu xuất',60);
+    const voucherNumber=str(warehouseCodeOrGenerate(input?.voucherNumber,'issue'),'Số phiếu xuất',60);
     const inspection=validateStockInspection(input?.inspection,'ISSUE');
     const evidences=validateStockEvidence(input?.evidences,'ISSUE');
-    if(inspection.documentNumber!==voucherNumber)
+    if(inspection.documentNumber && inspection.documentNumber!==voucherNumber)
       throw new BadRequestException('Số phiếu xuất phải trùng số chứng từ trong biên bản kiểm xuất.');
     const schoolId=input?.schoolId;
     const serviceDate=input?.serviceDate;
@@ -177,13 +178,13 @@ export class SupplyService {
   async returnIssue(user:AuthUser,kitchenId:string,sourceVoucherId:string,input:any){
     await this.permitted(user,kitchenId,true);
     if(!uuid(sourceVoucherId))throw new BadRequestException('Phiếu xuất gốc không hợp lệ.');
-    const number=str(input?.voucherNumber,'Số phiếu nhập hoàn',60);
+    const number=str(warehouseCodeOrGenerate(input?.voucherNumber,'return'),'Số phiếu nhập hoàn',60);
     const reason=str(input?.reason,'Lý do nhập hoàn',500);
     if(reason.length<10)throw new BadRequestException('Lý do nhập hoàn tối thiểu 10 ký tự.');
     if(input?.unusedAndSafe!==true)
       throw new BadRequestException('Chỉ nhập hoàn nguyên liệu chưa chế biến và còn đủ điều kiện bảo quản, sử dụng.');
     const inspection=validateStockInspection(input?.inspection,'RETURN');
-    if(inspection.documentNumber!==number)
+    if(inspection.documentNumber && inspection.documentNumber!==number)
       throw new BadRequestException('Số chứng từ nhập hoàn không khớp mã phiếu.');
     const evidences=validateStockEvidence(input?.evidences,'RETURN');
     try{return await this.prisma.$transaction(async tx=>{
