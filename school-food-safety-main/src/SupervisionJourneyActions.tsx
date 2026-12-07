@@ -456,8 +456,12 @@ export default function SupervisionJourneyActions({ school, date, mealType, data
             <fieldset className="arrival-section"><legend>C. Điều kiện xuất bếp và minh chứng</legend>
               <div className="arrival-grid"><label>Kiểm tra bao gói / dụng cụ chứa *<select value={dispatchPackaging} onChange={e=>setDispatchPackaging(e.target.value as 'PASS'|'ISSUE')}><option value="PASS">Đạt, nguyên vẹn và phù hợp</option><option value="ISSUE">Không đạt / bất thường</option></select></label>
                 <label>Kiểm tra cảm quan món ăn *<select value={dispatchSensory} onChange={e=>setDispatchSensory(e.target.value as 'PASS'|'ISSUE')}><option value="PASS">Không phát hiện bất thường</option><option value="ISSUE">Có dấu hiệu bất thường</option></select></label></div>
-              <label className="arrival-check"><input type="checkbox" checked={createStockVoucher} onChange={event=>setCreateStockVoucher(event.target.checked)}/>
-                <span><strong>Tạo phiếu xuất kho tự động</strong><small>Chứng từ lấy số lượng từng lô đã được ghi giảm tại kiểm thực bước 1. Không trừ kho lần hai.</small></span>
+              <label className="dispatch-stock-voucher-toggle">
+                <input type="checkbox" checked={createStockVoucher} onChange={event=>setCreateStockVoucher(event.target.checked)}/>
+                <span className="dispatch-stock-voucher-toggle__content">
+                  <strong>Tạo phiếu xuất kho tự động</strong>
+                  <small>Tạo chứng từ từ dữ liệu Kiểm thực bước 1, không trừ tồn kho lần hai.</small>
+                </span>
               </label>
               {dispatchHasIssues&&<p className="arrival-warning" role="status">Có chênh lệch hoặc kiểm tra không đạt. Không thể xuất bếp cho đến khi xử lý và ghi nhận lại kết quả đạt.</p>}
               <label>{dispatchHasIssues?'Sai lệch và biện pháp xử lý *':'Ghi chú bổ sung (nếu có)'}<textarea rows={3} required={dispatchHasIssues} minLength={dispatchHasIssues?10:0} maxLength={1000} value={dispatchDiscrepancy} onChange={e=>setDispatchDiscrepancy(e.target.value)} placeholder="Ghi tình trạng bàn giao, biện pháp xử lý và người phụ trách…"/></label>
