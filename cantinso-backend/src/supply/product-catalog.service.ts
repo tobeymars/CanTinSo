@@ -77,9 +77,9 @@ export class ProductCatalogService {
     }
     try {
       const data = { ...body };
-      return productId
+      return await (productId
         ? this.prisma.product.update({ where: { id: productId }, data })
-        : this.prisma.product.create({ data: { ...data, kitchenId } });
+        : this.prisma.product.create({ data: { ...data, kitchenId } }));
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')
         throw new ConflictException('Mã sản phẩm đã tồn tại trong bếp.');
