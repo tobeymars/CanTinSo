@@ -14,3 +14,5 @@
 .ingredient-search-select__option>svg{flex:none;color:var(--primary,#2563eb)}
 .ingredient-search-select__empty{margin:0;padding:16px 10px;color:var(--muted,#64748b);font-size:12px;line-height:1.6}
 @media(max-width:600px){.ingredient-search-select__menu{max-height:220px}}
+
+.supply-receipt-line .supply-field-label{display:block;margin-bottom:7px;font-size:12px;font-weight:700;color:var(--text,#17233c)}
