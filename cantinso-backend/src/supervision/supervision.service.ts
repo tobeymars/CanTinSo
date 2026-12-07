@@ -360,7 +360,9 @@ export class SupervisionService {
             if (!Number.isFinite(displayQuantity)||displayQuantity<=0||!Number.isFinite(quantity)||normalizedQuantity<=0||
                 Math.abs(quantity-normalizedQuantity)>0.0000001||normalizedQuantity>Number(lot.remainingQty)+0.0000001)
               throw new BadRequestException('Số lượng nguyên liệu không hợp lệ hoặc vượt tồn khả dụng; chỉ lưu tối đa ba chữ số thập phân theo đơn vị kho.');
-            const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+            const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+            const byType=(type:string)=>parts.find(part=>part.type===type)?.value??'';
+            const today=[byType('year'),byType('month'),byType('day')].join('-');
             if(lot.status!=='AVAILABLE'||Number(lot.remainingQty)<=0)
               throw new ConflictException('Lô không còn đủ điều kiện sử dụng trong kho.');
             if(lot.expiryDate && (lot.expiryDate.toISOString().slice(0,10)<date || lot.expiryDate.toISOString().slice(0,10)<today))
@@ -519,7 +521,7 @@ export class SupervisionService {
             const lines=asArray(intake.ingredientReceipts);
             if(!lines.length)throw new ConflictException('Không tìm thấy nguyên liệu đã ghi nhận ở kiểm thực bước 1.');
             const reportHistory=asArray(intake.history);
-            const checkEventId=String(reportHistory.find((r:any)=>r.action==='report')?.id??'');
+            const checkEventId=String(reportHistory.filter((r:any)=>r.action==='report').at(-1)?.id??'');
             if(!/^[0-9a-f-]{36}$/i.test(checkEventId))
               throw new ConflictException('Hồ sơ kiểm thực chưa có mã tham chiếu để tạo phiếu kho.');
             const prefix='KTXB-'+checkEventId.slice(0,18)+'-';
