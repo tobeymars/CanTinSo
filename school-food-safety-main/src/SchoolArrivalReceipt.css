@@ -63,3 +63,51 @@
 .arrival-confirm-review ul{padding-left:18px;display:grid;gap:5px}
 .arrival-review-photo{width:100%;max-height:220px;object-fit:contain;border-radius:9px;border:1px solid var(--border)}
 @media(max-width:600px){.arrival-confirm-review .arrival-receipt-facts{grid-template-columns:1fr}}
+
+/* Dispatch: align the optional warehouse voucher toggle and keep the helper text readable. */
+.supervision-edit-form .arrival-section .dispatch-stock-voucher-toggle{
+  display:grid;
+  grid-template-columns:20px minmax(0,1fr);
+  align-items:start;
+  gap:12px;
+  padding:14px 16px;
+  border:1px solid var(--border);
+  border-radius:12px;
+  background:var(--surface-alt);
+  cursor:pointer;
+}
+.supervision-edit-form .arrival-section .dispatch-stock-voucher-toggle:focus-within{
+  outline:2px solid var(--primary);
+  outline-offset:2px;
+}
+.supervision-edit-form .arrival-section .dispatch-stock-voucher-toggle input[type="checkbox"]{
+  display:block;
+  width:18px!important;
+  height:18px!important;
+  min-width:18px;
+  min-height:18px;
+  margin:2px 0 0;
+  padding:0;
+  accent-color:var(--primary);
+  cursor:pointer;
+}
+.supervision-edit-form .dispatch-stock-voucher-toggle__content{
+  display:grid;
+  gap:5px;
+  min-width:0;
+}
+.supervision-edit-form .dispatch-stock-voucher-toggle__content strong{
+  display:block;
+  color:var(--text);
+  font-size:13px;
+  font-weight:750;
+  line-height:1.5;
+}
+.supervision-edit-form .dispatch-stock-voucher-toggle__content small{
+  display:block;
+  color:var(--muted);
+  font-size:12px;
+  font-weight:400;
+  line-height:1.65;
+  overflow-wrap:anywhere;
+}
