@@ -64,6 +64,7 @@ export default function SupervisionJourneyActions({ school, date, mealType, data
   const [dispatchSensory,setDispatchSensory] = useState<'PASS'|'ISSUE'>('PASS')
   const [dispatchDishChecks,setDispatchDishChecks] = useState<Record<string,{status:'PASS'|'ISSUE';servings:string}>>({})
   const [dispatchDiscrepancy,setDispatchDiscrepancy] = useState('')
+  const [createStockVoucher,setCreateStockVoucher] = useState(false)
   const [viewDispatch,setViewDispatch] = useState(false)
   const [packaging,setPackaging] = useState<'OK'|'ISSUE'>('OK')
   const [sensory,setSensory] = useState<'OK'|'ISSUE'>('OK')
@@ -153,7 +154,7 @@ export default function SupervisionJourneyActions({ school, date, mealType, data
     setDispatchHandler('');setDispatchRecipient('');setDispatchTransport('');
     setDispatchServings('');setDispatchPackaging('PASS');setDispatchSensory('PASS');
     setDispatchDishChecks(Object.fromEntries((contextQuery.data?.menu?.dishes??[]).map(dish=>[dish.id,{status:'PASS' as const,servings:''}])));
-    setDispatchDiscrepancy('');
+    setDispatchDiscrepancy('');setCreateStockVoucher(false);
     setDishChecks(Object.fromEntries((contextQuery.data?.menu?.dishes??[]).map(dish=>[dish.id,{status:'MATCH' as const,temperatureC:''}])))
   }
   const save = async (event: FormEvent<HTMLFormElement>) => {
@@ -171,7 +172,7 @@ export default function SupervisionJourneyActions({ school, date, mealType, data
         }:{}),...(isDispatchReport(editing)?{
           dispatchTime,handlerName:dispatchHandler,deliveryPerson:dispatchRecipient,transportUnit:dispatchTransport,
           actualServings:Number(dispatchServings),packaging:dispatchPackaging,sensory:dispatchSensory,
-          discrepancyNote:dispatchDiscrepancy,photo,
+          discrepancyNote:dispatchDiscrepancy,photo,createStockVoucher,
           dishChecks:plannedDishes.map(dish=>({dishId:dish.id,status:dispatchDishChecks[dish.id]?.status??'PASS',
             servings:Number(dispatchDishChecks[dish.id]?.servings??'')})),
         }:{}),...(isServingReport(editing)?{
@@ -473,6 +474,9 @@ export default function SupervisionJourneyActions({ school, date, mealType, data
             <fieldset className="arrival-section"><legend>C. Điều kiện xuất bếp và minh chứng</legend>
               <div className="arrival-grid"><label>Kiểm tra bao gói / dụng cụ chứa *<select value={dispatchPackaging} onChange={e=>setDispatchPackaging(e.target.value as 'PASS'|'ISSUE')}><option value="PASS">Đạt, nguyên vẹn và phù hợp</option><option value="ISSUE">Không đạt / bất thường</option></select></label>
                 <label>Kiểm tra cảm quan món ăn *<select value={dispatchSensory} onChange={e=>setDispatchSensory(e.target.value as 'PASS'|'ISSUE')}><option value="PASS">Không phát hiện bất thường</option><option value="ISSUE">Có dấu hiệu bất thường</option></select></label></div>
+              <label className="arrival-check"><input type="checkbox" checked={createStockVoucher} onChange={event=>setCreateStockVoucher(event.target.checked)}/>
+                <span><strong>Tạo phiếu xuất kho tự động</strong><small>Chứng từ lấy số lượng từng lô đã được ghi giảm tại kiểm thực bước 1. Không trừ kho lần hai.</small></span>
+              </label>
               {dispatchHasIssues&&<p className="arrival-warning" role="status">Có chênh lệch hoặc kiểm tra không đạt. Không thể xuất bếp cho đến khi xử lý và ghi nhận lại kết quả đạt.</p>}
               <label>{dispatchHasIssues?'Sai lệch và biện pháp xử lý *':'Ghi chú bổ sung (nếu có)'}<textarea rows={3} required={dispatchHasIssues} minLength={dispatchHasIssues?10:0} maxLength={1000} value={dispatchDiscrepancy} onChange={e=>setDispatchDiscrepancy(e.target.value)} placeholder="Ghi tình trạng bàn giao, biện pháp xử lý và người phụ trách…"/></label>
               <label>Ảnh thực tế lúc xuất bếp * (JPEG, PNG hoặc WebP, tối đa 750 KB)<input type="file" accept="image/jpeg,image/png,image/webp" required={!photo} onChange={event=>{
