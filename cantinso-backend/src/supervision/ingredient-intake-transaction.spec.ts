@@ -70,6 +70,8 @@ test('passing step-1 intake reduces stock exactly once and writes a trace',async
     ['lot.updateMany','traceEvent.create','supervisionEvent.create']);
   assert.equal(events[1].data.metadata.kind,'SUPERVISION_INTAKE');
   assert.equal(events[1].data.metadata.schoolId,schoolId);
+  assert.equal(events[1].data.metadata.beforeQty,5);
+  assert.equal(events[1].data.metadata.afterQty,3);
   await assert.rejects(()=>report(service,2),/Hồ sơ đã được lưu|Mục đã báo cáo/);
   assert.equal(balance(),3);
   assert.equal(events.filter(e=>e.name==='lot.updateMany').length,1);
