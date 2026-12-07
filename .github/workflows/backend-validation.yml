@@ -58,6 +58,8 @@ jobs:
         run: npm run prisma:seed:annex7
       - name: Validate warehouse proof and inspection rules
         run: npm run test:stock-vouchers
+      - name: Validate product catalog ownership and ingredient links
+        run: npx tsx --test src/supply/product-catalog.service.spec.ts
       - name: Validate serving-stage operations
         run: npm run test:supervision-serving
       - name: Validate step-1 warehouse debit and school servings-only handover
