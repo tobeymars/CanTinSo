@@ -127,9 +127,8 @@ export default function SupervisionJourneyActions({ school, date, mealType, data
   const isArrivalReceipt = (value: Editing) => serverMode && value.stage === 'ARRIVED' &&
     (value.action === 'confirm' || value.action === 'arrival_confirm' || value.action === 'arrival_resolve')
   const plannedDishes=contextQuery.data?.menu?.dishes??[]
-  const hasArrivalIssues = packaging==='ISSUE' || sensory==='ISSUE' ||
-    (contextQuery.data?.menu ? receivedServings!=='' && Number(receivedServings)!==contextQuery.data.menu.servings : false) ||
-    plannedDishes.some(dish=>dishChecks[dish.id]?.status!=='MATCH')
+  const hasArrivalIssues = !!contextQuery.data?.menu && receivedServings!=='' &&
+    Number(receivedServings)!==contextQuery.data.menu.servings
   const isServingReport=(value:Editing)=>serverMode && value.action==='report' && (value.stage==='PLATED'||value.stage==='READY')
   const isDispatchReport=(value:Editing)=>serverMode && value.action==='report' && value.stage==='DISPATCHED'
   const dispatchHasIssues=dispatchPackaging==='ISSUE'||dispatchSensory==='ISSUE'||
@@ -165,10 +164,8 @@ export default function SupervisionJourneyActions({ school, date, mealType, data
     try {
       if(serverMode){
         await writeServerSupervision(scope,{action:editing.action==='report'?'stage_report':editing.action==='reopen'?'stage_reopen':editing.action==='arrival_confirm'?'stage_arrival_confirm':editing.action==='arrival_resolve'?'stage_arrival_resolve':'stage_confirm',itemId:editing.stage,note,lateReason,photo,...(isArrivalReceipt(editing)?{
-          receivedServings:Number(receivedServings),arrivalTime,deliveryPerson,transportUnit,packaging,sensory,
-          result:arrivalResult,receiptChecked,photo,
-          dishChecks:plannedDishes.map(dish=>({dishId:dish.id,status:dishChecks[dish.id]?.status??'MATCH',
-            temperatureC:dishChecks[dish.id]?.temperatureC === '' ? null : Number(dishChecks[dish.id]?.temperatureC)})),
+          receivedServings:Number(receivedServings),arrivalTime,deliveryPerson,transportUnit,
+          result:arrivalResult,receiptChecked,mode:'SERVINGS_ONLY',
         }:{}),...(isDispatchReport(editing)?{
           dispatchTime,handlerName:dispatchHandler,deliveryPerson:dispatchRecipient,transportUnit:dispatchTransport,
           actualServings:Number(dispatchServings),packaging:dispatchPackaging,sensory:dispatchSensory,
@@ -332,7 +329,7 @@ export default function SupervisionJourneyActions({ school, date, mealType, data
         <p className="supervision-edit-context">{school.name} · {date} · {mealLabel} · <strong>{stageNames[editing.stage]}</strong></p>
         <form className="supervision-edit-form" onSubmit={save}>
           {isArrivalReceipt(editing) && <>
-            <p className="supervision-edit-guidance">Nhà trường chỉ kiểm tra món ăn thành phẩm do Bếp trung tâm giao đến, không nhận nguyên liệu sống. Đối chiếu món, số suất, tình trạng và giờ giao thực tế; kết quả có vấn đề sẽ tạm dừng phục vụ cho tới khi kiểm tra lại và chấp nhận.</p>
+            <p className="supervision-edit-guidance">Nhà trường chỉ nhận suất ăn thành phẩm, không nhận hoặc kiểm thực nguyên liệu sống. Đối chiếu số suất thực nhận với số suất theo kế hoạch; nếu chênh lệch phải ghi lý do và yêu cầu xử lý trước khi phục vụ.</p>
             {contextQuery.isLoading && <p className="supervision-edit-guidance">Đang tải thực đơn và thông tin bếp để đối chiếu…</p>}
             {contextQuery.isError && <p className="error" role="alert">Không tải được thực đơn để đối chiếu. Không thể xác nhận.</p>}
             <fieldset className="arrival-section">
@@ -353,42 +350,17 @@ export default function SupervisionJourneyActions({ school, date, mealType, data
                 <div><small>Số suất dự kiến theo thực đơn</small><strong>{contextQuery.data?.menu?.servings.toLocaleString('vi-VN')??'Chưa có'}</strong></div>
                 <label>Số suất thực nhận *<input type="number" min="0" max="1000000" step="1" required value={receivedServings} onChange={event=>setReceivedServings(event.target.value)} placeholder="Nhập số suất đã nhận"/></label>
               </div>
-              <p className="arrival-help">Đối chiếu từng món theo thực đơn đã được BGH duyệt. Nhiệt độ là số đo thực tế (°C), không được tự điền theo ngưỡng mặc định.</p>
-              {plannedDishes.map(dish=><div className="arrival-dish" key={dish.id}>
-                <strong>{dish.name}</strong>
-                <label>Đối chiếu món<select value={dishChecks[dish.id]?.status??'MATCH'} onChange={event=>setDishChecks(old=>({...old,[dish.id]:{status:event.target.value as 'MATCH'|'SHORT'|'MISSING',temperatureC:old[dish.id]?.temperatureC??''}}))}>
-                  <option value="MATCH">Đủ, đúng món</option><option value="SHORT">Thiếu / sai lệch</option><option value="MISSING">Không nhận được món</option>
-                </select></label>
-                <label>Nhiệt độ đo (°C) nếu có<input type="number" step="0.1" min="-40" max="150" value={dishChecks[dish.id]?.temperatureC??''} onChange={event=>setDishChecks(old=>({...old,[dish.id]:{status:old[dish.id]?.status??'MATCH',temperatureC:event.target.value}}))} placeholder="Chưa đo"/></label>
-              </div>)}
-              {!plannedDishes.length && <p className="error">Chưa có thực đơn được duyệt, không thể xác nhận giao nhận.</p>}
+              <p className="arrival-help">Trường chỉ kiểm đếm tổng số suất ăn thành phẩm. Không chọn lô hoặc xác nhận nguyên liệu kho tại đây.</p>
             </fieldset>
             <fieldset className="arrival-section">
-              <legend>C. Kiểm tra chất lượng</legend>
-              <label>Tình trạng bao gói / niêm phong *<select value={packaging} onChange={event=>setPackaging(event.target.value as 'OK'|'ISSUE')}>
-                <option value="OK">Nguyên vẹn, không phát hiện bất thường</option><option value="ISSUE">Rách, hở hoặc có bất thường</option>
-              </select></label>
-              <label>Kiểm tra cảm quan *<select value={sensory} onChange={event=>setSensory(event.target.value as 'OK'|'ISSUE')}>
-                <option value="OK">Không phát hiện bất thường</option><option value="ISSUE">Có dấu hiệu bất thường</option>
-              </select></label>
-              <label>Ảnh giao nhận (không bắt buộc, JPG/PNG/WebP ≤ 750 KB)<input type="file" accept="image/jpeg,image/png,image/webp" onChange={event=>{
-                setPhoto('');setPhotoName('');setError('')
-                const file=event.target.files?.[0];if(!file)return
-                setLoadingPhoto(true)
-                void readPhoto(file).then(value=>{setPhoto(value);setPhotoName(file.name)})
-                  .catch(caught=>setError(caught instanceof Error?caught.message:'Không đọc được ảnh giao nhận.'))
-                  .finally(()=>setLoadingPhoto(false))
-              }}/>{photoName&&<small>Đã chọn: {photoName}</small>}</label>
-            </fieldset>
-            <fieldset className="arrival-section">
-              <legend>D. Kết luận tiếp nhận</legend>
+              <legend>C. Kết luận số suất đã tiếp nhận</legend>
               {hasArrivalIssues && <p className="arrival-warning" role="status">Đã phát hiện chênh lệch hoặc bất thường. Không thể chọn chấp nhận tiếp nhận. Cần ghi rõ hướng xử lý.</p>}
               <label>Kết quả kiểm tra *<select value={arrivalResult} onChange={event=>setArrivalResult(event.target.value as 'ACCEPTED'|'CONDITIONAL'|'REJECTED')}>
                 <option value="ACCEPTED" disabled={hasArrivalIssues}>Chấp nhận tiếp nhận</option>
                 <option value="CONDITIONAL">Có sai lệch – tạm giữ chờ xử lý, chưa phục vụ</option>
                 <option value="REJECTED">Từ chối tiếp nhận</option>
               </select></label>
-              <label className="arrival-attestation"><input type="checkbox" required checked={receiptChecked} onChange={event=>setReceiptChecked(event.target.checked)}/><span>Tôi xác nhận đã trực tiếp kiểm tra số lượng, món ăn và tình trạng bàn giao thực tế tại trường.</span></label>
+              <label className="arrival-attestation"><input type="checkbox" required checked={receiptChecked} onChange={event=>setReceiptChecked(event.target.checked)}/><span>Tôi xác nhận đã đối chiếu số suất thực nhận với kế hoạch phục vụ của trường.</span></label>
             </fieldset>
           </>}
           {serverMode && editing.action==='confirm' && (editing.stage==='PLATED'||editing.stage==='READY') && serverQuery.data?.stages[editing.stage]?.serving && (() => {
