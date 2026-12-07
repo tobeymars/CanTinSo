@@ -5,15 +5,15 @@ import { Plus, Trash2 } from 'lucide-react'
 import { createSupplyPurchase } from './lib/supplyApi'
 import type { StockEvidenceInput } from './lib/supplyApi'
 import { StockEvidenceFields,StockInspectionFields,emptyInspection } from './StockVoucherEvidenceFields'
-import type { SupplyIngredient,SupplySupplier,SupplyLot } from './lib/supplyApi'
+import type { SupplyIngredient,SupplySupplier,SupplyLot,SupplyProduct } from './lib/supplyApi'
 import { convertReceiptQuantity, receiptUnitOptions, formatReceiptQuantity, preferredReceiptUnit } from './lib/supervisionUnits'
 import { IngredientSearchSelect } from './IngredientSearchSelect'
 
-type Line={key:number;ingredientId:string;lotCode:string;quantity:string;deliveredQuantity:string;rejectionReason:string;origin:string;producer:string;packagingStatus:'PASS'|'PENDING';sensoryStatus:'PASS'|'PENDING';unit:string;unitPrice:string;expiryDate:string;storageLocation:string}
-const blank=(key:number):Line=>({key,ingredientId:'',lotCode:'',quantity:'',deliveredQuantity:'',rejectionReason:'',origin:'',producer:'',packagingStatus:'PENDING',sensoryStatus:'PENDING',unit:'',unitPrice:'',expiryDate:'',storageLocation:''})
+type Line={key:number;ingredientId:string;productId:string;lotCode:string;quantity:string;deliveredQuantity:string;rejectionReason:string;origin:string;producer:string;packagingStatus:'PASS'|'PENDING';sensoryStatus:'PASS'|'PENDING';unit:string;unitPrice:string;expiryDate:string;storageLocation:string}
+const blank=(key:number):Line=>({key,ingredientId:'',productId:'',lotCode:'',quantity:'',deliveredQuantity:'',rejectionReason:'',origin:'',producer:'',packagingStatus:'PENDING',sensoryStatus:'PENDING',unit:'',unitPrice:'',expiryDate:'',storageLocation:''})
 const cash=(n:number)=>n.toLocaleString('vi-VN',{style:'currency',currency:'VND',maximumFractionDigits:0})
-export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,existingLots,canEdit,busy,execute,onSaved,error}:{
-  kitchenId:string;ingredients:SupplyIngredient[];suppliers:SupplySupplier[];existingLots:SupplyLot[];canEdit:boolean;busy:boolean;
+export default function RealPurchaseReceipt({kitchenId,ingredients,products,suppliers,existingLots,canEdit,busy,execute,onSaved,error}:{
+  kitchenId:string;ingredients:SupplyIngredient[];products:SupplyProduct[];suppliers:SupplySupplier[];existingLots:SupplyLot[];canEdit:boolean;busy:boolean;
   execute:(action:()=>Promise<unknown>,success:string)=>Promise<void>;onSaved:()=>void;error?:string;
 }){
   const [number,setNumber]=useState('')
@@ -59,7 +59,7 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
       }
       await createSupplyPurchase(kitchenId,{number,supplierId,invoiceNumber,reference,description,
         inspection:{...inspection,documentNumber:invoiceNumber||reference||number},evidences,
-        lines:lines.map(line=>({ingredientId:line.ingredientId,lotCode:line.lotCode,quantity:Number(line.quantity),deliveredQuantity:Number(line.deliveredQuantity),rejectionReason:line.rejectionReason,origin:line.origin,producer:line.producer,packagingStatus:line.packagingStatus,sensoryStatus:line.sensoryStatus,unit:line.unit,
+        lines:lines.map(line=>({ingredientId:line.ingredientId,productId:line.productId||null,lotCode:line.lotCode,quantity:Number(line.quantity),deliveredQuantity:Number(line.deliveredQuantity),rejectionReason:line.rejectionReason,origin:line.origin,producer:line.producer,packagingStatus:line.packagingStatus,sensoryStatus:line.sensoryStatus,unit:line.unit,
           unitPrice:Number(line.unitPrice),expiryDate:line.expiryDate,storageLocation:line.storageLocation}))})
       setNumber('');setSupplierId('');setInvoiceNumber('');setReference('');setDescription('');setLines([blank(1)]);setNextId(2);setInspection(emptyInspection());setEvidences([]);onSaved()
     },'Đã ghi sổ nhập kho kèm biên bản kiểm nhận, ảnh và chứng từ.')
@@ -92,10 +92,22 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
             <button type="button" className="outline supply-remove" aria-label={'Xóa dòng '+(index+1)} disabled={lines.length===1} onClick={()=>setLines(items=>items.filter(item=>item.key!==line.key))}><Trash2 size={16}/> Xóa dòng</button>
           </div>
           <div className="supply-form-grid supply-form-grid--receipt">
+            <label className="supply-wide">Sản phẩm / mã SKU (nếu có)
+              <select value={line.productId} onChange={event=>{
+                const product=products.find(row=>row.id===event.target.value)
+                change(line.key,{productId:product?.id??'',ingredientId:product?.ingredientId??line.ingredientId,
+                  unit:product?preferredReceiptUnit(ingredients.find(row=>row.id===product.ingredientId)?.unit??''):line.unit,
+                  quantity:'',deliveredQuantity:'',unitPrice:''})
+              }}>
+                <option value="">Không chọn sản phẩm (nhập theo nguyên liệu chuẩn)</option>
+                {products.filter(product=>product.isActive).map(product=>
+                  <option key={product.id} value={product.id}>{product.code} · {product.name} ({product.ingredient.name})</option>)}
+              </select>
+            </label>
             <div className="supply-wide">
               <span className="supply-field-label">Nguyên liệu *</span>
               <IngredientSearchSelect ingredients={ingredients} value={line.ingredientId} lineNumber={index+1}
-                onChange={ingredientId=>change(line.key,{ingredientId,unit:preferredReceiptUnit(ingredients.find(item=>item.id===ingredientId)?.unit??''),quantity:'',deliveredQuantity:'',unitPrice:''})}/>
+                onChange={ingredientId=>change(line.key,{ingredientId,productId:'',unit:preferredReceiptUnit(ingredients.find(item=>item.id===ingredientId)?.unit??''),quantity:'',deliveredQuantity:'',unitPrice:''})}/>
             </div>
             <label>Mã lô *<input aria-label={'Mã lô dòng '+(index+1)} required maxLength={100} value={line.lotCode} onChange={e=>change(line.key,{lotCode:e.target.value})} placeholder="Ví dụ: LO-2026-001"/></label>
             {matchedLot&&<p className="muted supply-wide" role="status" style={{margin:'0 0 8px',lineHeight:1.6}}>
