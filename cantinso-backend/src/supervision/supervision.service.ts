@@ -3,7 +3,7 @@ import { Prisma, MealType } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser } from '../common/current-user.decorator';
-import { validateSupervisionWriteDate } from './supervision-date-policy';
+import { validateSupervisionWriteDate, vietnamServiceDate } from './supervision-date-policy';
 import { validateFoodSafetyForm } from './food-safety-forms';
 import { verifySamplesBeforeDispatch } from './dispatch-sample-policy';
 import { validateDispatchStageReport } from './dispatch-stage-form';
@@ -210,10 +210,7 @@ export class SupervisionService {
     const transportDistanceKm = kitchen?.type === 'CENTRAL'
       ? await estimatedDrivingDistanceKm(kitchen.address,school?.address)
       : null;
-    const todayParts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Ho_Chi_Minh',
-      year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
-    const todayPart=(type:string)=>todayParts.find(part=>part.type===type)?.value??'';
-    const today=[todayPart('year'),todayPart('month'),todayPart('day')].join('-');
+    const today=vietnamServiceDate();
     return {
       schoolId:scope.schoolId,serviceDate:date,mealType,kitchen,transportDistanceKm,
       legalDocuments:legalDocuments.map(doc=>({...doc,expiresAt:doc.expiresAt?.toISOString().slice(0,10)??null})),
@@ -364,9 +361,7 @@ export class SupervisionService {
             if (!Number.isFinite(displayQuantity)||displayQuantity<=0||!Number.isFinite(quantity)||normalizedQuantity<=0||
                 Math.abs(quantity-normalizedQuantity)>0.0000001||normalizedQuantity>Number(lot.remainingQty)+0.0000001)
               throw new BadRequestException('Số lượng nguyên liệu không hợp lệ hoặc vượt tồn khả dụng; chỉ lưu tối đa ba chữ số thập phân theo đơn vị kho.');
-            const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
-            const byType=(type:string)=>parts.find(part=>part.type===type)?.value??'';
-            const today=[byType('year'),byType('month'),byType('day')].join('-');
+            const today=vietnamServiceDate();
             if(lot.status!=='AVAILABLE'||Number(lot.remainingQty)<=0)
               throw new ConflictException('Lô không còn đủ điều kiện sử dụng trong kho.');
             if(lot.expiryDate && (lot.expiryDate.toISOString().slice(0,10)<date || lot.expiryDate.toISOString().slice(0,10)<today))
