@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { AuthUser } from '../common/current-user.decorator';
 import { SupplyService } from './supply.service';
 import { str, uuid } from './supply-input-policy';
+import { warehouseCodeOrGenerate } from './warehouse-code';
 
 type ProductInput = {
   code: string;
@@ -31,7 +32,7 @@ function parseProduct(value: unknown): ProductInput {
   if ((packagingQuantity === null) !== (packagingUnit === null))
     throw new BadRequestException('Phải nhập cả số lượng và đơn vị đóng gói.');
   return {
-    code: str(body.code, 'Mã sản phẩm', 60),
+    code: str(warehouseCodeOrGenerate(body.code,'product'), 'Mã sản phẩm', 60),
     name: str(body.name, 'Tên sản phẩm', 200),
     ingredientId,
     brand: str(body.brand, 'Thương hiệu', 120, false) || null,
