@@ -194,35 +194,32 @@ export class SupervisionService {
         },
       }),
       this.prisma.inventoryLot.findMany({
-        where:{kitchenId:scope.kitchenId, receivedAt:{lte:new Date(date+'T23:59:59.999Z')}},
+        where:{kitchenId:scope.kitchenId,
+          // Raw warehouse contents belong to the producing kitchen only.
+          ...(user.kitchenId===scope.kitchenId && ['CENTRAL_KITCHEN','SCHOOL_KITCHEN'].includes(user.role)
+            ? {status:'AVAILABLE' as const,remainingQty:{gt:0}} : {id:{in:[] as string[]}}),
+          receivedAt:{lte:new Date(date+'T23:59:59.999Z')}},
         include:{ingredient:{select:{name:true}},supplier:{select:{name:true,contactName:true,phone:true}}},
-        orderBy:{receivedAt:'desc'},
-        take:200,
+        orderBy:{expiryDate:'asc'},
+        take:500,
       }),
       this.prisma.kitchen.findUnique({where:{id:scope.kitchenId},select:{id:true,name:true,type:true,address:true}}),
       this.prisma.kitchenLegalDocument.findMany({where:{kitchenId:scope.kitchenId},select:{id:true,title:true,status:true,expiresAt:true},orderBy:{updatedAt:'desc'}}),
-      this.prisma.traceEvent.findMany({where:{eventType:'ISSUED' as const,lot:{kitchenId:scope.kitchenId},AND:[
-          {metadata:{path:['schoolId'],equals:scope.schoolId}},
-          {metadata:{path:['serviceDate'],equals:date}},
-          {metadata:{path:['mealType'],equals:mealType}},
-        ]},select:{lotId:true,metadata:true}}),
       this.prisma.school.findUnique({where:{id:scope.schoolId},select:{address:true}}),
     ]);
     const transportDistanceKm = kitchen?.type === 'CENTRAL'
       ? await estimatedDrivingDistanceKm(kitchen.address,school?.address)
       : null;
-    const issued = new Map<string,number>();
-    for(const row of issues){const amount=Number(asObject(row.metadata).quantity);if(Number.isFinite(amount)&&amount>0)issued.set(row.lotId,(issued.get(row.lotId)??0)+amount);}
     return {
       schoolId:scope.schoolId,serviceDate:date,mealType,kitchen,transportDistanceKm,
       legalDocuments:legalDocuments.map(doc=>({...doc,expiresAt:doc.expiresAt?.toISOString().slice(0,10)??null})),
       menu:plan?.revisions[0] ? {id:plan.id,servings:plan.revisions[0].ageGroups.reduce((total,item)=>total+item.plannedServings,0),status:plan.revisions[0].status,
         dishes:plan.revisions[0]?.items.map(item=>({id:item.id,name:item.dishVersion.dish.name})) ?? []} : null,
-      lots:lots.filter(lot=>issued.has(lot.id)).map(lot=>({
+      lots:lots.filter(lot=>!lot.expiryDate || lot.expiryDate.toISOString().slice(0,10)>=date).map(lot=>({
         itemId:lot.id,ingredientName:lot.ingredient.name,lotCode:lot.lotCode,
         supplierName:lot.supplier.name,supplierContact:lot.supplier.contactName || lot.supplier.phone || '',
         expiresAt:lot.expiryDate?.toISOString().slice(0,10) ?? null,
-        quantityAvailable:issued.get(lot.id)??0,unit:lot.unit,status:lot.status,
+        quantityAvailable:Number(lot.remainingQty),unit:lot.unit,status:lot.status,
         receivedAt:lot.receivedAt.toISOString(),
       })),
     };
