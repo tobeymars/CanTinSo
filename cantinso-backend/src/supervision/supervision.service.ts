@@ -536,7 +536,7 @@ export class SupervisionService {
             if(existing.length){
               if(existing.length!==lines.length || existing.some(row=>
                 !lines.some((line:any,index:number)=>row.number===prefix+(index+1)&&
-                  row.lotId===line.itemId&&Number(row.quantity)===Number(line.quantity)))
+                  row.lotId===line.itemId&&Number(row.quantity)===Number(line.quantity))))
                 throw new ConflictException('Phiếu xuất kho đã tồn tại nhưng không khớp hồ sơ bước 1. Cần kiểm tra trước khi tiếp tục.');
               voucherNumbers=existing.map(row=>row.number);
             }else{
