@@ -163,6 +163,7 @@ export class SupplyService {
       await tx.traceEvent.create({data:{lotId,eventType:'ISSUED',actorId:user.sub,description:reason,metadata:{
         kind:'ISSUE',voucherId:voucher.id,voucherNumber,quantity,unit:lot.unit,
         enteredQuantity:entered.enteredQuantity,enteredUnit:entered.enteredUnit,schoolId,serviceDate,mealType,
+        beforeQty:current,afterQty:Math.round((current-quantity)*1000)/1000,
         ...(issuedForPlan?{approvedPlan:issuedForPlan}:{}),
       }}});
       return {lotId,quantity,remainingQty:current-quantity,voucherId:voucher.id};
@@ -226,7 +227,8 @@ export class SupplyService {
       if(changed.count!==1)throw new ConflictException('Tồn lô thay đổi trong khi hoàn; vui lòng kiểm tra lại.');
       await tx.traceEvent.create({data:{
         lotId:lot.id,eventType:'RETURNED',actorId:user.sub,description:reason,
-        metadata:{kind:'RETURN',voucherId:voucher.id,sourceVoucherId,quantity,unit:lot.unit,
+        metadata:{kind:'RETURN',voucherId:voucher.id,voucherNumber:number,sourceVoucherId,quantity,unit:lot.unit,
+          beforeQty:Number(lot.remainingQty),afterQty:Math.round((Number(lot.remainingQty)+quantity)*1000)/1000,
           schoolId:source.schoolId,serviceDate:source.serviceDate?.toISOString().slice(0,10),mealType:source.mealType},
       }});
       return {voucherId:voucher.id,sourceVoucherId,lotId:lot.id,quantity,remainingQty:Number(lot.remainingQty)+quantity};
@@ -333,6 +335,17 @@ export class SupplyService {
   }
   async movements(user:AuthUser,kitchenId:string){
     await this.permitted(user,kitchenId);
-    return this.prisma.traceEvent.findMany({where:{lot:{kitchenId}},include:{lot:{select:{lotCode:true,ingredient:{select:{name:true}}}}},orderBy:{occurredAt:'desc'},take:200});
+    const rows=await this.prisma.traceEvent.findMany({
+      where:{lot:{kitchenId}},
+      include:{lot:{select:{lotCode:true,unit:true,ingredient:{select:{name:true}}}}},
+      orderBy:{occurredAt:'desc'},take:200,
+    });
+    const actorIds=[...new Set(rows.map(row=>row.actorId).filter((id):id is string=>!!id))];
+    const actors=await this.prisma.user.findMany({
+      where:{id:{in:actorIds}},select:{id:true,fullName:true},
+    });
+    const byId=new Map(actors.map(actor=>[actor.id,actor.fullName]));
+    return rows.map(row=>({...row,actorName:row.actorId
+      ? byId.get(row.actorId)??'Tài khoản không còn tồn tại':'Hệ thống'}));
   }
 }
