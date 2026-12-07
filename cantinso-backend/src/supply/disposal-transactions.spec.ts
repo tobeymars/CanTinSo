@@ -111,6 +111,8 @@ test('completion decrements stock once, posts disposal and creates trace atomica
   assert.equal(trace.actorId, actorId);
   assert.equal(trace.metadata.disposalId, disposalId);
   assert.equal(trace.metadata.action, 'EXPIRED_LOT_DISPOSAL');
+  assert.equal(trace.metadata.beforeQty,10);
+  assert.equal(trace.metadata.afterQty,6);
 });
 
 test('full disposal sets lot to DEPLETED and keeps the trace record', async () => {
