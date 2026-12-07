@@ -21,15 +21,16 @@ const approved={
      ingredients:[{ingredientId,quantity:0.05,unitCode:'kg',
        ingredient:{name:'Thịt heo',unit:'kg'}}]}}],
 };
-function setup(revision:unknown=approved){
+function setup(revision:unknown=approved,options?:{vouchers?:Array<{kind:string;lotId:string;quantity:number}>;intakes?:Array<{lotId:string;metadata:unknown}>}){
  const db={
   mealPlan:{findMany:async()=>[]},
   mealPlanRevision:{findFirst:async()=>revision},
   inventoryLot:{findMany:async()=>[{id:lotId,ingredientId,remainingQty:4,expiryDate:null,lotCode:'L-001'}]},
-  stockVoucher:{findMany:async()=>[
+  stockVoucher:{findMany:async()=>options?.vouchers??[
    {kind:'ISSUE',lotId,quantity:1.5},
    {kind:'RETURN',lotId,quantity:0.5},
   ]},
+  traceEvent:{findMany:async()=>options?.intakes??[]},
  };
  const scope={permitted:async()=>({id:kitchenId})};
  return new SupplyPlanService(db as unknown as PrismaService,scope as unknown as SupplyService);
@@ -61,4 +62,19 @@ test('a replacement dish is not automatically doubled into the forecast',async()
  const result=await setup(row).detail(user,kitchenId,revisionId);
  assert.equal(result.items[0].plannedQuantity,5);
  assert.ok(result.warnings.some(w=>w.includes('thay thế')));
+});
+
+test('step-1 stock usage counts toward fulfilled demand even before auto voucher',async()=>{
+ const result=await setup(approved,{vouchers:[],intakes:[
+   {lotId,metadata:{kind:'SUPERVISION_INTAKE',quantity:1,serviceDate:'2026-11-30'}},
+ ]}).detail(user,kitchenId,revisionId);
+ assert.equal(result.items[0].issueQuantity,1);
+ assert.equal(result.items[0].shortage,0);
+});
+
+test('auto voucher supersedes step-1 trace for planning without double-counting',async()=>{
+ const result=await setup(approved,{vouchers:[{kind:'ISSUE',lotId,quantity:1}],intakes:[
+   {lotId,metadata:{kind:'SUPERVISION_INTAKE',quantity:1,serviceDate:'2026-11-30'}},
+ ]}).detail(user,kitchenId,revisionId);
+ assert.equal(result.items[0].issueQuantity,1);
 });
