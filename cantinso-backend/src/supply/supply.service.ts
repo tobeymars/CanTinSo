@@ -92,7 +92,7 @@ export class SupplyService {
     if(!uuid(lotId)) throw new BadRequestException('Mã lô không hợp lệ.');
     const reason=str(input?.note,'Lý do xuất kho',500);
     const voucherNumber=str(warehouseCodeOrGenerate(input?.voucherNumber,'issue'),'Số phiếu xuất',60);
-    const inspection=validateStockInspection(input?.inspection,'ISSUE');
+    const inspection=validateStockInspection({...input?.inspection,documentNumber:input?.inspection?.documentNumber||voucherNumber},'ISSUE');
     const evidences=validateStockEvidence(input?.evidences,'ISSUE');
     if(inspection.documentNumber && inspection.documentNumber!==voucherNumber)
       throw new BadRequestException('Số phiếu xuất phải trùng số chứng từ trong biên bản kiểm xuất.');
@@ -183,7 +183,7 @@ export class SupplyService {
     if(reason.length<10)throw new BadRequestException('Lý do nhập hoàn tối thiểu 10 ký tự.');
     if(input?.unusedAndSafe!==true)
       throw new BadRequestException('Chỉ nhập hoàn nguyên liệu chưa chế biến và còn đủ điều kiện bảo quản, sử dụng.');
-    const inspection=validateStockInspection(input?.inspection,'RETURN');
+    const inspection=validateStockInspection({...input?.inspection,documentNumber:input?.inspection?.documentNumber||number},'RETURN');
     if(inspection.documentNumber && inspection.documentNumber!==number)
       throw new BadRequestException('Số chứng từ nhập hoàn không khớp mã phiếu.');
     const evidences=validateStockEvidence(input?.evidences,'RETURN');
