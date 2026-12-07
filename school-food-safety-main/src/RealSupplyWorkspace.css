@@ -1246,3 +1246,88 @@
   }
   .supply-disposal-modal-footer button{flex:1;min-width:0}
 }
+
+
+/* Purchase receipt rows: consistent field heights and predictable grid placement. */
+.supply-receipt-modal__content .supply-receipt-line{
+  gap:16px;
+  padding:18px 20px;
+}
+.supply-receipt-modal__content .supply-receipt-line .supply-form-grid--receipt{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  column-gap:14px!important;
+  row-gap:16px!important;
+  align-items:start!important;
+  grid-auto-rows:min-content;
+}
+.supply-receipt-modal__content .supply-receipt-line .supply-form-grid--receipt>.supply-wide{
+  grid-column:span 2;
+}
+.supply-receipt-modal__content .supply-receipt-line .supply-form-grid--receipt>label,
+.supply-receipt-modal__content .supply-receipt-line .supply-form-grid--receipt>.supply-wide{
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  justify-content:flex-start;
+  gap:7px;
+  min-width:0;
+  min-height:0;
+  margin:0!important;
+  font-size:12px;
+  font-weight:700;
+  line-height:1.5;
+  color:var(--text);
+}
+.supply-receipt-modal__content .supply-receipt-line .supply-field-label{
+  display:block;
+  min-height:18px;
+  margin:0;
+  font-size:12px;
+  font-weight:700;
+  line-height:1.5;
+}
+.supply-receipt-modal__content .supply-receipt-line .supply-form-grid--receipt :is(input:not([type="checkbox"]),select,textarea){
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  min-height:43px;
+  margin:0;
+  font-size:13px;
+}
+.supply-receipt-modal__content .supply-receipt-line .supply-form-grid--receipt textarea{
+  min-height:76px;
+}
+.supply-receipt-modal__content .supply-receipt-line .supply-form-grid--receipt>p.supply-wide{
+  grid-column:1/-1;
+  margin:0!important;
+  padding:10px 12px;
+  border:1px solid var(--border);
+  border-radius:9px;
+  background:var(--surface-alt);
+  font-weight:400;
+}
+.supply-receipt-modal__content .supply-receipt-line__head{
+  align-items:center;
+  padding-bottom:14px;
+}
+.supply-receipt-modal__content .supply-receipt-line__summary{
+  margin-top:2px;
+}
+@media(max-width:880px){
+  .supply-receipt-modal__content .supply-receipt-line .supply-form-grid--receipt{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  }
+  .supply-receipt-modal__content .supply-receipt-line .supply-form-grid--receipt>.supply-wide{
+    grid-column:1/-1;
+  }
+}
+@media(max-width:600px){
+  .supply-receipt-modal__content .supply-receipt-line{
+    padding:14px 12px;
+  }
+  .supply-receipt-modal__content .supply-receipt-line .supply-form-grid--receipt{
+    grid-template-columns:minmax(0,1fr)!important;
+    row-gap:13px!important;
+  }
+}
