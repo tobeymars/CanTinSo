@@ -137,6 +137,7 @@ export class SupplyFinanceService {
               storageLocation:true,status:true,quantity:true,remainingQty:true},
           });
           let lot:{id:string};
+          const balanceBefore=existing?Number(existing.remainingQty):0;
           if(existing){
             if(existing.ingredientId!==line.ingredientId||existing.supplierId!==supplierId||
               existing.unit!==ingredient.unit||
@@ -174,7 +175,7 @@ export class SupplyFinanceService {
             receiptId:receipt.id,lotId:lot.id,quantity:line.quantity,enteredQuantity:line.enteredQuantity,enteredUnit:line.enteredUnit,unitPrice:line.unitPrice,amount:line.amount,
           }});
           await tx.traceEvent.create({data:{lotId:lot.id,eventType:'RECEIVED',actorId:user.sub,
-            description:'Nhập kho theo phiếu '+number,metadata:{receiptId:receipt.id,voucherId:voucher.id,receiptNumber:number,quantity:line.quantity,unit:ingredient.unit,enteredQuantity:line.enteredQuantity,enteredUnit:line.enteredUnit,topUp:!!existing}}});
+            description:'Nhập kho theo phiếu '+number,metadata:{kind:'RECEIPT',receiptId:receipt.id,voucherId:voucher.id,voucherNumber:number,receiptNumber:number,quantity:line.quantity,unit:ingredient.unit,enteredQuantity:line.enteredQuantity,enteredUnit:line.enteredUnit,topUp:!!existing,beforeQty:balanceBefore,afterQty:Math.round((balanceBefore+line.quantity)*1000)/1000}}});
         }
         return {id:receipt.id,number,total,lines:lines.length,voucherId:voucher.id,evidenceCount:evidences.length};
       });
