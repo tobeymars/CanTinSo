@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, NotFoundException } from '@nest
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { uuid, str } from './supply-input-policy';
+import { warehouseCodeOrGenerate } from './warehouse-code';
 
 /**
  * Expired-lot disposal transaction boundary.
@@ -11,7 +12,7 @@ import { uuid, str } from './supply-input-policy';
  */
 export async function createDisposalTransaction(prisma:PrismaService,kitchenId:string,lotId:string,body:any,actorId:string){
     if(!uuid(lotId))throw new BadRequestException('Mã lô không hợp lệ.');
-    const number=str(body?.number,'Số phiếu xử lý',60);
+    const number=str(warehouseCodeOrGenerate(body?.number,'disposal'),'Số phiếu xử lý',60);
     const reason=str(body?.reason,'Lý do xử lý',600);
     const method=str(body?.method,'Phương án xử lý',400);
     const evidenceReference=str(body?.evidenceReference,'Số biên bản/chứng từ chứng minh',240);
