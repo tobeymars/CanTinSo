@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { FormEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
 import { Boxes, ClipboardList, PackagePlus, Plus, RefreshCw, Search, ShieldCheck, Truck, X, FileText } from 'lucide-react'
 import type { ViewRole } from './lib/store'
 import {
@@ -517,7 +516,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
           <p className="supply-plan-link" role="note">Chỉ cộng phiếu xuất kho đã ghi nhận cho đúng trường <strong>{requirements.data.schoolName}</strong>, ngày <strong>{requirements.data.serviceDate}</strong>, bữa <strong>{requirements.data.mealType}</strong> và mã nguyên liệu. Phiếu xuất cho trường/ngày/bữa khác không tính vào “Đã xuất ròng”.</p>
           <p className="muted">Nhóm tuổi: {requirements.data.ageGroups.map(a=>a.name+' ('+a.plannedServings+' suất)').join(', ')||'Chưa có số suất'} · Dữ liệu từ phiên bản {requirements.data.revisionNo}</p>
           <div className="supply-table-scroll"><table className="supply-table">
-            <thead><tr><th>Nguyên liệu</th><th>Dự trù</th><th>Đã xuất ròng</th><th>Tồn khả dụng</th><th>Còn cần</th><th>Thao tác</th></tr></thead>
+            <thead><tr><th>Nguyên liệu</th><th>Dự trù</th><th>Đã xuất ròng</th><th>Tồn khả dụng</th><th>Còn cần</th></tr></thead>
             <tbody>{requirements.data.items.map(item=>{
               const pending=Math.max(0,Math.round((item.plannedQuantity-item.issueQuantity)*1000)/1000)
               return <tr key={item.ingredientId}>
@@ -525,7 +524,6 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
                 <td>{fmt(item.plannedQuantity)} {item.unit}</td><td>{fmt(item.issueQuantity)} {item.unit}</td>
                 <td>{fmt(item.stockAvailable)} {item.unit}</td><td>{fmt(pending)} {item.unit}
                   {item.shortage>0&&<small className="supply-plan-shortage">Thiếu {fmt(item.shortage)} {item.unit}</small>}</td>
-                <td><Link className="outline" to="/giam-sat">Kiểm thực bước 1</Link></td>
               </tr>
             })}</tbody>
           </table></div>
@@ -549,7 +547,6 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
            lotVisualState(lot)==='depleted'?'Đã hết':
            lotVisualState(lot)==='available'?'Khả dụng':'Cách ly / tạm ngưng'}
         </span></td><td><div style={{display:'flex',gap:5,flexWrap:'wrap'}}>
-          {canEdit&&lot.status==='AVAILABLE'&&!expired(lot.expiryDate)&&lot.remainingQty>0&&<Link className="outline" to="/giam-sat">Kiểm thực bước 1</Link>}
           {canEdit&&lot.status!=='DEPLETED'&&<button type="button" className="outline" onClick={()=>{setMoveLot(lot);setNewLocation(lot.storageLocation??'');setMoveReason('');setSection('transfers')}}>Chuyển vị trí</button>}
           {canEdit&&lot.remainingQty>0&&(lot.status==='AVAILABLE'||(lot.status==='QUARANTINED'&&!expired(lot.expiryDate)))&&<button type="button" className="outline" onClick={()=>{setStatusLot(lot);setStatusReason('')}}>{lot.status==='QUARANTINED'?'Mở cách ly':'Cách ly'}</button>}
           {canEdit&&lot.remainingQty>0&&expired(lot.expiryDate)&&['QUARANTINED','EXPIRED'].includes(lot.status)&&<button type="button" className="outline" onClick={()=>{
