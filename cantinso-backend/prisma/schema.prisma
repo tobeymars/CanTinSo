@@ -221,6 +221,7 @@ model Kitchen {
   legalDocuments KitchenLegalDocument[]
   suppliers Supplier[]
   inventoryLots InventoryLot[]
+  products Product[]
   stockMinimums KitchenStockMinimum[]
   purchaseReceipts PurchaseReceipt[]
   stockVouchers StockVoucher[]
@@ -355,12 +356,38 @@ model Ingredient {
   unit            String
   category        String?
   lots            InventoryLot[]
+  products        Product[]
   dishIngredients DishIngredient[]
   nutritionProfiles IngredientNutritionProfile[]
   stockMinimums KitchenStockMinimum[]
   createdAt       DateTime         @default(now()) @map("created_at")
 
   @@map("ingredients")
+}
+
+// Commercial goods catalog per kitchen. Ingredient remains the shared nutrition/recipe identity.
+// Existing inventory lots can remain unlinked during adoption of the Product catalog.
+model Product {
+  id                String         @id @default(uuid()) @db.Uuid
+  kitchenId         String         @map("kitchen_id") @db.Uuid
+  ingredientId      String         @map("ingredient_id") @db.Uuid
+  code              String
+  name              String
+  brand             String?
+  specification     String?
+  barcode           String?
+  packagingQuantity Decimal?       @map("packaging_quantity") @db.Decimal(12, 3)
+  packagingUnit     String?        @map("packaging_unit")
+  isActive          Boolean        @default(true) @map("is_active")
+  createdAt         DateTime       @default(now()) @map("created_at")
+  updatedAt         DateTime       @updatedAt @map("updated_at")
+  kitchen           Kitchen        @relation(fields: [kitchenId], references: [id], onDelete: Restrict)
+  ingredient        Ingredient     @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
+  lots              InventoryLot[]
+
+  @@unique([kitchenId, code])
+  @@index([kitchenId, ingredientId])
+  @@map("products")
 }
 
 model InventoryLot {
@@ -370,6 +397,7 @@ model InventoryLot {
   id              String       @id @default(uuid()) @db.Uuid
   lotCode         String       @map("lot_code")
   ingredientId    String       @map("ingredient_id") @db.Uuid
+  productId       String?      @map("product_id") @db.Uuid
   supplierId      String       @map("supplier_id") @db.Uuid
   schoolId        String?      @map("school_id") @db.Uuid
   quantity        Decimal      @db.Decimal(12, 3)
@@ -381,6 +409,7 @@ model InventoryLot {
   status          LotStatus    @default(AVAILABLE)
   supplier        Supplier     @relation(fields: [supplierId], references: [id])
   ingredient      Ingredient   @relation(fields: [ingredientId], references: [id])
+  product         Product?     @relation(fields: [productId], references: [id], onDelete: Restrict)
   traceEvents     TraceEvent[]
   disposalRecords InventoryDisposal[]
   purchaseReceiptLines PurchaseReceiptLine[]
@@ -389,6 +418,7 @@ model InventoryLot {
   @@unique([kitchenId, lotCode])
   @@index([schoolId, status, expiryDate])
   @@index([kitchenId, status, expiryDate])
+  @@index([productId])
   @@map("inventory_lots")
 }
 
