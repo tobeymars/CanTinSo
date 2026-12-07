@@ -268,6 +268,12 @@ export default function SupervisionJourneyActions({ school, date, mealType, data
               <div><span>Người xác nhận</span><strong>Ban Giám hiệu</strong></div>
               <div><span>Thời gian xác nhận</span><strong>{stage.confirmedAt?new Date(stage.confirmedAt).toLocaleString('vi-VN'):'—'}</strong></div>
             </div></section>
+            {arrival.mode==='SERVINGS_ONLY' ? (
+              <section className="arrival-receipt-section">
+                <h3>02. Đối chiếu tổng số suất ăn</h3>
+                <p className="arrival-receipt-note">Trường chỉ kiểm đếm suất ăn thành phẩm: đã nhận {arrival.receivedServings.toLocaleString('vi-VN')} suất so với kế hoạch {contextQuery.data?.menu?.servings.toLocaleString('vi-VN')??'—'} suất. Không thực hiện kiểm thực nguyên liệu hoặc xác nhận lô kho.</p>
+              </section>
+            ) : (<>
             <section className="arrival-receipt-section"><h3>02. Đối chiếu món ăn</h3>
               <div className="arrival-receipt-table-wrap"><table className="arrival-receipt-table"><thead><tr><th>Món ăn</th><th>Đối chiếu</th><th>Nhiệt độ đo</th></tr></thead><tbody>
                 {(arrival.dishChecks??[]).map(item=><tr key={item.dishId}><td>{item.name}</td><td>{item.status==='MATCH'?'Đủ, đúng món':item.status==='SHORT'?'Thiếu / sai lệch':'Không nhận được'}</td><td>{item.temperatureC==null?'Không ghi nhận':item.temperatureC+' °C'}</td></tr>)}
@@ -278,7 +284,8 @@ export default function SupervisionJourneyActions({ school, date, mealType, data
               <div><span>Bao gói / niêm phong</span><strong>{arrival.packaging==='OK'?'Không phát hiện bất thường':arrival.packaging==='ISSUE'?'Có bất thường':'Chưa ghi nhận'}</strong></div>
               <div><span>Kiểm tra cảm quan</span><strong>{arrival.sensory==='OK'?'Không phát hiện bất thường':arrival.sensory==='ISSUE'?'Có bất thường':'Chưa ghi nhận'}</strong></div>
             </div></section>
-            <section className="arrival-receipt-section"><h3>04. Ghi chú và minh chứng</h3><p className="arrival-receipt-note">{stage.confirmationNote||stage.note||'Không có ghi chú.'}</p>
+            </>)}
+            <section className="arrival-receipt-section"><h3>{arrival.mode==='SERVINGS_ONLY'?'03':'04'}. Ghi chú và minh chứng</h3><p className="arrival-receipt-note">{stage.confirmationNote||stage.note||'Không có ghi chú.'}</p>
               {arrival.photo && <div className="arrival-receipt-evidence"><img src={arrival.photo} alt="Ảnh thực tế tại thời điểm giao nhận"/><small>Ảnh giao nhận đã lưu</small></div>}
             </section>
           </div>
@@ -298,6 +305,13 @@ export default function SupervisionJourneyActions({ school, date, mealType, data
               <div className="arrival-receipt-summary"><div><small>SUẤT THỰC XUẤT</small><strong>{dispatch.actualServings.toLocaleString('vi-VN')}</strong></div><div><small>GIỜ XUẤT BẾP</small><strong>{dispatch.dispatchTime}</strong></div><div><small>TRẠNG THÁI</small><strong>{stage.confirmed?'Đã ghi nhận':'Cần xử lý'}</strong></div></div>
               <section className="arrival-receipt-section"><h3>01. Người và phương tiện bàn giao</h3><div className="arrival-receipt-facts"><div><span>Nhân viên bếp phụ trách</span><strong>{dispatch.handlerName}</strong></div><div><span>Người nhận vận chuyển</span><strong>{dispatch.deliveryPerson}</strong></div><div><span>Phương tiện / đơn vị vận chuyển</span><strong>{dispatch.transportUnit}</strong></div></div></section>
               <section className="arrival-receipt-section"><h3>02. Đối chiếu món đã xuất</h3><div className="arrival-receipt-table-wrap"><table className="arrival-receipt-table"><thead><tr><th>Tên món</th><th>Số suất</th><th>Kiểm tra</th></tr></thead><tbody>{dispatch.dishChecks.map(dish=><tr key={dish.dishId}><td>{dish.name}</td><td>{dish.servings}</td><td>{dish.status==='PASS'?'Đạt':'Bất thường'}</td></tr>)}</tbody></table></div></section>
+              {dispatch.stockVoucherCreated && dispatch.stockVoucherNumbers?.length ? (
+                <section className="arrival-receipt-section">
+                  <h3>Phiếu xuất kho tự động</h3>
+                  <p className="arrival-help">Đã lập chứng từ từ nguyên liệu kiểm nhận ở bước 1; không ghi giảm tồn lần hai.</p>
+                  <ul>{dispatch.stockVoucherNumbers.map(number=><li key={number}><strong>{number}</strong></li>)}</ul>
+                </section>
+              ) : null}
               <section className="arrival-receipt-section"><h3>03. Tình trạng và minh chứng</h3><div className="arrival-receipt-facts"><div><span>Bao gói, dụng cụ chứa</span><strong>{dispatch.packaging==='PASS'?'Đạt':'Bất thường'}</strong></div><div><span>Cảm quan món ăn</span><strong>{dispatch.sensory==='PASS'?'Đạt':'Bất thường'}</strong></div></div><p>{dispatch.discrepancyNote||stage.note}</p>
               {dispatch.photo&&<div className="arrival-receipt-evidence"><img src={dispatch.photo} alt="Ảnh thực tế món ăn lúc xuất bếp"/><small>Ảnh đã lưu cùng phiếu</small></div>}</section>
             </>}
