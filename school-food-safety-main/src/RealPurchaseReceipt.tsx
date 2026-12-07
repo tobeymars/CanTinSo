@@ -16,7 +16,6 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,products,supp
   kitchenId:string;ingredients:SupplyIngredient[];products:SupplyProduct[];suppliers:SupplySupplier[];existingLots:SupplyLot[];canEdit:boolean;busy:boolean;
   execute:(action:()=>Promise<unknown>,success:string)=>Promise<void>;onSaved:()=>void;error?:string;
 }){
-  const [number,setNumber]=useState('')
   const [supplierId,setSupplierId]=useState('')
   const [invoiceNumber,setInvoiceNumber]=useState('')
   const [reference,setReference]=useState('')
@@ -60,7 +59,7 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,products,supp
         inspection:{...inspection,documentNumber:invoiceNumber||reference||''},evidences,
         lines:lines.map(line=>({ingredientId:line.ingredientId,productId:line.productId||null,lotCode:line.lotCode,quantity:Number(line.quantity),deliveredQuantity:Number(line.deliveredQuantity),rejectionReason:line.rejectionReason,origin:line.origin,producer:line.producer,packagingStatus:line.packagingStatus,sensoryStatus:line.sensoryStatus,unit:line.unit,
           unitPrice:Number(line.unitPrice),expiryDate:line.expiryDate,storageLocation:line.storageLocation}))})
-      setNumber('');setSupplierId('');setInvoiceNumber('');setReference('');setDescription('');setLines([blank(1)]);setNextId(2);setInspection(emptyInspection());setEvidences([]);onSaved()
+      setSupplierId('');setInvoiceNumber('');setReference('');setDescription('');setLines([blank(1)]);setNextId(2);setInspection(emptyInspection());setEvidences([]);onSaved()
     },'Đã ghi sổ nhập kho kèm biên bản kiểm nhận, ảnh và chứng từ.')
   }
   if(!canEdit)return <p className="muted">Bạn chỉ có quyền xem phiếu nhập, không được tạo chứng từ.</p>
