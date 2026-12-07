@@ -7,6 +7,7 @@ import type { StockEvidenceInput } from './lib/supplyApi'
 import { StockEvidenceFields,StockInspectionFields,emptyInspection } from './StockVoucherEvidenceFields'
 import type { SupplyIngredient,SupplySupplier,SupplyLot } from './lib/supplyApi'
 import { convertReceiptQuantity, receiptUnitOptions, formatReceiptQuantity, preferredReceiptUnit } from './lib/supervisionUnits'
+import { IngredientSearchSelect } from './IngredientSearchSelect'
 
 type Line={key:number;ingredientId:string;lotCode:string;quantity:string;deliveredQuantity:string;rejectionReason:string;origin:string;producer:string;packagingStatus:'PASS'|'PENDING';sensoryStatus:'PASS'|'PENDING';unit:string;unitPrice:string;expiryDate:string;storageLocation:string}
 const blank=(key:number):Line=>({key,ingredientId:'',lotCode:'',quantity:'',deliveredQuantity:'',rejectionReason:'',origin:'',producer:'',packagingStatus:'PENDING',sensoryStatus:'PENDING',unit:'',unitPrice:'',expiryDate:'',storageLocation:''})
@@ -38,6 +39,8 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
         firstSeen.set(code,index)
       })
       for(const [index,line] of lines.entries()){
+        if(!line.ingredientId || !ingredients.some(item=>item.id===line.ingredientId))
+          throw new Error(`Dòng ${index+1}: Hãy chọn nguyên liệu từ kết quả tìm kiếm.`)
         const existing = existingLots.find(lot => lot.lotCode === line.lotCode.trim())
         if(existing){
           if(existing.ingredientId !== line.ingredientId || existing.supplierId !== supplierId)
@@ -89,12 +92,11 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
             <button type="button" className="outline supply-remove" aria-label={'Xóa dòng '+(index+1)} disabled={lines.length===1} onClick={()=>setLines(items=>items.filter(item=>item.key!==line.key))}><Trash2 size={16}/> Xóa dòng</button>
           </div>
           <div className="supply-form-grid supply-form-grid--receipt">
-            <label className="supply-wide">Nguyên liệu *
-              <select aria-label={'Nguyên liệu dòng '+(index+1)} required value={line.ingredientId} onChange={e=>change(line.key,{ingredientId:e.target.value,unit:preferredReceiptUnit(ingredients.find(item=>item.id===e.target.value)?.unit??''),quantity:'',deliveredQuantity:'',unitPrice:''})}>
-                <option value="">Chọn nguyên liệu từ danh mục</option>
-                {ingredients.map(item=><option key={item.id} value={item.id}>{item.code} · {item.name}</option>)}
-              </select>
-            </label>
+            <div className="supply-wide">
+              <span className="supply-field-label">Nguyên liệu *</span>
+              <IngredientSearchSelect ingredients={ingredients} value={line.ingredientId} lineNumber={index+1}
+                onChange={ingredientId=>change(line.key,{ingredientId,unit:preferredReceiptUnit(ingredients.find(item=>item.id===ingredientId)?.unit??''),quantity:'',deliveredQuantity:'',unitPrice:''})}/>
+            </div>
             <label>Mã lô *<input aria-label={'Mã lô dòng '+(index+1)} required maxLength={100} value={line.lotCode} onChange={e=>change(line.key,{lotCode:e.target.value})} placeholder="Ví dụ: LO-2026-001"/></label>
             {matchedLot&&<p className="muted supply-wide" role="status" style={{margin:'0 0 8px',lineHeight:1.6}}>
               <strong>Đã có lô {matchedLot.lotCode}:</strong> {matchedLot.ingredient.name} · {matchedLot.supplier.name} · còn {formatReceiptQuantity(matchedLot.remainingQty)+' '+matchedLot.unit} · hạn dùng {matchedLot.expiryDate?.slice(0,10)??'Chưa có'}.
