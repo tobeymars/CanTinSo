@@ -172,7 +172,7 @@ export class SupervisionService {
 
   async context(user: AuthUser, schoolId: string, date: string, mealType: string) {
     const scope = await this.scope(user, schoolId, date, mealType);
-    const [plan, lots, kitchen, legalDocuments, issues, school] = await Promise.all([
+    const [plan, lots, kitchen, legalDocuments, school] = await Promise.all([
       this.prisma.mealPlan.findUnique({
         where: {schoolId_serviceDate_mealType: {schoolId:scope.schoolId,serviceDate:scope.serviceDate,mealType:scope.mealType as 'BREAKFAST'|'LUNCH'|'SNACK'}},
         include: {
