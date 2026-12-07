@@ -52,6 +52,12 @@ test('new SKU references the shared ingredient catalog and retains product packa
   assert.equal(calls.find(x=>x.method==='product.create')?.value.data.packagingQuantity,5);
 });
 
+test('new product receives a server-generated SKU when operator does not supply code',async()=>{
+  const {service}=fixture();
+  const saved=await service.save(user,kitchenId,{...input,code:''});
+  assert.match(saved.code,/^SP-\d{8}-[A-F0-9]{32}$/);
+});
+
 test('reject invalid product payload before accessing the catalog',async()=>{
   const {service,calls}=fixture();
   await assert.rejects(()=>service.save(user,kitchenId,{...input,ingredientId:'bad'}),/Mã nguyên liệu/);
