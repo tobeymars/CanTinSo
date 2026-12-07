@@ -334,20 +334,11 @@ export class SupervisionService {
             include:{ingredient:{select:{name:true}},supplier:{select:{name:true,contactName:true,phone:true}}},
           });
           if (lots.length !== ids.length) throw new BadRequestException('Lô nguyên liệu không thuộc bếp phục vụ trường đang giám sát.');
-          const issues=await tx.traceEvent.findMany({where:{
-            lotId:{in:ids},eventType:'ISSUED',
-            AND:[
-              {metadata:{path:['schoolId'],equals:s.schoolId}},
-              {metadata:{path:['serviceDate'],equals:date}},
-              {metadata:{path:['mealType'],equals:mealType}},
-            ],
-          },select:{lotId:true,metadata:true}});
-          const issued=new Map<string,number>();
-          for(const row of issues){
-            const amount=Number(asObject(row.metadata).quantity);
-            if(Number.isFinite(amount)&&amount>0)issued.set(row.lotId,(issued.get(row.lotId)??0)+amount);
-          }
-          if(ids.some((id:string)=>!issued.has(id)))throw new BadRequestException('Lô chưa được xuất cho trường, ngày và bữa đang kiểm thực.');
+          const previousReceipt=checks[itemId];
+          if(previousReceipt?.inventoryPosted)
+            throw new ConflictException('Nguyên liệu đã ghi giảm tồn ở hồ sơ trước. Không được trừ kho lần hai; cần lập chứng từ điều chỉnh riêng.');
+          if(previousReceipt?.status==='revision_requested' && previousReceipt.inventoryWorkflow!=='RECEIPT_DEDUCT')
+            throw new ConflictException('Đây là hồ sơ kiểm thực theo quy trình xuất kho cũ. Cần đối chiếu phiếu xuất kho trước khi sửa để tránh trừ tồn hai lần.');
           const normalized = body.ingredientReceipts.map((line:any)=>{
             const lot=lots.find(item=>item.id===line.itemId)!;
             const displayQuantity=Number(line.quantity);
@@ -367,10 +358,13 @@ export class SupervisionService {
             const quantity= sameUnit ? displayQuantity : displayQuantity*(factor(displayUnit)!/factor(lot.unit)!);
             const normalizedQuantity=Math.round(quantity*1000)/1000;
             if (!Number.isFinite(displayQuantity)||displayQuantity<=0||!Number.isFinite(quantity)||normalizedQuantity<=0||
-                Math.abs(quantity-normalizedQuantity)>0.0000001||normalizedQuantity>(issued.get(lot.id)??0)+0.0000001)
-              throw new BadRequestException('Số lượng thực nhận không hợp lệ hoặc vượt số đã xuất; chỉ lưu tối đa ba chữ số thập phân theo đơn vị kho.');
-            if (lot.expiryDate && lot.expiryDate.getTime() < s.serviceDate.getTime())
-              throw new BadRequestException('Lô hết hạn tại ngày bữa ăn.');
+                Math.abs(quantity-normalizedQuantity)>0.0000001||normalizedQuantity>Number(lot.remainingQty)+0.0000001)
+              throw new BadRequestException('Số lượng nguyên liệu không hợp lệ hoặc vượt tồn khả dụng; chỉ lưu tối đa ba chữ số thập phân theo đơn vị kho.');
+            const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+            if(lot.status!=='AVAILABLE'||Number(lot.remainingQty)<=0)
+              throw new ConflictException('Lô không còn đủ điều kiện sử dụng trong kho.');
+            if(lot.expiryDate && (lot.expiryDate.toISOString().slice(0,10)<date || lot.expiryDate.toISOString().slice(0,10)<today))
+              throw new ConflictException('Lô hết hạn tại ngày bữa ăn hoặc ngày thực hiện, không được đưa vào chế biến.');
             if (lot.receivedAt > new Date(date+'T23:59:59.999Z'))
               throw new BadRequestException('Lô chưa được tiếp nhận tại ngày bữa ăn.');
             const documentsStatus=line.documentsStatus;
@@ -435,7 +429,31 @@ export class SupervisionService {
         const ingredientPass=itemId==='ingredient_receipt' && Array.isArray(body.ingredientReceipts)
           ? body.ingredientReceipts.every((line:any)=>line.documentsStatus==='pass' && line.sensoryStatus==='pass')
           : undefined;
-        const evidence={evidenceRef:body.evidenceRef.trim(),ingredientReceipts:body.ingredientReceipts??[],...(inspection?{inspection}:{}),...(ingredientPass!==undefined?{ingredientPass}:{})};
+        // Step 1 is the ONLY moment stock is decremented. Later auto-generated
+        // dispatch vouchers document this consumption without another decrement.
+        if(itemId==='ingredient_receipt' && ingredientPass===true){
+          for(const line of body.ingredientReceipts as {itemId:string;quantity:number;unit:string}[]){
+            const lot=await tx.inventoryLot.findFirst({where:{id:line.itemId,kitchenId:s.kitchenId},
+              select:{remainingQty:true,status:true,expiryDate:true}});
+            if(!lot||lot.status!=='AVAILABLE'||Number(lot.remainingQty)<line.quantity)
+              throw new ConflictException('Tồn kho vừa thay đổi hoặc lô đã bị cách ly. Hãy tải lại.');
+            const changed=await tx.inventoryLot.updateMany({
+              where:{id:line.itemId,kitchenId:s.kitchenId,status:'AVAILABLE',remainingQty:{gte:line.quantity}},
+              data:{remainingQty:{decrement:line.quantity},
+                ...(Number(lot.remainingQty)===line.quantity?{status:'DEPLETED' as const}:{})},
+            });
+            if(changed.count!==1)throw new ConflictException('Tồn kho vừa thay đổi. Vui lòng tải lại để kiểm nhận.');
+            await tx.traceEvent.create({data:{lotId:line.itemId,eventType:'ISSUED',actorId:user.sub,
+              description:'Kiểm thực bước 1: ghi nhận nguyên liệu sử dụng cho bữa ăn',
+              metadata:{kind:'SUPERVISION_INTAKE',schoolId:s.schoolId,serviceDate:date,
+                mealType,quantity:line.quantity,unit:line.unit,supervisionMealId:current.id,checkEventId:eventId},
+            }});
+          }
+        }
+        const inventoryReceiptFlags=itemId==='ingredient_receipt'
+          ? {inventoryWorkflow:'RECEIPT_DEDUCT',inventoryPosted:ingredientPass===true}
+          : {};
+        const evidence={evidenceRef:body.evidenceRef.trim(),ingredientReceipts:body.ingredientReceipts??[],...(inspection?{inspection}:{}),...(ingredientPass!==undefined?{ingredientPass}:{}),...inventoryReceiptFlags};
         if (checks[itemId] && checks[itemId].status !== 'revision_requested')
           throw new ConflictException('Hồ sơ đã được lưu. Hãy mở điều chỉnh và ghi lý do trước khi cập nhật.');
         const hasIssue=ingredientPass===false || inspection?.isPass===false;
@@ -449,6 +467,8 @@ export class SupervisionService {
         if (!['confirmed','reported'].includes(checks[itemId]?.status))
           throw new ConflictException('Chỉ được mở điều chỉnh hồ sơ kiểm thực đã lưu.');
         if (note.length<10) throw new BadRequestException('Cần ghi lý do điều chỉnh tối thiểu 10 ký tự.');
+        if(itemId==='ingredient_receipt' && checks[itemId]?.inventoryPosted===true)
+          throw new ConflictException('Hồ sơ đã ghi giảm tồn. Muốn sửa nguyên liệu/số lượng phải lập phiếu điều chỉnh kho riêng; không được trừ lại.');
         checks[itemId]={...checks[itemId],status:'revision_requested',history:[...(checks[itemId].history??[]),{...entry,action:'reopen',status:'revision_requested'}]};
       } else if (action === 'check_confirm' || action === 'check_revision') {
         if (checks[itemId]?.status !== 'reported') throw new ConflictException('Mục chưa chờ xác nhận.');
