@@ -57,6 +57,10 @@ const traceEventLabels:Record<string,string>={
   REJECTED:'Cách ly / không đạt',
 }
 function traceEventLabel(event:{eventType:string;metadata:unknown}):string{
+  if(event.eventType==='INSPECTED'&&event.metadata&&typeof event.metadata==='object'&&!Array.isArray(event.metadata)){
+    const meta=event.metadata as Record<string,unknown>
+    if(meta.action==='AUTO_STOCK_VOUCHER_CREATED')return 'Tạo phiếu xuất tự động · Không trừ tồn'
+  }
   if(event.eventType==='ISSUED'&&event.metadata&&typeof event.metadata==='object'&&!Array.isArray(event.metadata)){
     const meta=event.metadata as Record<string,unknown>
     if(meta.kind==='SUPERVISION_INTAKE')return 'Ghi giảm tồn · Kiểm thực bước 1'
@@ -68,6 +72,23 @@ function traceEventLabel(event:{eventType:string;metadata:unknown}):string{
   return traceEventLabels[event.eventType]??'Sự kiện khác'
 }
 const fmt=(value:number)=>value.toLocaleString('vi-VN',{maximumFractionDigits:3})
+const movementMeta=(metadata:unknown):Record<string,unknown> =>
+  metadata&&typeof metadata==='object'&&!Array.isArray(metadata)?metadata as Record<string,unknown>:{}
+const auditNumber=(value:unknown):string =>
+  typeof value==='number'&&Number.isFinite(value)?fmt(value):
+  typeof value==='string'&&value.trim()!==''&&Number.isFinite(Number(value))?fmt(Number(value)):'—'
+const auditText=(value:unknown):string =>
+  typeof value==='string'&&value.trim()?value:'—'
+const auditBalance=(metadata:unknown,key:'beforeQty'|'afterQty'):string =>
+  auditNumber(movementMeta(metadata)[key])
+const auditQuantity=(metadata:unknown):string => {
+  const meta=movementMeta(metadata)
+  const qty=Number(meta.quantity)
+  if(meta.action==='AUTO_STOCK_VOUCHER_CREATED')return '0 (chứng từ)'
+  if(!Number.isFinite(qty)||qty<=0)return '—'
+  return (meta.action==='EXPIRED_LOT_DISPOSAL'||meta.kind==='ISSUE'||meta.kind==='SUPERVISION_INTAKE'?'-':'+')+fmt(qty)
+}
+
 const date=(value?:string|null)=>value?new Date(value).toLocaleDateString('vi-VN'):'Chưa có'
 const expired=(value?:string|null)=>!!value&&value.slice(0,10)<new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)
 export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'warehouse';role:ViewRole}){
@@ -167,7 +188,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
   }
   function exportWarehouseCsv(){
     const rows=section==='trace'
-      ? [['Thời điểm','Mã lô','Nguyên liệu','Loại sự kiện','Diễn giải'],...matchedMovements.map(item=>[item.occurredAt,item.lot.lotCode,item.lot.ingredient.name,traceEventLabel(item),item.description??''])]
+      ? [['Thời điểm','Mã lô','Nguyên liệu','Loại sự kiện','Số lượng ±','Tồn trước','Tồn sau','Đơn vị','Người thao tác','Số phiếu','Diễn giải'],...matchedMovements.map(item=>[item.occurredAt,item.lot.lotCode,item.lot.ingredient.name,traceEventLabel(item),auditQuantity(item.metadata),auditBalance(item.metadata,'beforeQty'),auditBalance(item.metadata,'afterQty'),item.lot.unit,item.actorName,auditText(movementMeta(item.metadata).voucherNumber??movementMeta(item.metadata).receiptNumber??movementMeta(item.metadata).number),item.description??''])]
       : section==='receipts'
         ? [['Phiếu nhập','Ngày nhập','Nhà cung cấp','Tổng tiền VND','Đã trả VND','Còn nợ VND'],...(finance.data?.receipts??[]).map(item=>[item.number,item.createdAt,item.supplier.name,String(item.total),String(item.paid),String(item.debt)])]
         : [['Mã lô','Nguyên liệu','Nhà cung cấp','Số lượng nhập','Số lượng tồn','Đơn vị','Hạn dùng','Vị trí','Trạng thái'],...matchedLots.map(item=>[item.lotCode,item.ingredient.name,item.supplier.name,String(item.quantity),String(item.remainingQty),item.unit,item.expiryDate??'',item.storageLocation??'',item.status])];
@@ -272,7 +293,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
   const shownReceiptPage=Math.min(receiptPage,receiptPageCount)
   const visibleReceipts=filteredReceipts.slice((shownReceiptPage-1)*10,shownReceiptPage*10)
   const viewedReceipt=receiptRows.find(r=>r.id===receiptViewId)
-  const matchedMovements=(movements.data??[]).filter(item=>(item.lot.lotCode+' '+item.lot.ingredient.name+' '+(item.description??'')).toLocaleLowerCase('vi').includes(movementSearch.toLocaleLowerCase('vi')))
+  const matchedMovements=(movements.data??[]).filter(item=>(item.lot.lotCode+' '+item.lot.ingredient.name+' '+(item.description??'')+' '+item.actorName+' '+auditText(movementMeta(item.metadata).voucherNumber??movementMeta(item.metadata).receiptNumber??movementMeta(item.metadata).number)).toLocaleLowerCase('vi').includes(movementSearch.toLocaleLowerCase('vi')))
   const movementPageCount=Math.max(1,Math.ceil(matchedMovements.length/movementPageSize))
   const currentMovementPage=Math.min(movementPage,movementPageCount)
   const visibleMovements=matchedMovements.slice((currentMovementPage-1)*movementPageSize,currentMovementPage*movementPageSize)
@@ -779,10 +800,20 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
         </SupplyDialog>}
 
         <h3>Truy xuất nguồn gốc và nhật ký nhập / xuất</h3>
+        <p className="muted">Nhật ký hiển thị 200 sự kiện mới nhất; dấu “—” nghĩa là dữ liệu lịch sử chưa có số dư tại thời điểm ghi. Phiếu xuất tự động không ghi giảm tồn lần hai.</p>
         <label>Tìm mã lô hoặc nguyên liệu <input value={movementSearch} onChange={e=>{setMovementSearch(e.target.value);setMovementPage(1)}} placeholder="Mã lô / nguyên liệu / diễn giải"/></label>
         {movements.data?.length===0&&<p className="muted">Chưa có nhật ký.</p>}
-        <div className="supply-table-scroll"><table className="supply-table supply-table--events"><thead><tr><th>Thời điểm</th><th>Nguyên liệu</th><th>Mã lô</th><th>Loại</th><th>Nội dung</th></tr></thead><tbody>
-        {visibleMovements.map(item=><tr key={item.id}><td>{date(item.occurredAt)}</td><td>{item.lot.ingredient.name}</td><td>{item.lot.lotCode}</td><td>{traceEventLabel(item)}</td><td>{item.description}</td></tr>)}
+        <div className="supply-table-scroll"><table className="supply-table supply-table--events"><thead><tr><th>Thời điểm</th><th>Nguyên liệu</th><th>Mã lô</th><th>Nghiệp vụ</th><th>Thay đổi</th><th>Tồn trước</th><th>Tồn sau</th><th>Người thao tác</th><th>Số phiếu</th><th>Diễn giải</th></tr></thead><tbody>
+        {visibleMovements.map(item=><tr key={item.id}>
+          <td>{new Date(item.occurredAt).toLocaleString('vi-VN',{hour12:false})}</td>
+          <td>{item.lot.ingredient.name}</td><td>{item.lot.lotCode}</td><td>{traceEventLabel(item)}</td>
+          <td>{auditQuantity(item.metadata)} {item.lot.unit}</td>
+          <td>{auditBalance(item.metadata,'beforeQty')} {item.lot.unit}</td>
+          <td>{auditBalance(item.metadata,'afterQty')} {item.lot.unit}</td>
+          <td>{item.actorName}</td>
+          <td>{auditText(movementMeta(item.metadata).voucherNumber??movementMeta(item.metadata).receiptNumber??movementMeta(item.metadata).number)}</td>
+          <td>{item.description}</td>
+        </tr>)}
         </tbody></table></div>
         {matchedMovements.length===0&&!!movementSearch.trim()&&<p className="muted" role="status">Không tìm thấy nhật ký phù hợp với từ khóa.</p>}
         {matchedMovements.length>0&&<nav className="supply-list-pagination" aria-label="Phân trang nhật ký truy xuất nguồn gốc">
