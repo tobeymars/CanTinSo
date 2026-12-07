@@ -358,7 +358,7 @@ export default function SupervisionJourneyActions({ school, date, mealType, data
               <legend>B. Số lượng và món ăn</legend>
               <div className="arrival-grid">
                 <div><small>Số suất dự kiến theo thực đơn</small><strong>{contextQuery.data?.menu?.servings.toLocaleString('vi-VN')??'Chưa có'}</strong></div>
-                <label>Số suất thực nhận *<input type="number" min="0" max="1000000" step="1" required value={receivedServings} onChange={event=>setReceivedServings(event.target.value)} placeholder="Nhập số suất đã nhận"/></label>
+                <label>Số suất thực nhận *<input type="number" min="0" max="1000000" step="1" required value={receivedServings} onChange={event=>{setReceivedServings(event.target.value);if(event.target.value!==''&&contextQuery.data?.menu){setArrivalResult(Number(event.target.value)===contextQuery.data.menu.servings?'ACCEPTED':'CONDITIONAL')}}} placeholder="Nhập số suất đã nhận"/></label>
               </div>
               <p className="arrival-help">Trường chỉ kiểm đếm tổng số suất ăn thành phẩm. Không chọn lô hoặc xác nhận nguyên liệu kho tại đây.</p>
             </fieldset>
