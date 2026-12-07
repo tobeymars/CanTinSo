@@ -26,7 +26,6 @@ export default function RealSupplierFinance({kitchenId,finance,canEdit,busy,exec
   const [paymentFormOpen,setPaymentFormOpen]=useState(false)
   const [expanded,setExpanded]=useState<string|null>(null)
   const [receiptId,setReceiptId]=useState('')
-  const [reference,setReference]=useState('')
   const [amount,setAmount]=useState('')
   const [method,setMethod]=useState<'BANK_TRANSFER'|'CASH'|'OTHER'>('BANK_TRANSFER')
   const [paidAt,setPaidAt]=useState(today)
@@ -43,8 +42,8 @@ export default function RealSupplierFinance({kitchenId,finance,canEdit,busy,exec
       return;
     }
     void execute(async()=>{
-      await createSupplyPayment(kitchenId,{receiptId:selected.id,reference,amount:Number(amount),method,paidAt,note})
-      setReceiptId('');setReference('');setAmount('');setNote('');setPaymentFormOpen(false)
+      await createSupplyPayment(kitchenId,{receiptId:selected.id,reference:'',amount:Number(amount),method,paidAt,note})
+      setReceiptId('');setAmount('');setNote('');setPaymentFormOpen(false)
     },'Đã ghi nhận phiếu thanh toán và cập nhật công nợ.')
   }
   return <div className="supply-finance supply-finance-redesign">
@@ -117,7 +116,7 @@ export default function RealSupplierFinance({kitchenId,finance,canEdit,busy,exec
       <p className="muted">Chỉ ghi nhận khoản thanh toán thực tế, không tự đánh dấu đã trả khi nhập kho. Mỗi khoản thanh toán liên kết với một phiếu nhập.</p>
       <form className="supply-form-grid" onSubmit={submit}>
         <label>Phiếu nhập còn nợ *<select required value={receiptId} onChange={event=>{setReceiptId(event.target.value);setAmount('')}}><option value="">Chọn phiếu nhập</option>{outstanding.map(row=><option value={row.id} key={row.id}>{row.number} · {row.supplier.name} · còn {cash(row.debt)}</option>)}</select></label>
-        <label>Mã phiếu chi *<input required value={reference} maxLength={100} onChange={event=>setReference(event.target.value)}/></label>
+        <label>Mã phiếu chi (tự động)<input readOnly disabled value="Tự sinh khi ghi nhận"/></label>
         <label>Số tiền thanh toán (VND) *<input name="payment-amount" type="text" inputMode="numeric" autoComplete="off" required value={formatMoneyInput(amount)} onChange={event=>{event.target.setCustomValidity('');setAmount(parseMoneyInput(event.target.value))}} placeholder="Ví dụ: 2.300.000"/></label>
         <label>Hình thức thanh toán <select value={method} onChange={event=>setMethod(event.target.value as typeof method)}><option value="BANK_TRANSFER">Chuyển khoản</option><option value="CASH">Tiền mặt</option><option value="OTHER">Khác</option></select></label>
         <label>Ngày thanh toán <input type="date" required value={paidAt} onChange={event=>setPaidAt(event.target.value)}/></label>
