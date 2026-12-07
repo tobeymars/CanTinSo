@@ -2,13 +2,14 @@ import { BadRequestException, ConflictException, NotFoundException } from '@nest
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { uuid, str } from './supply-input-policy';
+import { warehouseCodeOrGenerate } from './warehouse-code';
 
 /** Supplier persistence operations. Call only after the caller authorizes kitchen scope. */
   export async function listSuppliers(prisma:PrismaService,kitchenId:string) {
     return prisma.supplier.findMany({where:{kitchenId},orderBy:{name:'asc'},select:{id:true,code:true,name:true,taxCode:true,contactName:true,phone:true,email:true,address:true,note:true,status:true,createdAt:true}});
   }
   export async function saveSupplier(prisma:PrismaService,kitchenId:string,input:any,id?:string) {
-    const code=str(input?.code,'Mã nhà cung cấp',50);
+    const code=str(id?input?.code:warehouseCodeOrGenerate(input?.code,'supplier'),'Mã nhà cung cấp',80);
     const name=str(input?.name,'Tên nhà cung cấp');
     const data={code,name,taxCode:str(input?.taxCode,'Mã số thuế',60,false)||null,contactName:str(input?.contactName,'Người liên hệ',150,false)||null,phone:str(input?.phone,'Điện thoại',40,false)||null,email:str(input?.email,'Email',150,false)||null,address:str(input?.address,'Địa chỉ',300,false)||null,note:str(input?.note,'Ghi chú',500,false)||null};
     if (id) {
@@ -28,7 +29,7 @@ import { uuid, str } from './supply-input-policy';
       const row=item as Record<string,unknown>;
       return {
         kitchenId,
-        code:str(row.code,'Mã nhà cung cấp',50),
+        code:str(warehouseCodeOrGenerate(row.code,'supplier'),'Mã nhà cung cấp',80),
         name:str(row.name,'Tên nhà cung cấp',200),
         contactName:str(row.contactName??row.contact,'Người liên hệ',150,false)||null,
         taxCode:str(row.taxCode,'Mã số thuế',60,false)||null,
