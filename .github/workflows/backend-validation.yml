@@ -60,6 +60,8 @@ jobs:
         run: npm run test:stock-vouchers
       - name: Validate serving-stage operations
         run: npm run test:supervision-serving
+      - name: Validate step-1 warehouse debit and school servings-only handover
+        run: npx tsx --test src/supervision/ingredient-intake-transaction.spec.ts src/supervision/arrival-receipt.spec.ts
       - name: Validate kitchen stage ownership
         run: npm run test:supervision-stages
       - name: Validate kitchen shift permissions after SOLID refactor
