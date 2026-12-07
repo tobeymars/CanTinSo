@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { FormEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
 import { Boxes, ClipboardList, PackagePlus, Plus, RefreshCw, Search, ShieldCheck, Truck, X, FileText } from 'lucide-react'
 import type { ViewRole } from './lib/store'
 import {
@@ -229,24 +230,6 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
   const filteredSuppliers=(suppliers.data??[]).filter(item=>{const query=supplierSearch.toLocaleLowerCase('vi');return (item.code+' '+item.name+' '+(item.phone??'')).toLocaleLowerCase('vi').includes(query)&&(!supplierDebtOnly||(finance.data?.suppliers.find(row=>row.id===item.id)?.debt??0)>0)})
   const supplierPages=Math.max(1,Math.ceil(filteredSuppliers.length/10))
   const visibleSuppliers=filteredSuppliers.slice((Math.min(supplierPage,supplierPages)-1)*10,Math.min(supplierPage,supplierPages)*10)
-  function chooseSuggestedIssue(ingredientId:string,quantity:number){
-    if(!requirements.data)return
-    const eligible=(lots.data??[]).filter(l=>l.ingredientId===ingredientId&&l.status==='AVAILABLE'&&l.remainingQty>0
-      &&!expired(l.expiryDate)&&(!l.expiryDate||l.expiryDate.slice(0,10)>=requirements.data!.serviceDate))
-      .sort((a,b)=>(a.expiryDate??'9999').localeCompare(b.expiryDate??'9999'))
-    const lot=eligible[0]
-    if(!lot){setError('Không có lô khả dụng cho nguyên liệu này. Hãy kiểm tra tồn kho hoặc nhập bổ sung.');return}
-    const suggested=Math.max(0,Math.round(quantity*1000)/1000)
-    const actual=Math.min(suggested,lot.remainingQty)
-    setIssueLot(lot)
-    setIssuePlanLink({revisionId:requirements.data.revisionId,ingredientId})
-    setIssue({...emptyIssue(),schoolId:requirements.data.schoolId,
-      serviceDate:requirements.data.serviceDate,mealType:requirements.data.mealType as 'BREAKFAST'|'LUNCH'|'DINNER'|'SNACK',
-      quantity:actual>0?String(actual):'',unit:lot.unit,
-      note:'Xuất nguyên liệu chế biến theo thực đơn đã duyệt · phiên bản '+requirements.data.revisionNo})
-    setIssueInspection(emptyInspection());setIssueEvidences([])
-    setError('')
-  }
   // Highlight actionable, expired stock first; empty lots remain visually secondary.
   const lotVisualState=(lot:SupplyLot)=>{
     if(lot.remainingQty<=0||lot.status==='DEPLETED')return 'depleted' as const
@@ -468,7 +451,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
     </>}
     {activeId&&mode==='warehouse'&&<>
       <nav className="supply-tabs" aria-label="Quản lý kho">
-        {([['overview','Tổng quan'],['stock','Tồn kho'],['receipts','Nhập kho'],['issues','Xuất kho'],['transfers','Chuyển vị trí'],['lots','Lô hàng'],['trace','Truy xuất nguồn gốc']] as const).map(([id,label])=><button type="button" key={id} className={section===id?'primary':'outline'} onClick={()=>setSection(id)}>{label}</button>)}
+        {([['overview','Tổng quan'],['stock','Tồn kho'],['receipts','Nhập kho'],['issues','Dự trù & phiếu xuất'],['transfers','Chuyển vị trí'],['lots','Lô hàng'],['trace','Truy xuất nguồn gốc']] as const).map(([id,label])=><button type="button" key={id} className={section===id?'primary':'outline'} onClick={()=>setSection(id)}>{label}</button>)}
       </nav>
       {section==='overview'&&<RealWarehouseOverview lots={lots.data??[]} movements={movements.data??[]} finance={finance.data} minimums={minimums.data??[]} onOpen={setSection}/>}
       {section==='stock'&&canEdit&&<form className="card supply-panel supply-minimum-form" onSubmit={e=>{e.preventDefault();if(!thresholdIngredient)return;void execute(async()=>{await setSupplyMinimum(activeId,thresholdIngredient,Number(thresholdQty),thresholdUnit||ingredients.data?.find(row=>row.id===thresholdIngredient)?.unit||'');setThresholdIngredient('');setThresholdQty('');setThresholdUnit('')},'Đã cập nhật định mức tồn kho của bếp.')}} >
@@ -490,7 +473,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
       {section==='issues'&&canEdit&&<section className="supply-panel supply-production-plan">
         <div className="supply-section-heading">
           <div><h3><ClipboardList size={18}/> Dự trù nguyên liệu từ thực đơn đã duyệt</h3>
-            <p className="muted">Hệ thống tự tổng hợp định lượng từ công thức theo trường, ngày, bữa và nhóm tuổi. Dự trù chưa trừ tồn kho.</p></div>
+            <p className="muted">Hệ thống tự tính nhu cầu theo công thức. Bếp chọn lô và ghi giảm tồn ở Kiểm thực bước 1; phiếu xuất kho được lập tự động khi tích chọn tại mốc Xuất bếp.</p></div>
           <button type="button" className="outline" onClick={()=>{void approvedPlans.refetch();void requirements.refetch()}}>Làm mới dự trù</button>
         </div>
         <label className="supply-plan-selector">Thực đơn đã được BGH duyệt
@@ -512,15 +495,12 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
             <thead><tr><th>Nguyên liệu</th><th>Dự trù</th><th>Đã xuất ròng</th><th>Tồn khả dụng</th><th>Còn cần</th><th>Thao tác</th></tr></thead>
             <tbody>{requirements.data.items.map(item=>{
               const pending=Math.max(0,Math.round((item.plannedQuantity-item.issueQuantity)*1000)/1000)
-              const eligible=(lots.data??[]).some(l=>l.ingredientId===item.ingredientId&&l.status==='AVAILABLE'&&l.remainingQty>0&&!expired(l.expiryDate)
-                &&(!l.expiryDate||l.expiryDate.slice(0,10)>=requirements.data!.serviceDate))
               return <tr key={item.ingredientId}>
                 <td><strong>{item.name}</strong><small style={{display:'block'}}>{item.dishes.map(d=>d.name+' ('+fmt(d.quantity)+' '+item.unit+')').join(', ')}</small></td>
                 <td>{fmt(item.plannedQuantity)} {item.unit}</td><td>{fmt(item.issueQuantity)} {item.unit}</td>
                 <td>{fmt(item.stockAvailable)} {item.unit}</td><td>{fmt(pending)} {item.unit}
                   {item.shortage>0&&<small className="supply-plan-shortage">Thiếu {fmt(item.shortage)} {item.unit}</small>}</td>
-                <td><button type="button" className="outline" disabled={!eligible||pending<=0}
-                  onClick={()=>chooseSuggestedIssue(item.ingredientId,pending)}>Chọn lô để xuất</button></td>
+                <td><Link className="outline" to="/giam-sat">Kiểm thực bước 1</Link></td>
               </tr>
             })}</tbody>
           </table></div>
@@ -529,7 +509,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
         </>}
       </section>}
       {(section==='stock'||section==='lots'||section==='issues')&&<>
-        <h3><Boxes size={19}/>{section==='issues'?'Chọn lô để xuất kho':'Tồn kho theo lô'} ({matchedLots.length})</h3>
+        <h3><Boxes size={19}/>{section==='issues'?'Tồn kho để chuẩn bị kiểm thực':'Tồn kho theo lô'} ({matchedLots.length})</h3>
         <label>Tìm mã lô / nguyên liệu / nhà cung cấp <input value={lotSearch} onChange={e=>{setLotSearch(e.target.value);setLotPage(1)}} placeholder="Nhập từ khóa để lọc…"/></label>
         {section==='lots'&&<p className="muted" role="note" style={{lineHeight:1.65,margin:'9px 0 14px'}}>
           <strong>Phiếu xử lý lô quá hạn:</strong> Nút “Lập phiếu xử lý” chỉ hiện khi lô đã hết hạn sử dụng, vẫn còn tồn và đã được cách ly.
@@ -542,9 +522,9 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
           {lotVisualState(lot)==='expired-warning'?'⚠ Quá hạn · cần cách ly':
            lotVisualState(lot)==='expired-isolated'?'● Quá hạn · đã cách ly':
            lotVisualState(lot)==='depleted'?'Đã hết':
-           lotVisualState(lot)==='available'?'Có thể xuất':'Cách ly / tạm ngưng'}
+           lotVisualState(lot)==='available'?'Khả dụng':'Cách ly / tạm ngưng'}
         </span></td><td><div style={{display:'flex',gap:5,flexWrap:'wrap'}}>
-          {canEdit&&lot.status==='AVAILABLE'&&!expired(lot.expiryDate)&&lot.remainingQty>0&&<button type="button" className="outline" onClick={()=>{setIssuePlanLink(null);setIssueLot(lot);setIssue({...emptyIssue(),unit:preferredReceiptUnit(lot.unit,lot.remainingQty)})}}>Xuất lô</button>}
+          {canEdit&&lot.status==='AVAILABLE'&&!expired(lot.expiryDate)&&lot.remainingQty>0&&<Link className="outline" to="/giam-sat">Kiểm thực bước 1</Link>}
           {canEdit&&lot.status!=='DEPLETED'&&<button type="button" className="outline" onClick={()=>{setMoveLot(lot);setNewLocation(lot.storageLocation??'');setMoveReason('');setSection('transfers')}}>Chuyển vị trí</button>}
           {canEdit&&lot.remainingQty>0&&(lot.status==='AVAILABLE'||(lot.status==='QUARANTINED'&&!expired(lot.expiryDate)))&&<button type="button" className="outline" onClick={()=>{setStatusLot(lot);setStatusReason('')}}>{lot.status==='QUARANTINED'?'Mở cách ly':'Cách ly'}</button>}
           {canEdit&&lot.remainingQty>0&&expired(lot.expiryDate)&&['QUARANTINED','EXPIRED'].includes(lot.status)&&<button type="button" className="outline" onClick={()=>{
