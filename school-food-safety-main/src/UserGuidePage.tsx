@@ -59,6 +59,23 @@ const topics: Topic[] = [
   { id:'users',title:'Quản lý học sinh và tài khoản',group:'Quản lý',path:'/quan-ly-hoc-sinh',roles:['school_board'],summary:'Kiểm tra dữ liệu học sinh trong trường.',
     steps:['Mở Quản lý học sinh.','Tìm học sinh theo các bộ lọc đang có.','Kiểm tra lớp và quan hệ phụ huynh liên kết.','Chỉ thay đổi hồ sơ thuộc phạm vi trường mình và xác nhận kết quả sau lưu.'],
     notes:['Không chia sẻ thông tin cá nhân của học sinh với tài khoản không có quyền.'] },
+  { id:'stock-voucher',title:'Nhập, xuất và nhập hoàn nguyên liệu',group:'Kho và nguyên liệu',path:'/quan-ly-kho',roles:['central_kitchen','school_kitchen'],summary:'Lập chứng từ kho, kiểm nhận số lượng và cập nhật tồn thực tế.',
+    steps:['Mở Quản lý kho và kiểm tra đúng bếp, lô nguyên liệu.','Chọn nghiệp vụ nhập, xuất hoặc nhập hoàn phù hợp với tình huống thực tế.','Nhập số phiếu, số lượng, người kiểm/giao/nhận và thông tin kiểm nhận bắt buộc.','Đính kèm chứng từ và hình ảnh theo yêu cầu của từng loại phiếu.','Đối chiếu thông tin và xác nhận; kiểm tra lại số lượng tồn và lịch sử chứng từ.'],
+    notes:['Chỉ việc ghi sổ chứng từ hợp lệ mới làm thay đổi tồn kho; dữ liệu dự trù không tự động trừ kho.','Không nhập hoàn nguyên liệu đã sơ chế hoặc không còn bảo đảm điều kiện sử dụng.'] },
+  { id:'journey',title:'Theo dõi bốn mốc vận hành bữa ăn',group:'Giám sát',path:'/giam-sat',roles:['central_kitchen','school_kitchen','school_board','school_receiver','meal_service_staff','culture_social_office'],summary:'Hiểu thứ tự xuất bếp, đến trường, ra món và sẵn sàng phục vụ.',
+    steps:['Chọn đúng trường, ngày và bữa ăn cần theo dõi.','Kiểm tra mốc Xuất bếp do đơn vị bếp phụ trách.','Theo dõi mốc Đến trường khi đơn vị tiếp nhận xác nhận giao nhận.','Kiểm tra mốc Ra món khi bữa ăn được chuẩn bị để phục vụ.','Theo dõi mốc Sẵn sàng phục vụ và hồ sơ minh chứng liên quan.'],
+    notes:['Thứ tự mốc phải phù hợp thực tế; chức năng xác nhận thay đổi theo vai trò và mô hình bếp.'] },
+  { id:'qr',title:'Truy xuất QR suất ăn và món ăn',group:'Giám sát',path:'/ma-qr-suat-an',roles:['school_board','central_kitchen','school_kitchen','culture_social_office'],summary:'Kiểm tra liên kết món ăn, nguyên liệu và thông tin truy xuất.',
+    steps:['Mở QR từng món ăn nếu chức năng xuất hiện trong menu.','Chọn trường, bữa ăn hoặc món cần truy xuất theo bộ lọc có sẵn.','Kiểm tra thông tin nguồn gốc và mối liên hệ với lô nguyên liệu.','Chỉ sử dụng mã QR của dữ liệu đã được hệ thống ghi nhận và cho phép công bố.'],
+    notes:['QR hỗ trợ truy xuất thông tin, không thay thế kiểm thực và chứng từ gốc.'] },
+  { id:'reports',title:'Theo dõi báo cáo tổng hợp',group:'Quản lý',path:'/bao-cao',roles:['school_board','central_kitchen','school_kitchen','culture_social_office'],summary:'Xem tổng hợp tiến độ và số liệu bữa ăn theo phạm vi phụ trách.',
+    steps:['Mở Báo cáo tổng hợp.','Chọn thời gian, trường hoặc bếp nếu có bộ lọc tương ứng.','Đối chiếu tổng số suất, trạng thái thực đơn và các mốc vận hành.','Nếu dữ liệu chưa cập nhật, kiểm tra thời điểm ghi nhận và chứng từ gốc.'],
+    notes:['Dữ liệu tổng hợp có thể thay đổi khi các đơn vị cập nhật bữa ăn.'] },
+  { id:'accounts',title:'Quản lý tài khoản và phân quyền',group:'Quản lý',path:'/quan-ly-tai-khoan',roles:['school_board'],summary:'Kiểm tra tài khoản trong phạm vi quản lý của trường.',
+    steps:['Mở Quản lý tài khoản.','Tìm tài khoản cần xem hoặc cập nhật.','Kiểm tra vai trò, trường được gán và trạng thái tài khoản.','Chỉ tạo hoặc thay đổi phân quyền khi được phép, sau đó xác minh lại phạm vi truy cập.'],
+    notes:['Không chia sẻ mật khẩu hoặc thông tin xác thực.'] },
+  { id:'kitchens',title:'Quản lý bếp và phân công',group:'Quản lý',path:'/quan-ly-bep',roles:['school_board'],summary:'Kiểm tra thông tin bếp phục vụ trường.',
+    steps:['Mở Quản lý bếp nếu tài khoản có chức năng này.','Xem mô hình bếp tại trường hoặc bếp trung tâm liên quan.','Kiểm tra phân công phục vụ và trạng thái trước khi thay đổi.','Đối chiếu lại thông tin sau khi lưu nếu được cấp quyền thao tác.'] },
 ];
 
 const groups = ['Cơ bản','Thực đơn','Kho và nguyên liệu','Giám sát','Quản lý','Phụ huynh'];
