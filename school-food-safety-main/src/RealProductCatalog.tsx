@@ -66,7 +66,7 @@ export default function RealProductCatalog({kitchenId,ingredients,canEdit}:{
       <div className="supply-product-catalog__form-title"><strong>{editing?'Chỉnh sửa sản phẩm':'Thêm sản phẩm mới'}</strong>
         <button type="button" className="outline" disabled={busy} onClick={()=>setOpened(false)}>Đóng</button></div>
       <div className="supply-product-catalog__form-grid">
-        <label>Mã sản phẩm *<input required maxLength={60} value={form.code} onChange={event=>update('code',event.target.value)} placeholder="VD: GAO-ST25-5KG"/></label>
+        <label>Mã sản phẩm (tự động)<input readOnly disabled value={editing?form.code:'Tự sinh khi lưu'}/></label>
         <label>Tên sản phẩm *<input required maxLength={200} value={form.name} onChange={event=>update('name',event.target.value)} placeholder="VD: Gạo tẻ túi 5 kg"/></label>
         <div className="supply-product-catalog__ingredient"><span>Nguyên liệu chuẩn *</span>
           <IngredientSearchSelect ingredients={ingredients} lineNumber={1} value={form.ingredientId} onChange={value=>update('ingredientId',value)}/></div>
