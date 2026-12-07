@@ -73,7 +73,7 @@ export class SupplyFinanceService {
     if(!uuid(supplierId))throw new BadRequestException('Nhà cung cấp không hợp lệ.');
     const supplier=await this.prisma.supplier.findFirst({where:{id:supplierId,kitchenId,status:'ACTIVE'},select:{id:true}});
     if(!supplier)throw new BadRequestException('Nhà cung cấp không còn hoạt động trong bếp.');
-    const inspection=validateStockInspection(body?.inspection,'RECEIPT');
+    const inspection=validateStockInspection({...body?.inspection,documentNumber:body?.inspection?.documentNumber||number},'RECEIPT');
     const evidences=validateStockEvidence(body?.evidences,'RECEIPT');
     if(body?.invoiceNumber && inspection.documentNumber!==body.invoiceNumber &&
        inspection.documentNumber!==body.reference)
