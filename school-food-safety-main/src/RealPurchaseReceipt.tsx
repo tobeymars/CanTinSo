@@ -9,8 +9,8 @@ import type { SupplyIngredient,SupplySupplier,SupplyLot,SupplyProduct } from './
 import { convertReceiptQuantity, receiptUnitOptions, formatReceiptQuantity, preferredReceiptUnit } from './lib/supervisionUnits'
 import { IngredientSearchSelect } from './IngredientSearchSelect'
 
-type Line={key:number;ingredientId:string;productId:string;lotCode:string;quantity:string;deliveredQuantity:string;rejectionReason:string;origin:string;producer:string;packagingStatus:'PASS'|'PENDING';sensoryStatus:'PASS'|'PENDING';unit:string;unitPrice:string;expiryDate:string;storageLocation:string}
-const blank=(key:number):Line=>({key,ingredientId:'',productId:'',lotCode:'',quantity:'',deliveredQuantity:'',rejectionReason:'',origin:'',producer:'',packagingStatus:'PENDING',sensoryStatus:'PENDING',unit:'',unitPrice:'',expiryDate:'',storageLocation:''})
+type Line={key:number;ingredientId:string;productId:string;lotCode:string;manufacturerLotCode:string;quantity:string;deliveredQuantity:string;rejectionReason:string;origin:string;producer:string;packagingStatus:'PASS'|'PENDING';sensoryStatus:'PASS'|'PENDING';unit:string;unitPrice:string;expiryDate:string;storageLocation:string}
+const blank=(key:number):Line=>({key,ingredientId:'',productId:'',lotCode:'',manufacturerLotCode:'',quantity:'',deliveredQuantity:'',rejectionReason:'',origin:'',producer:'',packagingStatus:'PENDING',sensoryStatus:'PENDING',unit:'',unitPrice:'',expiryDate:'',storageLocation:''})
 const cash=(n:number)=>n.toLocaleString('vi-VN',{style:'currency',currency:'VND',maximumFractionDigits:0})
 export default function RealPurchaseReceipt({kitchenId,ingredients,products,suppliers,existingLots,canEdit,busy,execute,onSaved,error}:{
   kitchenId:string;ingredients:SupplyIngredient[];products:SupplyProduct[];suppliers:SupplySupplier[];existingLots:SupplyLot[];canEdit:boolean;busy:boolean;
@@ -57,7 +57,7 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,products,supp
       }
       await createSupplyPurchase(kitchenId,{number:'',supplierId,invoiceNumber,reference,description,
         inspection:{...inspection,documentNumber:invoiceNumber||reference||''},evidences,
-        lines:lines.map(line=>({ingredientId:line.ingredientId,productId:line.productId||null,lotCode:line.lotCode,quantity:Number(line.quantity),deliveredQuantity:Number(line.deliveredQuantity),rejectionReason:line.rejectionReason,origin:line.origin,producer:line.producer,packagingStatus:line.packagingStatus,sensoryStatus:line.sensoryStatus,unit:line.unit,
+        lines:lines.map(line=>({ingredientId:line.ingredientId,productId:line.productId||null,lotCode:line.lotCode,manufacturerLotCode:line.manufacturerLotCode,quantity:Number(line.quantity),deliveredQuantity:Number(line.deliveredQuantity),rejectionReason:line.rejectionReason,origin:line.origin,producer:line.producer,packagingStatus:line.packagingStatus,sensoryStatus:line.sensoryStatus,unit:line.unit,
           unitPrice:Number(line.unitPrice),expiryDate:line.expiryDate,storageLocation:line.storageLocation}))})
       setSupplierId('');setInvoiceNumber('');setReference('');setDescription('');setLines([blank(1)]);setNextId(2);setInspection(emptyInspection());setEvidences([]);onSaved()
     },'Đã ghi sổ nhập kho kèm biên bản kiểm nhận, ảnh và chứng từ.')
@@ -107,7 +107,8 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,products,supp
               <IngredientSearchSelect ingredients={ingredients} value={line.ingredientId} lineNumber={index+1}
                 onChange={ingredientId=>change(line.key,{ingredientId,productId:'',unit:preferredReceiptUnit(ingredients.find(item=>item.id===ingredientId)?.unit??''),quantity:'',deliveredQuantity:'',unitPrice:''})}/>
             </div>
-            <label>Mã lô (tự động nếu để trống)<input aria-label={'Mã lô dòng '+(index+1)} maxLength={100} value={line.lotCode} onChange={e=>change(line.key,{lotCode:e.target.value})} placeholder="Tự sinh khi lưu · hoặc mã lô đã có"/></label>
+            <label>Mã lô nội bộ (tự động nếu để trống)<input aria-label={'Mã lô dòng '+(index+1)} maxLength={100} value={line.lotCode} onChange={e=>change(line.key,{lotCode:e.target.value})} placeholder="Tự sinh khi lưu · hoặc mã lô đã có"/></label>
+            <label>Mã lô nhà sản xuất / trên bao bì<input maxLength={100} value={line.manufacturerLotCode} onChange={e=>change(line.key,{manufacturerLotCode:e.target.value})} placeholder="Nhập theo nhãn thực tế, nếu có"/></label>
             {matchedLot&&<p className="muted supply-wide" role="status" style={{margin:'0 0 8px',lineHeight:1.6}}>
               <strong>Đã có lô {matchedLot.lotCode}:</strong> {matchedLot.ingredient.name} · {matchedLot.supplier.name} · còn {formatReceiptQuantity(matchedLot.remainingQty)+' '+matchedLot.unit} · hạn dùng {matchedLot.expiryDate?.slice(0,10)??'Chưa có'}.
               {matchedLot.status!=='AVAILABLE'||matchedLot.remainingQty<=0?' Lô không được nhập bổ sung tự động.':' Nếu các thông tin trùng khớp, lần nhập mới sẽ cộng vào lô này.'}
