@@ -132,6 +132,15 @@ export class SupplyService {
       issuedForPlan={revisionId:revision.id,ingredientId:input.ingredientId,dishVersionIds:selected.map(item=>item.dishVersionId)};
     }
     try{return await this.prisma.$transaction(async tx=>{
+      const supervision=await tx.supervisionMeal.findFirst({
+        where:{schoolId,serviceDate:day,mealType},
+        select:{checks:true},
+      });
+      const checks=supervision?.checks;
+      const receipt=checks && typeof checks==='object' && !Array.isArray(checks)
+        ? (checks as Record<string,any>).ingredient_receipt : null;
+      if(receipt?.inventoryPosted===true)
+        throw new ConflictException('Nguyên liệu của bữa này đã được ghi giảm tại Kiểm thực bước 1. Không được xuất kho thủ công thêm lần nữa.');
       const lot=await tx.inventoryLot.findFirst({where:{id:lotId,kitchenId},select:{id:true,ingredientId:true,remainingQty:true,status:true,expiryDate:true,unit:true}});
       if(!lot) throw new NotFoundException('Không tìm thấy lô thuộc bếp.');
       if(issuedForPlan && lot.ingredientId!==issuedForPlan.ingredientId)
