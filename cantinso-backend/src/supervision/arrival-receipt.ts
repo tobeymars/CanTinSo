@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException } from '@nestjs/common';
 
 export type DeliveryDish = { id: string; name: string };
 export type ArrivalReceipt = {
+  mode?: 'SERVINGS_ONLY';
   arrivalTime: string;
   deliveryPerson: string;
   transportUnit: string | null;
@@ -44,18 +45,21 @@ export function validateArrivalReceipt(
   const receivedServings = body.receivedServings;
   if (!Number.isSafeInteger(receivedServings) || receivedServings < 0 || receivedServings > 1000000)
     throw new BadRequestException('Số suất thực nhận phải là số nguyên từ 1 đến 1.000.000.');
-  const packaging = body.packaging, sensory = body.sensory, result = body.result;
+  const servingsOnly = body.mode === 'SERVINGS_ONLY';
+  const packaging = servingsOnly ? 'OK' : body.packaging;
+  const sensory = servingsOnly ? 'OK' : body.sensory;
+  const result = body.result;
   if (!['OK','ISSUE'].includes(packaging) || !['OK','ISSUE'].includes(sensory))
     throw new BadRequestException('Phải kiểm tra tình trạng bao gói và cảm quan khi giao nhận.');
   if (!['ACCEPTED','CONDITIONAL','REJECTED'].includes(result))
     throw new BadRequestException('Kết luận tiếp nhận không hợp lệ.');
   if (body.receiptChecked !== true)
     throw new BadRequestException('BGH phải xác nhận đã kiểm tra thực tế tại trường.');
-  if (!Array.isArray(body.dishChecks) || body.dishChecks.length !== dishes.length || dishes.length > 100)
+  if (!servingsOnly && (!Array.isArray(body.dishChecks) || body.dishChecks.length !== dishes.length || dishes.length > 100))
     throw new BadRequestException('Phải đối chiếu đủ các món trong thực đơn đã duyệt.');
   const expected = new Map(dishes.map(dish => [dish.id,dish.name]));
   const ids = new Set<string>();
-  const dishChecks = body.dishChecks.map((item:any) => {
+  const dishChecks = (servingsOnly ? [] : body.dishChecks).map((item:any) => {
     if (!item || typeof item.dishId !== 'string' || !expected.has(item.dishId) || ids.has(item.dishId))
       throw new BadRequestException('Món được giao không thuộc thực đơn hoặc bị trùng.');
     ids.add(item.dishId);
@@ -66,8 +70,8 @@ export function validateArrivalReceipt(
       throw new BadRequestException('Nhiệt độ đo không hợp lệ.');
     return { dishId:item.dishId, name:expected.get(item.dishId)!, status:item.status, temperatureC };
   });
-  const hasIssue = receivedServings !== plannedServings || packaging !== 'OK' || sensory !== 'OK' ||
-    dishChecks.some(item => item.status !== 'MATCH');
+  const hasIssue = receivedServings !== plannedServings || (!servingsOnly &&
+    (packaging !== 'OK' || sensory !== 'OK' || dishChecks.some(item => item.status !== 'MATCH')));
   const note = typeof body.note === 'string' ? body.note.trim() : '';
   if ((hasIssue || result !== 'ACCEPTED') && note.length < 10)
     throw new BadRequestException('Khi có chênh lệch hoặc từ chối tiếp nhận, phải ghi rõ sai lệch và hướng xử lý (ít nhất 10 ký tự).');
@@ -76,7 +80,7 @@ export function validateArrivalReceipt(
   const photo = typeof body.photo === 'string' && body.photo.trim() ? body.photo : null;
   if (photo && (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(photo) || photo.length > 1100000))
     throw new BadRequestException('Ảnh giao nhận chỉ hỗ trợ JPG, PNG, WebP tối đa 750 KB.');
-  return {arrivalTime,deliveryPerson,transportUnit:transportUnit || null,receivedServings,packaging,
+  return {...(servingsOnly?{mode:'SERVINGS_ONLY' as const}:{}),arrivalTime,deliveryPerson,transportUnit:transportUnit || null,receivedServings,packaging,
     sensory,dishChecks,result,condition:hasIssue?'WITH_NOTES':'GOOD',receiptChecked:true,photo};
 }
 
