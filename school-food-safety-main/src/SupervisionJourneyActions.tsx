@@ -66,10 +66,7 @@ export default function SupervisionJourneyActions({ school, date, mealType, data
   const [dispatchDiscrepancy,setDispatchDiscrepancy] = useState('')
   const [createStockVoucher,setCreateStockVoucher] = useState(false)
   const [viewDispatch,setViewDispatch] = useState(false)
-  const [packaging,setPackaging] = useState<'OK'|'ISSUE'>('OK')
-  const [sensory,setSensory] = useState<'OK'|'ISSUE'>('OK')
   const [arrivalResult,setArrivalResult] = useState<'ACCEPTED'|'CONDITIONAL'|'REJECTED'>('ACCEPTED')
-  const [dishChecks,setDishChecks] = useState<Record<string,{status:'MATCH'|'SHORT'|'MISSING';temperatureC:string}>>({})
   const [lateReason,setLateReason]=useState('')
   const [photo, setPhoto] = useState('')
   const [photoName, setPhotoName] = useState('')
@@ -148,13 +145,12 @@ export default function SupervisionJourneyActions({ school, date, mealType, data
     setDishPortions(Object.fromEntries((contextQuery.data?.menu?.dishes??[]).map(dish=>[dish.id,''])));
     setServingDishChecks(Object.fromEntries((contextQuery.data?.menu?.dishes??[]).map(dish=>[dish.id,'PASS' as const])));
     setArrivalTime(new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'}));
-    setDeliveryPerson('');setTransportUnit('');setPackaging('OK');setSensory('OK');setArrivalResult('ACCEPTED');
+    setDeliveryPerson('');setTransportUnit('');setArrivalResult('ACCEPTED');
     setDispatchTime(new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'}));
     setDispatchHandler('');setDispatchRecipient('');setDispatchTransport('');
     setDispatchServings('');setDispatchPackaging('PASS');setDispatchSensory('PASS');
     setDispatchDishChecks(Object.fromEntries((contextQuery.data?.menu?.dishes??[]).map(dish=>[dish.id,{status:'PASS' as const,servings:''}])));
     setDispatchDiscrepancy('');setCreateStockVoucher(false);
-    setDishChecks(Object.fromEntries((contextQuery.data?.menu?.dishes??[]).map(dish=>[dish.id,{status:'MATCH' as const,temperatureC:''}])))
   }
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
