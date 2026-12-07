@@ -37,7 +37,8 @@ test('supplier create/update keep validation and kitchen scoping',async()=>{
   assert.equal(calls.find(c=>c.name==='create')?.arg.data.code,'NCC01');
   await saveSupplier(prisma,kitchenId,{code:'NCC01',name:'Nhà cung cấp'},supplierId);
   assert.deepEqual(calls.find(c=>c.name==='findFirst')?.arg.where,{id:supplierId,kitchenId});
-  await assert.rejects(()=>saveSupplier(prisma,kitchenId,{code:'',name:'NCC'}),/Mã nhà cung cấp không hợp lệ/);
+  const generated=await saveSupplier(prisma,kitchenId,{name:'NCC'});
+  assert.match(generated.code,/^NCC-\d{8}-[A-F0-9]{32}$/);
 });
 
 test('bulk supplier import enforces kitchen scope and duplicate constraints',async()=>{
@@ -65,4 +66,12 @@ test('public SupplyService methods deny cross-kitchen access before registry wri
   await assert.rejects(()=>service.supplierStatus(operator,otherKitchen,supplierId,'ACTIVE'),/Không thuộc bếp này/);
   await assert.rejects(()=>service.suppliers(operator,otherKitchen),/Không thuộc bếp này/);
   assert.equal(calls.length,0,'Unauthorized calls cannot touch supplier data');
+});
+
+test('bulk supplier import generates codes when JSON omits identifiers',async()=>{
+  const {prisma,calls}=mock();
+  await importSuppliers(prisma,kitchenId,[{name:'Nhà cung cấp A'},{name:'Nhà cung cấp B'}]);
+  const codes=calls.find(c=>c.name==='createMany')!.arg.data.map((row:any)=>row.code);
+  assert.equal(new Set(codes).size,2);
+  assert.ok(codes.every((code:string)=>/^NCC-\d{8}-[A-F0-9]{32}$/.test(code)));
 });
