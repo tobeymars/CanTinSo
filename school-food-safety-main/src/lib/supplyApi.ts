@@ -30,6 +30,7 @@ export type StockInspection={
  inspector:string;counterparty:string;location:string;documentNumber:string;actualTime:string;temperatureC:string;
  documents:'PASS'|'PENDING';packaging:'PASS'|'PENDING';sensory:'PASS'|'PENDING';transport:'PASS'|'PENDING';quantity:'PASS'|'PENDING';weighing:'PASS'|'PENDING';remarks:string;
  approvedPlan?:{revisionId:string;ingredientId:string;dishVersionIds:string[]};
+ origin?:'SUPERVISION_INTAKE';stockDeductedAtStep1?:boolean;checkEventId?:string;evidenceRef?:string;
 }
 export type StockVoucher={
  id:string;kind:'RECEIPT'|'ISSUE'|'RETURN';status:string;number:string;postedAt:string;postedById:string;postedByName:string;inspection:StockInspection;schoolId:string|null;serviceDate:string|null;mealType:string|null;school?:{id:string;name:string}|null;lotId:string|null;lot?:{id:string;lotCode:string;ingredientId:string;ingredient:{id:string;name:string;unit:string}}|null;
