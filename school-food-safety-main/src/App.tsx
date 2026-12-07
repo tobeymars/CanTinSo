@@ -22,6 +22,7 @@ import {
   Apple,
   ArrowRight,
   Bell,
+  BookOpen,
   Building2,
   CalendarDays,
   CheckCheck,
@@ -113,6 +114,7 @@ const CentralKitchenRoleDashboard = lazy(() => import("./CentralKitchenRoleDashb
 const SchoolReceiverWorkspace = lazy(() => import("./SchoolReceiverWorkspace"));
 const WardApprovedDishes = lazy(() => import("./WardApprovedDishes"));
 const WardSchoolManagement = lazy(() => import("./WardSchoolManagement"));
+const UserGuidePage = lazy(() => import("./UserGuidePage"));
 const roleLabels: Record<ViewRole, string> = {
   parent: "Phụ huynh",
   school_board: "Ban Giám hiệu",
@@ -1226,8 +1228,9 @@ function Shell() {
           : role === "central_kitchen" && centralKitchenRouteAccess[kitchenRole].includes("/tao-mon")
             ? [...adminNav.slice(0, 2), { path: "/tao-mon", label: "Tạo món & dinh dưỡng", icon: CookingPot }, ...adminNav.slice(2)]
             : adminNav;
+  const guideNav = [...nav, { path: "/huong-dan", label: "Hướng dẫn sử dụng", icon: BookOpen }];
   const current =
-    nav.find((item) => item.path === location.pathname) ?? nav[0]!;
+    guideNav.find((item) => item.path === location.pathname) ?? guideNav[0]!;
   const displayRole = roleLabels[role];
   const homeHeading =
     role === "parent"
@@ -1277,7 +1280,7 @@ function Shell() {
   // Không cho mở màn hình đã bị loại bỏ bằng URL nhập trực tiếp.
   if (location.pathname === "/ho-so")
     return <Navigate to="/ho-so-phap-ly" replace />;
-  if (!nav.some((item) => item.path === location.pathname))
+  if (!guideNav.some((item) => item.path === location.pathname))
     return <Navigate to="/" replace />;
 
   const openFeedback = (kind = "MEAL_QUALITY_REPORT") => setModal(kind);
@@ -1318,7 +1321,7 @@ function Shell() {
         </div>
         <p className="nav-label">KHÁM PHÁ</p>
         <nav>
-          {nav.map((item) => (
+          {guideNav.map((item) => (
             <NavLink
               end={item.path === "/"}
               to={item.path}
@@ -1350,9 +1353,9 @@ function Shell() {
               Tìm hiểu hệ thống <ArrowRight size={14} />
             </button>
           </div>
-          <button className="sidebar-link" onClick={() => setModal("help")}>
+          <button className="sidebar-link" onClick={() => {setDrawer(false);navigate("/huong-dan")}}>
             <CircleHelp size={18} />
-            Trung tâm hỗ trợ
+            Hướng dẫn sử dụng
             <ArrowRight size={15} />
           </button>
           {!isAuthenticatedWorkspace && (
@@ -1477,6 +1480,11 @@ function Shell() {
               <ChevronDown size={14} />
             </button>
           </div>
+          {location.pathname === "/huong-dan" ? (
+            <Suspense fallback={<div className="loading-grid" role="status"><div className="skeleton" /></div>}>
+              <UserGuidePage role={role} availablePaths={nav.map(item=>item.path)} />
+            </Suspense>
+          ) : (<>
           <SpotlightCard
             className={`school-hero${isRealKitchenAccount ? " kitchen-school-hero" : ""}`}
             spotlightColor="#e4bc70"
@@ -2095,6 +2103,7 @@ function Shell() {
               <CanteenGallery />
             </Suspense>
           )}
+          </>)}
           <footer className="page-footer">
             <span>
               <Sprout size={15} /> Vì những bữa ăn trọn vẹn của con.
@@ -2106,7 +2115,7 @@ function Shell() {
                 Quyền riêng tư
               </button>
               <i />
-              <button onClick={() => setModal("help")}>Trợ giúp</button>
+              <button onClick={() => navigate("/huong-dan")}>Hướng dẫn sử dụng</button>
             </span>
           </footer>
         </main>
