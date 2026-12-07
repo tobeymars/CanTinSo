@@ -13,7 +13,11 @@ const PREFIX:Record<AutoCodeKind,string>={
 export function newWarehouseCode(kind:AutoCodeKind,now:Date=new Date(),id:string=randomUUID()):string {
   if(Number.isNaN(now.getTime())||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))
     throw new Error('Tham số sinh mã không hợp lệ.');
-  const date=now.toISOString().slice(0,10).replaceAll('-','');
+  // Use the local Vietnamese accounting day, including just after midnight.
+  const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Ho_Chi_Minh',
+    year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
+  const datePart=(type:string)=>parts.find(part=>part.type===type)?.value??'';
+  const date=datePart('year')+datePart('month')+datePart('day');
   return `${PREFIX[kind]}-${date}-${id.replaceAll('-','').toUpperCase()}`;
 }
 
