@@ -98,6 +98,7 @@ export class SupplyFinanceService {
       if(productId&&products.find(product=>product.id===productId)?.ingredientId!==line.ingredientId)
         throw new BadRequestException('Sản phẩm được chọn không liên kết với nguyên liệu của dòng nhập.');
       const lotCode=code(warehouseCodeOrGenerate(line?.lotCode,'lot'),'Mã lô',100);
+      const manufacturerLotCode=code(line?.manufacturerLotCode,'Mã lô nhà sản xuất',100,false)||null;
       const entered=canonicalQuantity(line?.quantity,line?.unit,ingredient.unit);
       const delivered=canonicalQuantity(line?.deliveredQuantity,line?.unit,ingredient.unit);
       if(delivered.quantity<entered.quantity)
@@ -113,7 +114,7 @@ export class SupplyFinanceService {
       const unitPrice=unitPriceMoney(line?.unitPrice);
       const amount=Number(new Prisma.Decimal(entered.enteredQuantity).mul(unitPrice).toDecimalPlaces(0,Prisma.Decimal.ROUND_HALF_UP));
       if(!Number.isSafeInteger(amount)||amount>1000000000000)throw new BadRequestException('Thành tiền vượt giới hạn.');
-      return {ingredientId:line.ingredientId as string,productId,lotCode,quantity:entered.quantity,enteredQuantity:entered.enteredQuantity,enteredUnit:entered.enteredUnit,
+      return {ingredientId:line.ingredientId as string,productId,lotCode,manufacturerLotCode,quantity:entered.quantity,enteredQuantity:entered.enteredQuantity,enteredUnit:entered.enteredUnit,
         deliveredQuantity:delivered.quantity,rejectedQuantity,rejectionReason,origin,producer,
         packagingStatus:'PASS',sensoryStatus:'PASS',unitPrice,amount,expiryDate:parseDate(line?.expiryDate),storageLocation:code(line?.storageLocation,'Vị trí lưu',120,false)||null};
     });
@@ -132,7 +133,7 @@ export class SupplyFinanceService {
         const voucher=await tx.stockVoucher.create({data:{
           kitchenId,number,kind:'RECEIPT',receiptId:receipt.id,
           inspection:{...inspection,lineInspections:lines.map(line=>({
-            ingredientId:line.ingredientId,productId:line.productId,lotCode:line.lotCode,origin:line.origin,producer:line.producer,
+            ingredientId:line.ingredientId,productId:line.productId,lotCode:line.lotCode,manufacturerLotCode:line.manufacturerLotCode,origin:line.origin,producer:line.producer,
             deliveredQuantity:line.deliveredQuantity,acceptedQuantity:line.quantity,rejectedQuantity:line.rejectedQuantity,
             rejectionReason:line.rejectionReason,packagingStatus:line.packagingStatus,sensoryStatus:line.sensoryStatus,
           }))},postedById:user.sub,
@@ -170,7 +171,8 @@ export class SupplyFinanceService {
             const priorLines=Array.isArray(inspected?.lineInspections)?inspected.lineInspections:[];
             const prior=priorLines.find((value:unknown)=>value!==null&&typeof value==='object'&&
               (value as Record<string,unknown>).lotCode===line.lotCode) as Record<string,unknown>|undefined;
-            if(!prior || prior.origin!==line.origin || prior.producer!==line.producer)
+            if(!prior || prior.origin!==line.origin || prior.producer!==line.producer ||
+              ((typeof prior.manufacturerLotCode==='string'?prior.manufacturerLotCode:null)!==line.manufacturerLotCode))
               throw new ConflictException('Không xác minh được nguồn gốc hoặc nhà sản xuất trùng với lô '+line.lotCode+'. Không cho phép cộng gộp.');
             const updated=await tx.inventoryLot.updateMany({
               where:{id:existing.id,kitchenId,status:'AVAILABLE',quantity:existing.quantity,remainingQty:existing.remainingQty},
@@ -190,7 +192,7 @@ export class SupplyFinanceService {
             receiptId:receipt.id,lotId:lot.id,quantity:line.quantity,enteredQuantity:line.enteredQuantity,enteredUnit:line.enteredUnit,unitPrice:line.unitPrice,amount:line.amount,
           }});
           await tx.traceEvent.create({data:{lotId:lot.id,eventType:'RECEIVED',actorId:user.sub,
-            description:'Nhập kho theo phiếu '+number,metadata:{kind:'RECEIPT',productId:line.productId,receiptId:receipt.id,voucherId:voucher.id,voucherNumber:number,receiptNumber:number,quantity:line.quantity,unit:ingredient.unit,enteredQuantity:line.enteredQuantity,enteredUnit:line.enteredUnit,topUp:!!existing,beforeQty:balanceBefore,afterQty:Math.round((balanceBefore+line.quantity)*1000)/1000}}});
+            description:'Nhập kho theo phiếu '+number,metadata:{kind:'RECEIPT',productId:line.productId,manufacturerLotCode:line.manufacturerLotCode,receiptId:receipt.id,voucherId:voucher.id,voucherNumber:number,receiptNumber:number,quantity:line.quantity,unit:ingredient.unit,enteredQuantity:line.enteredQuantity,enteredUnit:line.enteredUnit,topUp:!!existing,beforeQty:balanceBefore,afterQty:Math.round((balanceBefore+line.quantity)*1000)/1000}}});
         }
         return {id:receipt.id,number,total,lines:lines.length,voucherId:voucher.id,evidenceCount:evidences.length};
       });
