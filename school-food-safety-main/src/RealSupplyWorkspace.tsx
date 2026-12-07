@@ -416,7 +416,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
         busy={busy} onClose={()=>{setVendorDialogOpen(false);setEditingVendor(null);setVendor(emptySupplier())}}>
         <form className="supply-panel supply-vendor-form" onSubmit={submitVendor}>
           <div className="supply-form-grid">
-            <label>Mã nhà cung cấp *<input required maxLength={50} value={vendor.code} onChange={e=>setVendor(v=>({...v,code:e.target.value}))}/></label>
+            <label>Mã nhà cung cấp (tự động)<input readOnly disabled value={editingVendor?vendor.code:'Tự sinh khi lưu'}/></label>
             <label>Tên nhà cung cấp *<input required maxLength={200} value={vendor.name} onChange={e=>setVendor(v=>({...v,name:e.target.value}))}/></label>
             <label>Người liên hệ<input maxLength={150} value={vendor.contactName} onChange={e=>setVendor(v=>({...v,contactName:e.target.value}))}/></label>
             <label>Số điện thoại<input maxLength={40} value={vendor.phone} onChange={e=>setVendor(v=>({...v,phone:e.target.value}))}/></label>
@@ -575,7 +575,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
           <p className="muted">Chỉ ghi trừ tồn khi có đủ chứng từ và kiểm xuất đạt. Mã phiếu không được trùng trong kho.</p>
           {!issuePlanLink&&<p className="supply-plan-warning" role="note">Xuất lô độc lập: chỉ được ghi vào “Đã xuất ròng” của dự trù nếu trường, ngày, bữa và nguyên liệu trùng chính xác. Để tránh nhầm, nên xuất qua nút “Chọn lô để xuất” trong bảng dự trù.</p>}
           {issuePlanLink&&<p className="supply-plan-link"><strong>Liên kết thực đơn đã duyệt:</strong> {requirements.data?.schoolName} · {requirements.data?.serviceDate} · {requirements.data?.mealType} · phiên bản {requirements.data?.revisionNo}. Khối lượng thực xuất phải được cân lại; không tự trừ theo dự trù.</p>}
-          <label>Mã phiếu xuất *<input required maxLength={60} value={issue.voucherNumber} onChange={e=>setIssue(v=>({...v,voucherNumber:e.target.value}))} placeholder="XK-2026-001"/></label>
+          <label>Mã phiếu xuất (tự động)<input readOnly disabled value="Tự sinh khi lưu"/></label>
           <div style={{display:'grid',gridTemplateColumns:'minmax(160px,1fr) minmax(95px,140px)',gap:10}}>
             <label>Số lượng xuất *<input type="number" required min="0.000001" step="any" max={convertReceiptQuantity(issueLot.remainingQty,issueLot.unit,issue.unit||issueLot.unit)??undefined} value={issue.quantity} onChange={e=>setIssue(v=>({...v,quantity:e.target.value}))}/></label>
             <label>Đơn vị<select value={issue.unit||issueLot.unit} onChange={e=>setIssue(v=>{
@@ -784,7 +784,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
                 <h3>Nhập hoàn từ phiếu {selectedVoucher.number}</h3>
                 <p className="muted">Chỉ hoàn nguyên liệu chưa sơ chế/chế biến, còn đủ điều kiện an toàn. Mỗi phiếu hoàn có chứng từ riêng; không sửa phiếu xuất gốc.</p>
                 <div className="supply-form-grid">
-                  <label>Số phiếu nhập hoàn *<input required maxLength={60} value={returnVoucherNumber} onChange={e=>setReturnVoucherNumber(e.target.value)} placeholder="NH-2026-001"/></label>
+                  <label>Số phiếu nhập hoàn (tự động)<input readOnly disabled value="Tự sinh khi ghi sổ"/></label>
                   <label>Khối lượng nhập hoàn ({selectedVoucher.unit}) *<input type="number" required min="0.001" step="any" max={selectedVoucher.quantity??undefined} value={returnQuantity} onChange={e=>setReturnQuantity(e.target.value)}/></label>
                 </div>
                 <label>Lý do nhập hoàn *<textarea required minLength={10} maxLength={500} value={returnReason} onChange={e=>setReturnReason(e.target.value)}/></label>
@@ -882,7 +882,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
         <form onSubmit={submitDisposal} className="supply-disposal-modal-form">
         <div className="supply-disposal-modal-summary"><ShieldCheck size={20}/><p>Tồn thực tế: <strong>{readableStockQuantity(disposalLot.remainingQty,disposalLot.unit)}</strong> · Đơn vị lưu kho: {disposalLot.unit}. Lô phải được cách ly trước khi xử lý.</p></div>
         
-        <div className="supply-disposal-modal-grid"><label>Số phiếu xử lý *<input required maxLength={60} value={disposalForm.number} onChange={e=>setDisposalForm({...disposalForm,number:e.target.value})}/></label>
+        <div className="supply-disposal-modal-grid"><label>Số phiếu xử lý (tự động)<input readOnly disabled value="Tự sinh khi lập phiếu"/></label>
         <label>Số lượng xử lý ({disposalLot.unit}) *<input required type="number" min="0.001" step="0.001" max={disposalLot.remainingQty} value={disposalForm.quantity||''} onChange={e=>setDisposalForm({...disposalForm,quantity:Number(e.target.value)})}/></label>
         </div><label>Lý do xử lý *<textarea required minLength={10} maxLength={600} value={disposalForm.reason} onChange={e=>setDisposalForm({...disposalForm,reason:e.target.value})}/></label>
         <label>Phương án xử lý thực tế *<textarea required minLength={8} maxLength={400} value={disposalForm.method} onChange={e=>setDisposalForm({...disposalForm,method:e.target.value})} placeholder="Ví dụ: Tiêu hủy theo quy trình nội bộ"/></label>
