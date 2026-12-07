@@ -48,7 +48,7 @@ function fixture(options:{stock?:number;expired?:boolean;legacyVoucher?:boolean;
     school:{findUnique:async()=>({id:schoolId,wardId:'test-ward'})},
     kitchenSchoolAssignment:{findFirst:async()=>({kitchenId})},
     kitchen:{findFirst:async()=>null},
-    $transaction:async(fn:(tx:typeof tx)=>Promise<unknown>)=>fn(tx),
+    $transaction:async(fn:(transaction:typeof tx)=>Promise<unknown>)=>fn(tx),
   } as unknown as PrismaService;
   return {service:new SupervisionService(prisma,{} as NotificationsService),
     events,balance:()=>Number(balance)};
