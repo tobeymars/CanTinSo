@@ -493,6 +493,7 @@ export class SupervisionService {
           kitchenKind==='CENTRAL'?'CENTRAL':'SCHOOL',itemId))
           throw new ForbiddenException('Chỉ bếp trực tiếp chế biến được ghi nhận Ra món, Sẵn sàng phục vụ và Xuất bếp.');
         let dispatchReport;
+        let voucherNumbers:string[]=[];
         if (itemId === 'DISPATCHED') {
           const plan=await tx.mealPlan.findUnique({
             where:{schoolId_serviceDate_mealType:{schoolId:s.schoolId,serviceDate:s.serviceDate,mealType:s.mealType as 'BREAKFAST'|'LUNCH'|'SNACK'}},
@@ -509,6 +510,44 @@ export class SupervisionService {
           const dispatchAt=new Date(s.serviceDate);
           dispatchAt.setUTCHours(hh-7,mm,0,0);
           verifySamplesBeforeDispatch(checks.food_sample,checks.processing,dispatchAt);
+          const intake=asObject(checks.ingredient_receipt);
+          if(intake.status!=='confirmed'||intake.ingredientPass!==true)
+            throw new ConflictException('Kiểm thực bước 1 chưa đạt. Bếp phải ghi nhận nguyên liệu đạt trước khi xuất bếp.');
+          if(body.createStockVoucher===true){
+            if(intake.inventoryPosted!==true || intake.inventoryWorkflow!=='RECEIPT_DEDUCT')
+              throw new ConflictException('Hồ sơ bước 1 theo quy trình cũ: không thể tự tạo phiếu để tránh xuất kho trùng lần.');
+            const lines=asArray(intake.ingredientReceipts);
+            if(!lines.length)throw new ConflictException('Không tìm thấy nguyên liệu đã ghi nhận ở kiểm thực bước 1.');
+            const reportHistory=asArray(intake.history);
+            const checkEventId=String(reportHistory.find((r:any)=>r.action==='report')?.id??'');
+            if(!/^[0-9a-f-]{36}$/i.test(checkEventId))
+              throw new ConflictException('Hồ sơ kiểm thực chưa có mã tham chiếu để tạo phiếu kho.');
+            const prefix='KTXB-'+checkEventId.slice(0,18)+'-';
+            const existing=await tx.stockVoucher.findMany({where:{kitchenId:s.kitchenId,
+              number:{startsWith:prefix},kind:'ISSUE',schoolId:s.schoolId,
+              serviceDate:s.serviceDate,mealType:s.mealType}});
+            if(existing.length){
+              if(existing.length!==lines.length || existing.some(row=>
+                !lines.some((line:any,index:number)=>row.number===prefix+(index+1)&&
+                  row.lotId===line.itemId&&Number(row.quantity)===Number(line.quantity)))
+                throw new ConflictException('Phiếu xuất kho đã tồn tại nhưng không khớp hồ sơ bước 1. Cần kiểm tra trước khi tiếp tục.');
+              voucherNumbers=existing.map(row=>row.number);
+            }else{
+              for(const [index,line] of lines.entries()){
+                const number=prefix+(index+1);
+                const posted=await tx.stockVoucher.create({data:{
+                  kitchenId:s.kitchenId,number,kind:'ISSUE',lotId:line.itemId,
+                  schoolId:s.schoolId,serviceDate:s.serviceDate,mealType:s.mealType,
+                  quantity:new Prisma.Decimal(line.quantity),unit:line.unit,postedById:user.sub,
+                  inspection:{origin:'SUPERVISION_INTAKE',source:'KIEM_THUC_BUOC_1',checkEventId,
+                    supervisionMealId:current.id,dispatchEventId:eventId,evidenceRef:intake.evidenceRef,
+                    documentsStatus:line.documentsStatus,sensoryStatus:line.sensoryStatus,
+                    stockDeductedAtStep1:true},
+                }});
+                voucherNumbers.push(posted.number);
+              }
+            }
+          }
         }
         // For centrally delivered meals the school confirms arrival first;
         // the producing kitchen then records portioning and readiness.
@@ -550,7 +589,7 @@ export class SupervisionService {
         journey[itemId] = {...entry,status:itemId,time:itemId==='DISPATCHED' ? dispatchReport!.dispatchTime : new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'}),
           confirmed:!needsAttention,confirmedAt:!needsAttention?entry.at:undefined,confirmedBy:!needsAttention?user.sub:undefined,
           confirmedByRole:!needsAttention?user.role:undefined,needsAttention,
-          photos:['READY','DISPATCHED'].includes(itemId)?[body.photo]:[],...(servingReport?{serving:servingReport}:{}),...(dispatchReport?{dispatch:dispatchReport}:{}),
+          photos:['READY','DISPATCHED'].includes(itemId)?[body.photo]:[],...(servingReport?{serving:servingReport}:{}),...(dispatchReport?{dispatch:dispatchReport,...(voucherNumbers.length?{stockVoucherNumbers:voucherNumbers,stockVoucherCreated:true}:{stockVoucherCreated:false})}:{}),
           history:[...(previousStage?.history??[]),...(previousStage?[{...previousStage,history:undefined}]:[])]};
       } else if (action === 'stage_arrival_confirm' || action === 'stage_arrival_resolve') {
         // School administration confirms FINISHED DISHES delivered from the central kitchen.
