@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Boxes, ClipboardList, PackagePlus, Plus, RefreshCw, Search, ShieldCheck, Truck, X, FileText } from 'lucide-react'
 import type { ViewRole } from './lib/store'
 import {
-  getSupplyKitchens,getSupplySuppliers,getSupplyIngredients,getSupplyLots,getSupplyMovements,getSupplySchools,getSupplyFinance,getSupplyMinimums,getStockVouchers,downloadStockVoucherEvidence,returnSupplyIssue,getSupplyApprovedPlans,getSupplyIngredientRequirements,
+  getSupplyKitchens,getSupplySuppliers,getSupplyIngredients,getSupplyProducts,getSupplyLots,getSupplyMovements,getSupplySchools,getSupplyFinance,getSupplyMinimums,getStockVouchers,downloadStockVoucherEvidence,returnSupplyIssue,getSupplyApprovedPlans,getSupplyIngredientRequirements,
   issueSupplyLot,getInventoryDisposals,createInventoryDisposal,completeInventoryDisposal,uploadInventoryDisposalEvidence,downloadInventoryDisposalEvidence,deleteInventoryDisposalEvidence,saveSupplySupplier,updateSupplySupplierStatus,changeSupplyLotStatus,moveSupplyLot,importSupplySuppliers,setSupplyMinimum,
 } from './lib/supplyApi'
 import type { SupplySupplier,SupplyLot,StockEvidenceInput,StockVoucher,InventoryDisposalInput } from './lib/supplyApi'
@@ -104,6 +104,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
   const finance=useQuery({queryKey:['supply-finance',activeId],queryFn:()=>getSupplyFinance(activeId),enabled:!!activeId&&canEdit})
   const suppliers=useQuery({queryKey:['supply-suppliers',activeId],queryFn:()=>getSupplySuppliers(activeId),enabled:!!activeId})
   const ingredients=useQuery({queryKey:['supply-ingredients',activeId],queryFn:()=>getSupplyIngredients(activeId),enabled:!!activeId&&mode==='warehouse'})
+  const products=useQuery({queryKey:['supply-products',activeId],queryFn:()=>getSupplyProducts(activeId),enabled:!!activeId&&mode==='warehouse'})
   const lots=useQuery({queryKey:['supply-lots',activeId],queryFn:()=>getSupplyLots(activeId),enabled:!!activeId&&mode==='warehouse'})
   const disposals=useQuery({queryKey:['supply-disposals',activeId],queryFn:()=>getInventoryDisposals(activeId),enabled:!!activeId&&mode==='warehouse'})
   const movements=useQuery({queryKey:['supply-movements',activeId],queryFn:()=>getSupplyMovements(activeId),enabled:!!activeId&&mode==='warehouse'})
@@ -603,7 +604,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
           </button>}
         </div>
         {receiptFormOpen&&canEdit&&<SupplyDialog busy={busy} onClose={()=>setReceiptFormOpen(false)}>
-          <RealPurchaseReceipt key={activeId} kitchenId={activeId} suppliers={suppliers.data??[]} ingredients={ingredients.data??[]} existingLots={lots.data??[]} canEdit={canEdit} busy={busy} error={error} execute={execute} onSaved={()=>{setReceiptFormOpen(false);setReceiptViewId(null);setReceiptPage(1)}}/>
+          <RealPurchaseReceipt key={activeId} kitchenId={activeId} suppliers={suppliers.data??[]} ingredients={ingredients.data??[]} products={products.data??[]} existingLots={lots.data??[]} canEdit={canEdit} busy={busy} error={error} execute={execute} onSaved={()=>{setReceiptFormOpen(false);setReceiptViewId(null);setReceiptPage(1)}}/>
         </SupplyDialog>}
         <>
           <div className="management-toolbar supply-filterbar supply-receipt-filterbar">
