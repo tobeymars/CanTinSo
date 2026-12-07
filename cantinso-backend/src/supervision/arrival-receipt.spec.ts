@@ -44,3 +44,30 @@ test('can record a refused delivery with zero received servings',()=>{
   assert.equal(receipt.receivedServings,0);
   assert.equal(arrivalAllowsService(receipt),false);
 });
+
+test('count-only school handover accepts matching planned servings without raw ingredient inspection',()=>{
+  const row=validate({mode:'SERVINGS_ONLY',arrivalTime:'11:15',deliveryPerson:'Người giao hàng',
+    receivedServings:100,result:'ACCEPTED',receiptChecked:true,note:'Đã đối chiếu số suất thực nhận.'});
+  assert.equal(row.mode,'SERVINGS_ONLY');
+  assert.equal(row.receivedServings,100);
+  assert.deepEqual(row.dishChecks,[]);
+  assert.equal(arrivalAllowsService(row),true);
+});
+
+test('count-only school handover cannot accept shortage or skip confirmation',()=>{
+  const base={mode:'SERVINGS_ONLY',arrivalTime:'11:15',deliveryPerson:'Người giao hàng',
+    receivedServings:94,receiptChecked:true,note:'Thiếu sáu suất, yêu cầu bếp điều chỉnh.'};
+  assert.throws(()=>validate({...base,result:'ACCEPTED'}),/chênh lệch/);
+  assert.throws(()=>validate({...base,result:'CONDITIONAL',note:''}),/ít nhất 10 ký tự/);
+  assert.throws(()=>validate({...base,result:'CONDITIONAL',receiptChecked:false}),/kiểm tra/);
+  const row=validate({...base,result:'CONDITIONAL'});
+  assert.equal(row.condition,'WITH_NOTES');
+  assert.equal(arrivalAllowsService(row),false);
+});
+
+test('count-only refusal with zero servings stays blocked from service',()=>{
+  const row=validate({mode:'SERVINGS_ONLY',arrivalTime:'11:15',deliveryPerson:'Người giao hàng',
+    receivedServings:0,receiptChecked:true,result:'REJECTED',note:'Không có suất nào được bàn giao.'});
+  assert.equal(row.receivedServings,0);
+  assert.equal(arrivalAllowsService(row),false);
+});
