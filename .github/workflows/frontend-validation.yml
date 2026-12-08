@@ -34,3 +34,5 @@ jobs:
         run: npm run build
       - name: Test bulk warehouse receipt parser
         run: npx vitest run packages/receipt-bulk-import.test.ts
+      - name: Test warehouse receipt draft saving and recovery
+        run: npx vitest run packages/receipt-draft-storage.test.ts
