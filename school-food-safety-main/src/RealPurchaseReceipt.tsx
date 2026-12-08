@@ -1,8 +1,9 @@
 import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { formatMoneyInput, parseMoneyInput } from './lib/moneyInput'
 import type { FormEvent } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
-import { createSupplyPurchase } from './lib/supplyApi'
+import { createSupplyPurchase, getNextSupplyReceiptNumber } from './lib/supplyApi'
 import type { StockEvidenceInput } from './lib/supplyApi'
 import { StockEvidenceFields,StockInspectionFields,emptyInspection } from './StockVoucherEvidenceFields'
 import type { SupplyIngredient,SupplySupplier,SupplyLot } from './lib/supplyApi'
@@ -16,6 +17,7 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
   kitchenId:string;ingredients:SupplyIngredient[];suppliers:SupplySupplier[];existingLots:SupplyLot[];canEdit:boolean;busy:boolean;
   execute:(action:()=>Promise<unknown>,success:string)=>Promise<void>;onSaved:()=>void;error?:string;
 }){
+  const nextNumber=useQuery({queryKey:['supply-receipt-next-number',kitchenId],queryFn:()=>getNextSupplyReceiptNumber(kitchenId),enabled:!!kitchenId,staleTime:0,refetchOnWindowFocus:true})
   const [supplierId,setSupplierId]=useState('')
   const [description,setDescription]=useState('')
   const [inspection,setInspection]=useState(emptyInspection)
@@ -67,7 +69,12 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
     <p className="muted">Mã phiếu nhập và mã lô mới do hệ thống tự tạo khi lưu. Chỉ nhập mã lô nếu muốn cộng bổ sung vào một lô đã có; lô cũ phải khớp nguyên liệu, nhà cung cấp, hạn dùng, vị trí và nguồn gốc.</p>
     <p className="muted">Có thể chọn kg/g hoặc lít/ml. Đơn giá tính trên đúng đơn vị đã chọn; hệ thống quy đổi tồn kho riêng. Khi đổi đơn vị, cả số lượng và đơn giá được quy đổi để giữ nguyên thành tiền (tối đa 6 chữ số thập phân cho đơn giá).</p>
     <div className="supply-form-grid supply-purchase-meta">
-      <label>Số phiếu nhập (tự động)<input disabled value="Tự sinh khi xác nhận" readOnly aria-label="Số phiếu nhập được hệ thống tự tạo"/></label>
+      <label>Số phiếu nhập
+        <input readOnly tabIndex={-1} value={nextNumber.data?.number??''}
+          placeholder={nextNumber.isLoading?'Đang lấy số phiếu...':'Chưa lấy được mã'}
+          aria-label="Số phiếu nhập tự động, không thể chỉnh sửa"
+          title="Hệ thống tự cấp số liên tục khi lưu phiếu nhập" />
+      </label>
       <label>Nhà cung cấp *<select required value={supplierId} onChange={e=>setSupplierId(e.target.value)}><option value="">Chọn nhà cung cấp</option>{suppliers.filter(item=>item.status==='ACTIVE').map(item=><option value={item.id} key={item.id}>{item.code} · {item.name}</option>)}</select></label>
       <label>Diễn giải<input value={description} maxLength={500} onChange={e=>setDescription(e.target.value)}/></label>
     </div>
