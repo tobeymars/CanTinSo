@@ -1881,3 +1881,25 @@ dialog.supply-receipt-modal.supply-receipt-modal--wide:not([open]){
   .supply-workspace .material-catalog__form--better .material-catalog__field--name,
   .supply-workspace .material-catalog__form--better .material-catalog__actions{grid-column:1/-1!important}
 }
+
+
+/* Price-unit selector: balanced second row with real-time converted price. */
+.supply-workspace .material-catalog__form--better .material-catalog__field--price-unit{grid-column:span 2}
+.supply-workspace .material-catalog__form--better .material-catalog__form-grid>.material-catalog__field:not(.material-catalog__field--code):not(.material-catalog__field--name):not(.material-catalog__field--price-unit){grid-column:span 2}
+.supply-workspace .material-catalog__form--better .material-catalog__form-grid>.material-catalog__field:nth-child(5){grid-column:span 3!important}
+.supply-workspace .material-catalog__form--better .material-catalog__actions{grid-column:span 3!important}
+.material-catalog__price-editor{min-width:290px}
+.material-catalog__price-editor select{min-height:34px;min-width:80px;border:1px solid #cbd5e1;border-radius:8px;padding:5px 8px;background:#fff}
+.material-catalog__converted{flex:1 1 100%;font-size:11px;color:#536a85;line-height:1.4}
+@media(max-width:1000px){
+ .supply-workspace .material-catalog__form--better .material-catalog__form-grid>.material-catalog__field,
+ .supply-workspace .material-catalog__form--better .material-catalog__form-grid>.material-catalog__field:nth-child(5),
+ .supply-workspace .material-catalog__form--better .material-catalog__actions{grid-column:span 6!important}
+ .supply-workspace .material-catalog__form--better .material-catalog__field--code,
+ .supply-workspace .material-catalog__form--better .material-catalog__field--name{grid-column:span 6!important}
+}
+@media(max-width:650px){
+ .supply-workspace .material-catalog__form--better .material-catalog__form-grid>.material-catalog__field,
+ .supply-workspace .material-catalog__form--better .material-catalog__form-grid>.material-catalog__field:nth-child(5),
+ .supply-workspace .material-catalog__form--better .material-catalog__actions{grid-column:1/-1!important}
+}
