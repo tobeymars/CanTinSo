@@ -4,7 +4,7 @@ import { AuthUser } from '../common/current-user.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupplyService } from './supply.service';
 import { canonicalQuantity } from './quantity-units';
-import { warehouseCodeOrGenerate } from './warehouse-code';
+import { newWarehouseCode, warehouseCodeOrGenerate } from './warehouse-code';
 import { formatReceiptNumber } from './receipt-number-policy';
 import { validateStockEvidence, validateStockInspection } from './stock-voucher-policy';
 
@@ -66,6 +66,13 @@ export class SupplyFinanceService {
     const totalPurchase=supplierRows.reduce((sum,row)=>sum+row.totalPurchase,0);
     const paid=supplierRows.reduce((sum,row)=>sum+row.paid,0);
     return {totals:{suppliers:suppliers.length,activeSuppliers:suppliers.filter(s=>s.status==='ACTIVE').length,totalPurchase,paid,debt:totalPurchase-paid,unpricedLots},suppliers:supplierRows,receipts:receiptRows,payments:paymentRows};
+  }
+  async previewReceiptLotCodes(user:AuthUser,kitchenId:string,count:unknown){
+    await this.supply.permitted(user,kitchenId,true);
+    const parsed=Number(count);
+    if(!Number.isInteger(parsed)||parsed<1||parsed>200)
+      throw new BadRequestException('Số lượng mã lô cần tạo phải từ 1 đến 200.');
+    return {codes:Array.from({length:parsed},()=>newWarehouseCode('lot'))};
   }
   async nextReceiptNumber(user:AuthUser,kitchenId:string){
     await this.supply.permitted(user,kitchenId,true);
