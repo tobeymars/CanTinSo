@@ -16,20 +16,6 @@ const kitchenPath=(id:string)=>'/'+encodeURIComponent(id)
 export type SupplyKitchen={id:string;name:string;type:'CENTRAL'|'SCHOOL'}
 export type SupplySupplier={id:string;code:string;name:string;taxCode:string|null;contactName:string|null;phone:string|null;email:string|null;address:string|null;status:'ACTIVE'|'INACTIVE';note:string|null}
 export type SupplyIngredient={id:string;code:string;name:string;unit:string;category:string|null}
-export type SupplyProductInput={
-  ingredientId:string;code:string;name:string;brand:string;specification:string;
-  barcode:string;packagingQuantity:number|null;packagingUnit:string;
-}
-export const getSupplyProducts=(id:string)=>request<SupplyProduct[]>(kitchenPath(id)+'/products')
-export const saveSupplyProduct=(kitchenId:string,input:SupplyProductInput,productId?:string)=>
-  request<SupplyProduct>(kitchenPath(kitchenId)+'/products'+(productId?'/'+encodeURIComponent(productId):''),{
-    method:productId?'PATCH':'POST',body:JSON.stringify(input),
-  })
-export const setSupplyProductStatus=(kitchenId:string,productId:string,isActive:boolean)=>
-  request<SupplyProduct>(kitchenPath(kitchenId)+'/products/'+encodeURIComponent(productId)+'/status',{
-    method:'PATCH',body:JSON.stringify({isActive}),
-  })
-
 export type SupplyLot={id:string;lotCode:string;ingredientId:string;supplierId:string;quantity:number;remainingQty:number;unit:string;receivedAt:string;expiryDate:string|null;status:'AVAILABLE'|'QUARANTINED'|'EXPIRED'|'DEPLETED';storageLocation:string|null;ingredient:{id:string;name:string;unit:string};supplier:{id:string;name:string;contactName:string|null;phone:string|null}}
 export type SupplyMovement={id:string;eventType:string;occurredAt:string;actorId:string|null;actorName:string;description:string|null;metadata:unknown;lot:{lotCode:string;unit:string;ingredient:{name:string}}}
 export const getSupplyKitchens=()=>request<SupplyKitchen[]>('/kitchens')
