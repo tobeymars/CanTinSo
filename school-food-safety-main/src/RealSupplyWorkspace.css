@@ -1522,3 +1522,14 @@ dialog.supply-receipt-modal.supply-receipt-modal--wide:not([open]){
   .supply-receipt-modal--wide .supply-receipt-modal__heading{padding:12px 14px}
   .supply-receipt-modal--wide .supply-receipt-modal__content{padding:12px 10px 16px}
 }
+
+
+/* Lot codes are allocated in advance by the server and must not be typed over. */
+.receipt-simple__table td>input.receipt-simple__readonly{
+  background:var(--supply-tint,#f1f6fc)!important;
+  border-color:#d8e3f0!important;
+  color:#30557f!important;
+  font-weight:650;
+  font-variant-numeric:tabular-nums;
+  cursor:default;
+}
