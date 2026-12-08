@@ -2447,3 +2447,39 @@ dialog.supply-receipt-modal.supply-receipt-modal--wide:not([open]){
 }
 .receipt-simple__quantity-error{background:#fff0ed;color:#9d352b}
 .receipt-simple__quantity-difference{background:#fff5dc;color:#80571d}
+
+
+/* Receipt table: keep every column heading on one line. */
+.supply-workspace .receipt-design-card--lines .receipt-simple__scroller{
+  max-width:100%;
+  overflow-x:auto!important;
+  overflow-y:visible;
+  scrollbar-gutter:stable;
+}
+.supply-workspace .receipt-design-card--lines .receipt-simple__table{
+  width:100%;
+  min-width:1630px!important;
+  table-layout:fixed;
+}
+.supply-workspace .receipt-design-card--lines .receipt-simple__table thead th{
+  white-space:nowrap!important;
+  word-break:normal!important;
+  overflow-wrap:normal!important;
+  line-height:1.35!important;
+  padding:13px 10px!important;
+  vertical-align:middle;
+  font-size:10.5px!important;
+}
+.supply-workspace .receipt-design-card--lines .receipt-simple__table th:nth-child(1){width:120px!important}
+.supply-workspace .receipt-design-card--lines .receipt-simple__table th:nth-child(2){width:235px!important}
+.supply-workspace .receipt-design-card--lines .receipt-simple__table th:nth-child(3){width:142px!important}
+.supply-workspace .receipt-design-card--lines .receipt-simple__table th:nth-child(4){width:145px!important}
+.supply-workspace .receipt-design-card--lines .receipt-simple__table th:nth-child(5){width:170px!important}
+.supply-workspace .receipt-design-card--lines .receipt-simple__table th:nth-child(6){width:165px!important}
+.supply-workspace .receipt-design-card--lines .receipt-simple__table th:nth-child(7){width:120px!important}
+.supply-workspace .receipt-design-card--lines .receipt-simple__table th:nth-child(8){width:125px!important}
+.supply-workspace .receipt-design-card--lines .receipt-simple__table th:nth-child(9){width:135px!important}
+.supply-workspace .receipt-design-card--lines .receipt-simple__table th:nth-child(10){width:165px!important}
+.supply-workspace .receipt-design-card--lines .receipt-simple__table .receipt-simple__actions{
+  white-space:nowrap;
+}
