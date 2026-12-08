@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Boxes, ClipboardList, PackagePlus, Plus, RefreshCw, Search, ShieldCheck, Truck, X, FileText } from 'lucide-react'
 import type { ViewRole } from './lib/store'
 import {
-  getSupplyKitchens,getSupplySuppliers,getSupplyIngredients,getSupplyProducts,getSupplyLots,getSupplyMovements,getSupplySchools,getSupplyFinance,getSupplyMinimums,getStockVouchers,downloadStockVoucherEvidence,returnSupplyIssue,getSupplyApprovedPlans,getSupplyIngredientRequirements,
+  getSupplyKitchens,getSupplySuppliers,getSupplyIngredients,getSupplyLots,getSupplyMovements,getSupplySchools,getSupplyFinance,getSupplyMinimums,getStockVouchers,downloadStockVoucherEvidence,returnSupplyIssue,getSupplyApprovedPlans,getSupplyIngredientRequirements,
   issueSupplyLot,getInventoryDisposals,createInventoryDisposal,completeInventoryDisposal,uploadInventoryDisposalEvidence,downloadInventoryDisposalEvidence,deleteInventoryDisposalEvidence,saveSupplySupplier,updateSupplySupplierStatus,changeSupplyLotStatus,moveSupplyLot,importSupplySuppliers,setSupplyMinimum,
 } from './lib/supplyApi'
 import type { SupplySupplier,SupplyLot,StockEvidenceInput,StockVoucher,InventoryDisposalInput } from './lib/supplyApi'
@@ -14,7 +14,6 @@ import './WarehouseManagement.css'
 import './RealSupplyWorkspace.css'
 import RealSupplierFinance from './RealSupplierFinance'
 import RealPurchaseReceipt from './RealPurchaseReceipt'
-import RealProductCatalog from './RealProductCatalog'
 import RealSupplierDocuments from './RealSupplierDocuments'
 import RealWarehouseOverview from './RealWarehouseOverview'
 import { convertReceiptQuantity, formatReceiptQuantity, receiptUnitOptions, preferredReceiptUnit, readableStockQuantity } from './lib/supervisionUnits'
@@ -104,7 +103,6 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
   const finance=useQuery({queryKey:['supply-finance',activeId],queryFn:()=>getSupplyFinance(activeId),enabled:!!activeId&&canEdit})
   const suppliers=useQuery({queryKey:['supply-suppliers',activeId],queryFn:()=>getSupplySuppliers(activeId),enabled:!!activeId})
   const ingredients=useQuery({queryKey:['supply-ingredients',activeId],queryFn:()=>getSupplyIngredients(activeId),enabled:!!activeId&&mode==='warehouse'})
-  const products=useQuery({queryKey:['supply-products',activeId],queryFn:()=>getSupplyProducts(activeId),enabled:!!activeId&&mode==='warehouse'})
   const lots=useQuery({queryKey:['supply-lots',activeId],queryFn:()=>getSupplyLots(activeId),enabled:!!activeId&&mode==='warehouse'})
   const disposals=useQuery({queryKey:['supply-disposals',activeId],queryFn:()=>getInventoryDisposals(activeId),enabled:!!activeId&&mode==='warehouse'})
   const movements=useQuery({queryKey:['supply-movements',activeId],queryFn:()=>getSupplyMovements(activeId),enabled:!!activeId&&mode==='warehouse'})
@@ -138,7 +136,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
   const [returnOpen,setReturnOpen]=useState(false)
   const [issueLot,setIssueLot]=useState<SupplyLot|null>(null)
   const [issuePlanLink,setIssuePlanLink]=useState<{revisionId:string;ingredientId:string}|null>(null)
-  const [section,setSection]=useState<'overview'|'stock'|'products'|'receipts'|'issues'|'transfers'|'lots'|'trace'>('overview')
+  const [section,setSection]=useState<'overview'|'stock'|'receipts'|'issues'|'transfers'|'lots'|'trace'>('overview')
   const [receiptFormOpen,setReceiptFormOpen]=useState(false)
   const [receiptSearch,setReceiptSearch]=useState('')
   const [receiptPage,setReceiptPage]=useState(1)
@@ -477,10 +475,9 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
     </>}
     {activeId&&mode==='warehouse'&&<>
       <nav className="supply-tabs" aria-label="Quản lý kho">
-        {([['overview','Tổng quan'],['stock','Tồn kho'],['products','Sản phẩm'],['receipts','Nhập kho'],['issues','Dự trù & phiếu xuất'],['transfers','Chuyển vị trí'],['lots','Lô hàng'],['trace','Truy xuất nguồn gốc']] as const).map(([id,label])=><button type="button" key={id} className={section===id?'primary':'outline'} onClick={()=>setSection(id)}>{label}</button>)}
+        {([['overview','Tổng quan'],['stock','Tồn kho'],['receipts','Nhập kho'],['issues','Dự trù & phiếu xuất'],['transfers','Chuyển vị trí'],['lots','Lô hàng'],['trace','Truy xuất nguồn gốc']] as const).map(([id,label])=><button type="button" key={id} className={section===id?'primary':'outline'} onClick={()=>setSection(id)}>{label}</button>)}
       </nav>
       {section==='overview'&&<RealWarehouseOverview lots={lots.data??[]} movements={movements.data??[]} finance={finance.data} minimums={minimums.data??[]} onOpen={setSection}/>}
-      {section==='products'&&<RealProductCatalog kitchenId={activeId} ingredients={ingredients.data??[]} canEdit={canEdit}/>}
       {section==='stock'&&canEdit&&<form className="card supply-panel supply-minimum-form" onSubmit={e=>{e.preventDefault();if(!thresholdIngredient)return;void execute(async()=>{await setSupplyMinimum(activeId,thresholdIngredient,Number(thresholdQty),thresholdUnit||ingredients.data?.find(row=>row.id===thresholdIngredient)?.unit||'');setThresholdIngredient('');setThresholdQty('');setThresholdUnit('')},'Đã cập nhật định mức tồn kho của bếp.')}} >
         <label>Nguyên liệu cần đặt định mức<select required value={thresholdIngredient} onChange={e=>{setThresholdIngredient(e.target.value);const base=ingredients.data?.find(item=>item.id===e.target.value)?.unit??''
           const preferred=preferredReceiptUnit(base)
@@ -604,7 +601,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
           </button>}
         </div>
         {receiptFormOpen&&canEdit&&<SupplyDialog busy={busy} onClose={()=>setReceiptFormOpen(false)}>
-          <RealPurchaseReceipt key={activeId} kitchenId={activeId} suppliers={suppliers.data??[]} ingredients={ingredients.data??[]} products={products.data??[]} existingLots={lots.data??[]} canEdit={canEdit} busy={busy} error={error} execute={execute} onSaved={()=>{setReceiptFormOpen(false);setReceiptViewId(null);setReceiptPage(1)}}/>
+          <RealPurchaseReceipt key={activeId} kitchenId={activeId} suppliers={suppliers.data??[]} ingredients={ingredients.data??[]} existingLots={lots.data??[]} canEdit={canEdit} busy={busy} error={error} execute={execute} onSaved={()=>{setReceiptFormOpen(false);setReceiptViewId(null);setReceiptPage(1)}}/>
         </SupplyDialog>}
         <>
           <div className="management-toolbar supply-filterbar supply-receipt-filterbar">
