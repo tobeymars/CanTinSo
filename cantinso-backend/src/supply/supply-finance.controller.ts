@@ -12,6 +12,11 @@ export class SupplyFinanceController {
  constructor(private readonly service:SupplyFinanceService){}
  @Get(':kitchenId/finance')
  overview(@CurrentUser() user:AuthUser,@Param('kitchenId') kitchenId:string){return this.service.overview(user,kitchenId);}
+ @Get(':kitchenId/purchase-receipts/next-number')
+ @Roles('CENTRAL_KITCHEN','SCHOOL_KITCHEN')
+ nextReceiptNumber(@CurrentUser() user:AuthUser,@Param('kitchenId') kitchenId:string){
+   return this.service.nextReceiptNumber(user,kitchenId);
+ }
  @Post(':kitchenId/purchase-receipts')
  @Roles('CENTRAL_KITCHEN','SCHOOL_KITCHEN')
  receipt(@CurrentUser() user:AuthUser,@Param('kitchenId') kitchenId:string,@Body() body:unknown){return this.service.createReceipt(user,kitchenId,body);}
