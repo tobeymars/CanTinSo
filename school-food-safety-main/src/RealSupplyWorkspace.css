@@ -2483,3 +2483,63 @@ dialog.supply-receipt-modal.supply-receipt-modal--wide:not([open]){
 .supply-workspace .receipt-design-card--lines .receipt-simple__table .receipt-simple__actions{
   white-space:nowrap;
 }
+
+
+/* Receipt row density: distribute width by field importance instead of oversized inputs. */
+.supply-workspace .receipt-design-card--lines .receipt-simple__table{
+  min-width:1440px!important;
+  width:100%!important;
+  table-layout:fixed!important;
+}
+.supply-workspace .receipt-design-card--lines .receipt-simple__table th:nth-child(1){width:115px!important}
+.supply-workspace .receipt-design-card--lines .receipt-simple__table th:nth-child(2){width:215px!important}
+.supply-workspace .receipt-design-card--lines .receipt-simple__table th:nth-child(3){width:145px!important}
+.supply-workspace .receipt-design-card--lines .receipt-simple__table th:nth-child(4){width:140px!important}
+.supply-workspace .receipt-design-card--lines .receipt-simple__table th:nth-child(5){width:155px!important}
+.supply-workspace .receipt-design-card--lines .receipt-simple__table th:nth-child(6){width:155px!important}
+.supply-workspace .receipt-design-card--lines .receipt-simple__table th:nth-child(7){width:110px!important}
+.supply-workspace .receipt-design-card--lines .receipt-simple__table th:nth-child(8){width:125px!important}
+.supply-workspace .receipt-design-card--lines .receipt-simple__table th:nth-child(9){width:130px!important}
+.supply-workspace .receipt-design-card--lines .receipt-simple__table th:nth-child(10){width:150px!important}
+.supply-workspace .receipt-design-card--lines .receipt-simple__table th{
+  padding:10px 8px!important;
+}
+.supply-workspace .receipt-design-card--lines .receipt-simple__table td{
+  padding:9px 7px!important;
+}
+.supply-workspace .receipt-design-card--lines .receipt-simple__table td>input,
+.supply-workspace .receipt-design-card--lines .receipt-simple__table td>select,
+.supply-workspace .receipt-design-card--lines .receipt-simple__choose{
+  box-sizing:border-box!important;
+  min-height:37px!important;
+  height:37px!important;
+  padding:6px 8px!important;
+}
+.supply-workspace .receipt-design-card--lines .receipt-simple__table td:nth-child(3) input{
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  font-size:11px!important;
+}
+.supply-workspace .receipt-design-card--lines .receipt-simple__table th:last-child,
+.supply-workspace .receipt-design-card--lines .receipt-simple__table td:last-child{
+  position:sticky;
+  right:0;
+  z-index:2;
+  box-shadow:-3px 0 9px rgba(23,42,63,.07);
+}
+.supply-workspace .receipt-design-card--lines .receipt-simple__table th:last-child{
+  z-index:3;
+  background:#1652d9!important;
+}
+.supply-workspace .receipt-design-card--lines .receipt-simple__table tbody tr:nth-child(odd) td:last-child{
+  background:#fff!important;
+}
+.supply-workspace .receipt-design-card--lines .receipt-simple__table tbody tr:nth-child(even) td:last-child{
+  background:var(--supply-tint,#f4f7fc)!important;
+}
+.supply-workspace .receipt-design-card--lines .receipt-simple__table .receipt-simple__detail,
+.supply-workspace .receipt-design-card--lines .receipt-simple__table .receipt-simple__remove{
+  padding:6px!important;
+  min-height:30px;
+}
