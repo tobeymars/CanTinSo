@@ -38,7 +38,10 @@ export function ReceiptBulkTable({lines,ingredients,existingLots,supplierId,lotC
   line.packagingStatus==='PASS'&&line.sensoryStatus==='PASS'&&line.unit&&
   Number(line.quantity)>0&&Number(line.deliveredQuantity)>=Number(line.quantity)&&Number(line.unitPrice)>0).length
  const selectIngredient=(key:number,item:SupplyIngredient)=>{
-  onChange(key,{ingredientId:item.id,unit:preferredReceiptUnit(item.unit),quantity:'',deliveredQuantity:'',unitPrice:''})
+  const unit=preferredReceiptUnit(item.unit)
+  const factor=convertReceiptQuantity(1,unit,item.unit)
+  const price=item.defaultUnitPrice&&factor!==null?String(Number((Number(item.defaultUnitPrice)*factor).toFixed(6))):''
+  onChange(key,{ingredientId:item.id,unit,quantity:'',deliveredQuantity:'',unitPrice:price})
   setPicker(null)
   setPickerText('')
  }
