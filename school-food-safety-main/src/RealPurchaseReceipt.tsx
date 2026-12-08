@@ -171,7 +171,7 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
   }
   if(!canEdit)return <p className="muted">Bạn chỉ có quyền xem phiếu nhập, không được tạo chứng từ.</p>
   return <form className="supply-purchase-form" onSubmit={submit}>
-    <h3>Phiếu nhập nguyên liệu · nhiều dòng hàng</h3>
+    <div className="receipt-design-title"><div><span>QUẢN LÝ KHO / NHẬP HÀNG</span><h3>Tạo phiếu nhập kho</h3><p>Nhập nguyên liệu, kiểm nhận và hoàn tất chứng từ theo từng phiếu.</p></div><span className="receipt-design-title__status">Bản nháp</span></div>
     <div className="receipt-draft-bar" role="status">
       <div className="receipt-draft-bar__message">
         <strong>{restored?'Đã khôi phục bản nháp':'Tự động lưu bản nháp'}</strong>
@@ -182,8 +182,8 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
     </div>
     {draftError&&<p className="receipt-draft-error" role="alert">{draftError}</p>}
     {error && <div role="alert" className="supply-receipt-inline-error" style={{padding:'12px 14px',border:'1px solid #efb9a8',borderRadius:10,background:'#fff5f0',color:'#9a3412',fontWeight:650,margin:'10px 0 16px',lineHeight:1.5}}>Không thể ghi phiếu nhập: {error}</div>}
-    <p className="muted">Số phiếu nhập và mã lô được cấp tự động. Mã lô chỉ đọc; nếu cần nhập bổ sung lô cũ, hãy mở Chi tiết và chọn lô hiện có.</p>
-    <p className="muted">Hỗ trợ các đơn vị khối lượng (mg, g, dag, hg, kg, yến, tạ, tấn) hoặc thể tích (ml, cl, dl, lít) tương thích với nguyên liệu. Đơn giá theo đơn vị chọn; hệ thống giữ đúng thành tiền và tồn kho chuẩn.</p>
+    <section className="receipt-design-card receipt-design-card--meta">
+      <div className="receipt-design-card__heading"><span className="receipt-design-card__step">01</span><div><h4>Thông tin phiếu nhập</h4><p>Chọn nhà cung cấp và kiểm tra mã phiếu tự động.</p></div></div>
     <div className="supply-form-grid supply-purchase-meta">
       <label>Số phiếu nhập
         <input readOnly tabIndex={-1} value={nextNumber.data?.number??''}
@@ -194,6 +194,9 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
       <label>Nhà cung cấp *<select required value={supplierId} onChange={e=>setSupplierId(e.target.value)}><option value="">Chọn nhà cung cấp</option>{suppliers.filter(item=>item.status==='ACTIVE').map(item=><option value={item.id} key={item.id}>{item.code} · {item.name}</option>)}</select></label>
       <label>Diễn giải<input value={description} maxLength={500} onChange={e=>setDescription(e.target.value)}/></label>
     </div>
+    </section>
+    <section className="receipt-design-card receipt-design-card--lines">
+      <div className="receipt-design-card__heading"><span className="receipt-design-card__step">02</span><div><h4>Danh sách nguyên vật liệu</h4><p>Nhập số lượng, hạn dùng và đơn giá. Số lô được cấp tự động; thông tin riêng nằm tại “Ngoại lệ”.</p></div></div>
     <div className="receipt-simple__intro">
       <p>Chọn nguyên liệu, nhập số lượng và đơn giá trực tiếp trên bảng. <strong>Số lô tự sinh</strong> nếu để trống.</p>
       <button type="button" className="outline" onClick={()=>setShowTools(current=>!current)}>
@@ -202,7 +205,23 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
     </div>
     {showTools&&<ReceiptBulkImportPanel ingredients={ingredients} count={lines.length}
       onImport={importRows}/>}
-    <section className="receipt-common-check" aria-label="Thông tin nguồn gốc và kiểm nhận chung">
+    <ReceiptBulkTable lines={lines} ingredients={ingredients} existingLots={existingLots} supplierId={supplierId}
+      lotCodes={activeLotCodes} onChange={change}
+      onDelete={key=>setLines(items=>items.filter(item=>item.key!==key))}
+      onAdd={()=>{
+        if(lines.length>=MAX_RECEIPT_LINES)return
+        setLines(items=>{
+          const used=new Set(items.map(item=>item.key))
+          const free=Array.from({length:MAX_RECEIPT_LINES},(_,index)=>index+1).find(key=>!used.has(key))
+          return free?[...items,blank(free)]:items
+        })
+      }}/>
+    {lotPreviews.isError&&!activeLotCodes.length&&<p role="alert" className="receipt-simple__hint">Không lấy được mã lô tự động. Bản nháp vẫn được giữ trên thiết bị; hãy kết nối mạng rồi thử lại trước khi lưu.</p>}
+    <p className="receipt-simple__hint">Mỗi lô mới được cấp mã tự động; số lượng hàng giao mặc định bằng số lượng nhập. Chỉ dùng <strong>Ngoại lệ</strong> khi một dòng có thông tin riêng hoặc cần nhập bổ sung lô cũ.</p>
+    </section>
+    <section className="receipt-design-card receipt-design-card--common">
+      <div className="receipt-design-card__heading"><span className="receipt-design-card__step">03</span><div><h4>Kiểm nhận chung</h4><p>Khai báo một lần cho nhiều dòng; chỉ xác nhận đạt sau khi kiểm tra thực tế.</p></div></div>
+    <div className="receipt-common-check" aria-label="Thông tin nguồn gốc và kiểm nhận chung">
       <div className="receipt-common-check__heading">
         <strong>Thông tin & kiểm nhận chung</strong>
         <span>Áp dụng cho các dòng chưa có thông tin riêng · Không ghi đè xuất xứ đã khai báo</span>
@@ -220,24 +239,20 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
         <button type="button" className="outline" onClick={applyCommonInspection}>Áp dụng cho các dòng</button>
       </div>
       {commonNotice&&<p className="receipt-common-check__notice" role="status">{commonNotice}</p>}
+    </div>
     </section>
-    <ReceiptBulkTable lines={lines} ingredients={ingredients} existingLots={existingLots} supplierId={supplierId}
-      lotCodes={activeLotCodes} onChange={change}
-      onDelete={key=>setLines(items=>items.filter(item=>item.key!==key))}
-      onAdd={()=>{
-        if(lines.length>=MAX_RECEIPT_LINES)return
-        setLines(items=>{
-          const used=new Set(items.map(item=>item.key))
-          const free=Array.from({length:MAX_RECEIPT_LINES},(_,index)=>index+1).find(key=>!used.has(key))
-          return free?[...items,blank(free)]:items
-        })
-      }}/>
-    {lotPreviews.isError&&!activeLotCodes.length&&<p role="alert" className="receipt-simple__hint">Không lấy được mã lô tự động. Bản nháp vẫn được giữ trên thiết bị; hãy kết nối mạng rồi thử lại trước khi lưu.</p>}
-    <p className="receipt-simple__hint">Mỗi lô mới được cấp mã tự động; số lượng hàng giao mặc định bằng số lượng nhập. Chỉ dùng <strong>Ngoại lệ</strong> khi một dòng có thông tin riêng hoặc cần nhập bổ sung lô cũ.</p>
+    <section className="receipt-design-card receipt-design-card--inspection">
+      <div className="receipt-design-card__heading"><span className="receipt-design-card__step">04</span><div><h4>Biên bản & minh chứng</h4><p>Đối chiếu điều kiện nhận hàng và bổ sung chứng từ trước khi ghi sổ.</p></div></div>
     <StockInspectionFields kind="RECEIPT" value={inspection} onChange={setInspection}/>
     <StockEvidenceFields kind="RECEIPT" value={evidences} onChange={setEvidences}/>
-    <div className="supply-form-footer">
-      <strong>Tổng tiền hàng: {cash(sum)}</strong>
+    </section>
+    <div className="supply-form-footer receipt-design-footer">
+      <div className="receipt-design-footer__summary"><small>TỔNG GIÁ TRỊ PHIẾU NHẬP</small><strong>{cash(sum)}</strong><span>{lines.length} dòng nguyên liệu · Chỉ ghi sổ khi kiểm nhận đạt</span></div>
+      <button type="button" className="outline" disabled={busy} onClick={()=>{
+        const snapshot=pendingDraft.current
+        if(!snapshot || !saveReceiptDraft(draftKey,snapshot)){setDraftError('Không lưu được bản nháp trên thiết bị.');return}
+        setLastSaved(snapshot.savedAt);setDraftError('')
+      }}>Lưu nháp</button>
       <button type="submit" className="primary" disabled={busy||!ingredients.length||!suppliers.some(item=>item.status==='ACTIVE')||!evidences.some(x=>x.category==='DELIVERY_NOTE')||!evidences.some(x=>x.category==='LOT_PHOTO')}>Xác nhận phiếu nhập</button>
     </div>
   </form>
