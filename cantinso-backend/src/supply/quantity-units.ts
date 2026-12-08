@@ -8,7 +8,14 @@ const unitInfo: Record<string,{family:'mass'|'volume';factor:number;label:string
   mg:{family:'mass',factor:0.001,label:'mg'},
   g:{family:'mass',factor:1,label:'g'},
   kg:{family:'mass',factor:1000,label:'kg'},
+  dag:{family:'mass',factor:10,label:'dag'},
+  hg:{family:'mass',factor:100,label:'hg'},
+  'yến':{family:'mass',factor:10000,label:'yến'},
+  'tạ':{family:'mass',factor:100000,label:'tạ'},
+  'tấn':{family:'mass',factor:1000000,label:'tấn'},
   ml:{family:'volume',factor:1,label:'ml'},
+  cl:{family:'volume',factor:10,label:'cl'},
+  dl:{family:'volume',factor:100,label:'dl'},
   l:{family:'volume',factor:1000,label:'lít'},
   'lít':{family:'volume',factor:1000,label:'lít'},
   lit:{family:'volume',factor:1000,label:'lít'},
@@ -18,8 +25,8 @@ export function unitOptions(base:string):string[]{
   const key=unitText(base);
   const record=unitInfo[key];
   if(!record)return [base];
-  if(record.family==='mass')return key==='mg'?['mg','g','kg']:['g','kg'];
-  return ['ml','lít'];
+  if(record.family==='mass')return ['mg','g','dag','hg','kg','yến','tạ','tấn'];
+  return ['ml','cl','dl','lít'];
 }
 export function canonicalQuantity(value:unknown, selected:unknown, canonical:string, options?:{allowZero?:boolean}){
   const number=Number(value);
