@@ -39,6 +39,9 @@ export class SupplyController {
   saveMaterialPrice(@CurrentUser() user:AuthUser,@Param('kitchenId') kitchenId:string,@Param('ingredientId') ingredientId:string,@Body() body:unknown){
     return this.service.saveMaterialPrice(user,kitchenId,ingredientId,body);
   }
+  @Get(':kitchenId/ingredients/next-code')
+  @Roles('CENTRAL_KITCHEN','SCHOOL_KITCHEN')
+  nextMaterialCode(@CurrentUser() user:AuthUser,@Param('kitchenId') kitchenId:string){return this.service.previewMaterialCode(user,kitchenId);}
   @Post(':kitchenId/ingredients')
   @Roles('CENTRAL_KITCHEN','SCHOOL_KITCHEN')
   createMaterial(@CurrentUser() user:AuthUser,@Param('kitchenId') kitchenId:string,@Body() body:unknown){return this.service.createMaterial(user,kitchenId,body);}
