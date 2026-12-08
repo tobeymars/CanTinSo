@@ -63,6 +63,19 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
       if(!completed.current&&!skipNextSave.current&&snapshot)saveReceiptDraft(draftKey,snapshot)
     }
   },[draftKey,supplierId,description,lines,inspection,activeLotCodes])
+  useEffect(()=>{
+    if(!draftKey)return
+    const flush=()=>{
+      if(!completed.current&&pendingDraft.current)saveReceiptDraft(draftKey,pendingDraft.current)
+    }
+    const onVisibility=()=>{if(document.visibilityState==='hidden')flush()}
+    window.addEventListener('pagehide',flush)
+    document.addEventListener('visibilitychange',onVisibility)
+    return ()=>{
+      window.removeEventListener('pagehide',flush)
+      document.removeEventListener('visibilitychange',onVisibility)
+    }
+  },[draftKey])
   function discardDraft(){
     if(!window.confirm('Xóa bản nháp phiếu nhập hiện tại và nhập lại từ đầu?'))return
     skipNextSave.current=true
