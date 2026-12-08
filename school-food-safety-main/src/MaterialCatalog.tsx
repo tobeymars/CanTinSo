@@ -3,9 +3,28 @@ import type { FormEvent } from 'react'
 import type { SupplyIngredient } from './lib/supplyApi'
 import { createSupplyMaterial,saveSupplyMaterialPrice } from './lib/supplyApi'
 import { formatMoneyInput,parseMoneyInput } from './lib/moneyInput'
+import { convertReceiptQuantity,preferredReceiptUnit,receiptUnitOptions } from './lib/supervisionUnits'
 
 const groups=['Gia vị','Dầu ăn','Nước chấm','Phụ liệu thực phẩm','Nguyên liệu thực phẩm','Khác'] as const
 const units=['kg','g','lít','ml','tấn','tạ','yến','hg','dag','dl','cl','mg']
+const priceUnits=(unit:string)=>receiptUnitOptions(unit)
+const defaultPriceUnit=(unit:string)=>preferredReceiptUnit(unit)
+const displayPrice=(price:string|undefined|null,unit:string)=>{
+ if(!price)return ''
+ const preferred=defaultPriceUnit(unit)
+ const quantity=convertReceiptQuantity(1,preferred,unit)
+ return quantity===null?'':String(Number((Number(price)*quantity).toFixed(6)))
+}
+const canonicalPrice=(price:string,fromUnit:string,stockUnit:string)=>{
+ if(!price)return ''
+ const factor=convertReceiptQuantity(1,stockUnit,fromUnit)
+ if(factor===null)throw new Error('Đơn vị tính giá không tương thích với đơn vị kho.')
+ const amount=Number(price)*factor
+ if(!Number.isFinite(amount)||amount<=0||amount>999999999999)throw new Error('Đơn giá không hợp lệ.')
+ const rounded=Number(amount.toFixed(6))
+ if(rounded<=0)throw new Error('Giá quy đổi quá nhỏ để lưu. Vui lòng chọn đơn vị tính giá nhỏ hơn hoặc tăng độ chính xác.')
+ return String(rounded)
+}
 const normalize=(v:string)=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLocaleLowerCase('vi')
 export default function MaterialCatalog({kitchenId,items,canEdit,onCreated}:{
  kitchenId:string;items:SupplyIngredient[];canEdit:boolean;onCreated:()=>Promise<unknown>
@@ -16,9 +35,10 @@ export default function MaterialCatalog({kitchenId,items,canEdit,onCreated}:{
  const [saving,setSaving]=useState(false)
  const [error,setError]=useState('')
  const [notice,setNotice]=useState('')
- const [form,setForm]=useState({code:'',name:'',unit:'kg',category:'Gia vị',unitPrice:''})
+ const [form,setForm]=useState({code:'',name:'',unit:'kg',category:'Gia vị',unitPrice:'',priceUnit:'kg'})
  const [editingPrice,setEditingPrice]=useState<string|null>(null)
  const [priceDraft,setPriceDraft]=useState('')
+ const [priceUnit,setPriceUnit]=useState('kg')
  const [page,setPage]=useState(1)
  const filtered=useMemo(()=>items.filter(item=>(!category||item.category===category)&&
   normalize(item.code+' '+item.name+' '+(item.category??'')).includes(normalize(search.trim()))),[items,search,category])
@@ -29,17 +49,20 @@ export default function MaterialCatalog({kitchenId,items,canEdit,onCreated}:{
   setSaving(true);setError('');setNotice('')
   try{
    const added=await createSupplyMaterial(kitchenId,form)
-   if(form.unitPrice){await saveSupplyMaterialPrice(kitchenId,added.id,form.unitPrice)}
+   if(form.unitPrice){await saveSupplyMaterialPrice(kitchenId,added.id,canonicalPrice(form.unitPrice,form.priceUnit,form.unit))}
    await onCreated()
    setNotice('Đã thêm nguyên vật liệu vào danh mục. Có thể chọn ngay khi tạo phiếu nhập kho.')
-   setForm({code:'',name:'',unit:'kg',category:'Gia vị',unitPrice:''});setAdding(false)
+   setForm({code:'',name:'',unit:'kg',category:'Gia vị',unitPrice:'',priceUnit:'kg'});setAdding(false)
   }catch(e){setError(e instanceof Error?e.message:'Không lưu được nguyên vật liệu.')}
   finally{setSaving(false)}
  }
  async function savePrice(ingredientId:string){
   if(saving)return
   setSaving(true);setError('');setNotice('')
-  try{await saveSupplyMaterialPrice(kitchenId,ingredientId,priceDraft);await onCreated();setEditingPrice(null);setPriceDraft('');setNotice('Đã cập nhật đơn giá mặc định của nguyên vật liệu.')}
+  try{
+   const item=items.find(row=>row.id===ingredientId)
+   if(!item)throw new Error('Không tìm thấy nguyên vật liệu.')
+   await saveSupplyMaterialPrice(kitchenId,ingredientId,canonicalPrice(priceDraft,priceUnit,item.unit));await onCreated();setEditingPrice(null);setPriceDraft('');setNotice('Đã cập nhật đơn giá mặc định của nguyên vật liệu.')}
   catch(e){setError(e instanceof Error?e.message:'Không cập nhật được đơn giá.')}
   finally{setSaving(false)}
  }
@@ -73,21 +96,26 @@ export default function MaterialCatalog({kitchenId,items,canEdit,onCreated}:{
     </label>
     <label className="material-catalog__field">
      <span>Đơn vị kho *</span>
-     <select value={form.unit} onChange={e=>setForm(f=>({...f,unit:e.target.value}))}>
+     <select value={form.unit} onChange={e=>setForm(f=>({...f,unit:e.target.value,priceUnit:defaultPriceUnit(e.target.value),unitPrice:''}))}>
       {units.map(unit=><option key={unit}>{unit}</option>)}
      </select>
     </label>
     <label className="material-catalog__field">
-     <span>Giá mặc định (đ/{form.unit})</span>
+     <span>Giá mặc định (VND)</span>
      <input inputMode="decimal" value={formatMoneyInput(form.unitPrice)}
       onChange={e=>setForm(f=>({...f,unitPrice:parseMoneyInput(e.target.value,6)}))}
-      placeholder="VD: 25.000"/>
+      placeholder="VD: 30.000"/>
+    </label>
+    <label className="material-catalog__field material-catalog__field--price-unit"><span>Đơn vị tính giá</span>
+     <select value={form.priceUnit} onChange={e=>setForm(f=>({...f,priceUnit:e.target.value}))}>
+      {priceUnits(form.unit).map(unit=><option key={unit} value={unit}>{unit}</option>)}
+     </select>
     </label>
     <div className="material-catalog__actions">
      <button className="primary" type="submit" disabled={saving}>{saving?'Đang lưu...':'Thêm nguyên vật liệu'}</button>
     </div>
    </div>
-   <p className="material-catalog__form-hint">Đơn giá tự điền khi chọn nguyên vật liệu vào phiếu nhập mới; vẫn có thể chỉnh theo giá mua thực tế.</p>
+   <p className="material-catalog__form-hint">{form.unitPrice?`Giá quy đổi: ${formatMoneyInput(canonicalPrice(form.unitPrice,form.priceUnit,form.unit))} đ/${form.unit}. `:''}Giá sẽ tự điền khi tạo phiếu nhập mới và vẫn có thể điều chỉnh.</p>
    {error&&<p className="material-catalog__error" role="alert">{error}</p>}
   </form>}
   {error&&!adding&&<p className="material-catalog__error" role="alert">{error}</p>}
@@ -102,9 +130,11 @@ export default function MaterialCatalog({kitchenId,items,canEdit,onCreated}:{
     <td>{item.code}</td><td>{item.name}</td><td>{item.category||'Chưa phân nhóm'}</td><td>{item.unit}</td><td>{item.defaultUnitPrice?Number(item.defaultUnitPrice).toLocaleString('vi-VN',{maximumFractionDigits:6})+' đ / '+item.unit:'Chưa thiết lập'}</td>
     <td>{canEdit&&(editingPrice===item.id?<div className="material-catalog__price-editor">
       <input aria-label={'Đơn giá '+item.name} inputMode="decimal" value={formatMoneyInput(priceDraft)} onChange={e=>setPriceDraft(parseMoneyInput(e.target.value,6))} placeholder="Đơn giá" />
+      <select aria-label={'Đơn vị tính giá '+item.name} value={priceUnit} onChange={e=>setPriceUnit(e.target.value)}>{priceUnits(item.unit).map(unit=><option key={unit} value={unit}>{unit}</option>)}</select>
+      {priceDraft&&<small className="material-catalog__converted">Quy đổi: {formatMoneyInput(canonicalPrice(priceDraft,priceUnit,item.unit))} đ/{item.unit}</small>}
       <button type="button" className="primary" disabled={saving||!priceDraft||Number(priceDraft)<=0} onClick={()=>void savePrice(item.id)}>{saving?'Đang lưu...':'Lưu giá mới'}</button>
       <button type="button" className="outline" disabled={saving} onClick={()=>setEditingPrice(null)}>Hủy</button>
-     </div>:<button type="button" className="outline" onClick={()=>{setEditingPrice(item.id);setPriceDraft(item.defaultUnitPrice??'');setError('')}}>{item.defaultUnitPrice?'Cập nhật giá':'Thiết lập giá'}</button>)}</td>
+     </div>:<button type="button" className="outline" onClick={()=>{setEditingPrice(item.id);setPriceUnit(defaultPriceUnit(item.unit));setPriceDraft(displayPrice(item.defaultUnitPrice,item.unit));setError('')}}>{item.defaultUnitPrice?'Cập nhật giá':'Thiết lập giá'}</button>)}</td>
    </tr>)}
    {filtered.length===0&&<tr><td colSpan={6}>Chưa có mặt hàng phù hợp. Chọn “Thêm nguyên vật liệu” để tạo mới.</td></tr>}
    </tbody>
