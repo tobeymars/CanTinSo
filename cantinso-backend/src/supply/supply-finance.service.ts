@@ -84,19 +84,8 @@ export class SupplyFinanceService {
     if(ingredientIds.some(id=>!uuid(id)))throw new BadRequestException('Cần chọn nguyên liệu hợp lệ từ danh mục.');
     const ingredients=await this.prisma.ingredient.findMany({where:{id:{in:ingredientIds}},select:{id:true,unit:true}});
     if(ingredients.length!==ingredientIds.length)throw new BadRequestException('Nguyên liệu không hợp lệ.');
-    // Product is an optional commercial SKU. Legacy ingredient-only receipts remain valid.
-    const productIds=[...new Set(inputLines.map((line:any)=>line?.productId).filter((id:unknown)=>id!==null&&id!==undefined&&id!==''))];
-    if(productIds.some(id=>!uuid(id)))throw new BadRequestException('Mã sản phẩm không hợp lệ.');
-    const products=productIds.length?await this.prisma.product.findMany({
-      where:{id:{in:productIds as string[]},kitchenId,isActive:true},
-      select:{id:true,ingredientId:true},
-    }):[];
-    if(products.length!==productIds.length)throw new BadRequestException('Sản phẩm không thuộc danh mục đang hoạt động của bếp.');
     const lines=inputLines.map((line:any)=>{
       const ingredient=ingredients.find(item=>item.id===line.ingredientId)!;
-      const productId=typeof line.productId==='string'&&line.productId?line.productId:null;
-      if(productId&&products.find(product=>product.id===productId)?.ingredientId!==line.ingredientId)
-        throw new BadRequestException('Sản phẩm được chọn không liên kết với nguyên liệu của dòng nhập.');
       const lotCode=code(warehouseCodeOrGenerate(line?.lotCode,'lot'),'Mã lô',100);
       const manufacturerLotCode=code(line?.manufacturerLotCode,'Mã lô nhà sản xuất',100,false)||null;
       const entered=canonicalQuantity(line?.quantity,line?.unit,ingredient.unit);
@@ -114,7 +103,7 @@ export class SupplyFinanceService {
       const unitPrice=unitPriceMoney(line?.unitPrice);
       const amount=Number(new Prisma.Decimal(entered.enteredQuantity).mul(unitPrice).toDecimalPlaces(0,Prisma.Decimal.ROUND_HALF_UP));
       if(!Number.isSafeInteger(amount)||amount>1000000000000)throw new BadRequestException('Thành tiền vượt giới hạn.');
-      return {ingredientId:line.ingredientId as string,productId,lotCode,manufacturerLotCode,quantity:entered.quantity,enteredQuantity:entered.enteredQuantity,enteredUnit:entered.enteredUnit,
+      return {ingredientId:line.ingredientId as string,lotCode,manufacturerLotCode,quantity:entered.quantity,enteredQuantity:entered.enteredQuantity,enteredUnit:entered.enteredUnit,
         deliveredQuantity:delivered.quantity,rejectedQuantity,rejectionReason,origin,producer,
         packagingStatus:'PASS',sensoryStatus:'PASS',unitPrice,amount,expiryDate:parseDate(line?.expiryDate),storageLocation:code(line?.storageLocation,'Vị trí lưu',120,false)||null};
     });
@@ -133,7 +122,7 @@ export class SupplyFinanceService {
         const voucher=await tx.stockVoucher.create({data:{
           kitchenId,number,kind:'RECEIPT',receiptId:receipt.id,
           inspection:{...inspection,lineInspections:lines.map(line=>({
-            ingredientId:line.ingredientId,productId:line.productId,lotCode:line.lotCode,manufacturerLotCode:line.manufacturerLotCode,origin:line.origin,producer:line.producer,
+            ingredientId:line.ingredientId,lotCode:line.lotCode,manufacturerLotCode:line.manufacturerLotCode,origin:line.origin,producer:line.producer,
             deliveredQuantity:line.deliveredQuantity,acceptedQuantity:line.quantity,rejectedQuantity:line.rejectedQuantity,
             rejectionReason:line.rejectionReason,packagingStatus:line.packagingStatus,sensoryStatus:line.sensoryStatus,
           }))},postedById:user.sub,
@@ -146,7 +135,7 @@ export class SupplyFinanceService {
           const ingredient=ingredients.find(x=>x.id===line.ingredientId)!;
           const existing=await tx.inventoryLot.findUnique({
             where:{kitchenId_lotCode:{kitchenId,lotCode:line.lotCode}},
-            select:{id:true,ingredientId:true,productId:true,supplierId:true,unit:true,expiryDate:true,
+            select:{id:true,ingredientId:true,supplierId:true,unit:true,expiryDate:true,
               storageLocation:true,status:true,quantity:true,remainingQty:true},
           });
           let lot:{id:string};
@@ -157,8 +146,6 @@ export class SupplyFinanceService {
               (existing.expiryDate?.toISOString().slice(0,10)??null)!==(line.expiryDate?.toISOString().slice(0,10)??null)||
               (existing.storageLocation??'')!==(line.storageLocation??''))
               throw new ConflictException('Mã lô '+line.lotCode+' đã tồn tại nhưng nguyên liệu, nhà cung cấp, hạn dùng hoặc vị trí không khớp. Không tự động gộp.');
-            if(line.productId&&existing.productId&&line.productId!==existing.productId)
-              throw new ConflictException('Mã lô '+line.lotCode+' đã gắn với sản phẩm khác; không được đổi sản phẩm khi nhập bổ sung.');
             if(existing.status!=='AVAILABLE' || Number(existing.remainingQty)<=0)
               throw new ConflictException('Lô '+line.lotCode+' đã hết tồn, cách ly hoặc ngừng sử dụng; không thể nhập bổ sung tự động.');
             // Nguồn gốc / nhà sản xuất phải trùng dữ liệu kiểm nhận từ phiếu nhập trước.
@@ -176,14 +163,13 @@ export class SupplyFinanceService {
               throw new ConflictException('Không xác minh được nguồn gốc hoặc nhà sản xuất trùng với lô '+line.lotCode+'. Không cho phép cộng gộp.');
             const updated=await tx.inventoryLot.updateMany({
               where:{id:existing.id,kitchenId,status:'AVAILABLE',quantity:existing.quantity,remainingQty:existing.remainingQty},
-              data:{quantity:{increment:line.quantity},remainingQty:{increment:line.quantity},
-                ...(!existing.productId&&line.productId?{productId:line.productId}:{})},
+              data:{quantity:{increment:line.quantity},remainingQty:{increment:line.quantity}},
             });
             if(updated.count!==1)throw new ConflictException('Tồn lô vừa thay đổi. Hãy tải lại phiếu nhập.');
             lot={id:existing.id};
           }else{
             lot=await tx.inventoryLot.create({data:{
-              kitchenId,supplierId,ingredientId:line.ingredientId,productId:line.productId,lotCode:line.lotCode,
+              kitchenId,supplierId,ingredientId:line.ingredientId,lotCode:line.lotCode,
               quantity:line.quantity,remainingQty:line.quantity,unit:ingredient.unit,
               expiryDate:line.expiryDate,storageLocation:line.storageLocation,
             }});
@@ -192,7 +178,7 @@ export class SupplyFinanceService {
             receiptId:receipt.id,lotId:lot.id,quantity:line.quantity,enteredQuantity:line.enteredQuantity,enteredUnit:line.enteredUnit,unitPrice:line.unitPrice,amount:line.amount,
           }});
           await tx.traceEvent.create({data:{lotId:lot.id,eventType:'RECEIVED',actorId:user.sub,
-            description:'Nhập kho theo phiếu '+number,metadata:{kind:'RECEIPT',productId:line.productId,manufacturerLotCode:line.manufacturerLotCode,receiptId:receipt.id,voucherId:voucher.id,voucherNumber:number,receiptNumber:number,quantity:line.quantity,unit:ingredient.unit,enteredQuantity:line.enteredQuantity,enteredUnit:line.enteredUnit,topUp:!!existing,beforeQty:balanceBefore,afterQty:Math.round((balanceBefore+line.quantity)*1000)/1000}}});
+            description:'Nhập kho theo phiếu '+number,metadata:{kind:'RECEIPT',manufacturerLotCode:line.manufacturerLotCode,receiptId:receipt.id,voucherId:voucher.id,voucherNumber:number,receiptNumber:number,quantity:line.quantity,unit:ingredient.unit,enteredQuantity:line.enteredQuantity,enteredUnit:line.enteredUnit,topUp:!!existing,beforeQty:balanceBefore,afterQty:Math.round((balanceBefore+line.quantity)*1000)/1000}}});
         }
         return {id:receipt.id,number,total,lines:lines.length,voucherId:voucher.id,evidenceCount:evidences.length};
       });
