@@ -1583,3 +1583,57 @@ dialog.supply-receipt-modal.supply-receipt-modal--wide:not([open]){
 @media(max-width:640px){
   .receipt-draft-bar>button{width:100%;white-space:normal}
 }
+
+
+/* Compact stock inspection form: scoped to warehouse receipt, issue and return. */
+.supply-workspace .stock-audit-fieldset{
+  gap:10px!important;
+  padding:12px 14px!important;
+  margin:8px 0!important;
+}
+.supply-workspace .stock-audit-fieldset legend{font-size:13px;padding:0 6px}
+.supply-workspace .stock-audit-fieldset .supply-form-grid{
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:9px 12px!important;
+}
+.supply-workspace .stock-audit-fieldset label{gap:4px;line-height:1.35}
+.supply-workspace .stock-audit-fieldset input:not([type="checkbox"]):not([type="file"]),
+.supply-workspace .stock-audit-fieldset textarea{min-height:36px;padding:7px 10px}
+.supply-workspace .stock-audit-fieldset p.muted{margin:0!important;font-size:12px;line-height:1.45}
+.supply-workspace .stock-audit-fieldset .stock-audit-checks{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:7px 10px!important;
+}
+.supply-workspace .stock-audit-fieldset .stock-audit-checks label{
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  min-height:36px!important;
+  padding:7px 10px!important;
+  margin:0!important;
+  gap:9px!important;
+  text-align:left!important;
+  font-size:12px;
+  line-height:1.35;
+}
+.supply-workspace .stock-audit-fieldset .stock-audit-checks input[type="checkbox"]{
+  display:block!important;
+  flex:0 0 auto!important;
+  width:16px!important;
+  height:16px!important;
+  margin:0!important;
+}
+.supply-workspace .stock-audit-fieldset textarea{min-height:42px;resize:vertical}
+@media(max-width:900px){
+  .supply-workspace .stock-audit-fieldset .supply-form-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  }
+}
+@media(max-width:650px){
+  .supply-workspace .stock-audit-fieldset .supply-form-grid,
+  .supply-workspace .stock-audit-fieldset .stock-audit-checks{
+    grid-template-columns:1fr!important;
+  }
+  .supply-workspace .stock-audit-fieldset{padding:11px!important}
+}
