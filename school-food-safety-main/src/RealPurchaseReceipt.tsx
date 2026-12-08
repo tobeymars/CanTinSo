@@ -17,8 +17,6 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
   execute:(action:()=>Promise<unknown>,success:string)=>Promise<void>;onSaved:()=>void;error?:string;
 }){
   const [supplierId,setSupplierId]=useState('')
-  const [invoiceNumber,setInvoiceNumber]=useState('')
-  const [reference,setReference]=useState('')
   const [description,setDescription]=useState('')
   const [inspection,setInspection]=useState(emptyInspection)
   const [evidences,setEvidences]=useState<StockEvidenceInput[]>([])
@@ -55,11 +53,11 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
         if(Number(line.deliveredQuantity)<Number(line.quantity))throw new Error('Số hàng giao không được thấp hơn số hàng chấp nhận nhập.')
         if(Number(line.deliveredQuantity)>Number(line.quantity)&&line.rejectionReason.trim().length<10)throw new Error('Cần nêu lý do chênh lệch hàng giao và thực nhập tối thiểu 10 ký tự.')
       }
-      await createSupplyPurchase(kitchenId,{number:'',supplierId,invoiceNumber,reference,description,
-        inspection:{...inspection,documentNumber:invoiceNumber||reference||''},evidences,
+      await createSupplyPurchase(kitchenId,{number:'',supplierId,description,
+        inspection:{...inspection,documentNumber:''},evidences,
         lines:lines.map(line=>({ingredientId:line.ingredientId,lotCode:line.lotCode,manufacturerLotCode:line.manufacturerLotCode,quantity:Number(line.quantity),deliveredQuantity:Number(line.deliveredQuantity),rejectionReason:line.rejectionReason,origin:line.origin,producer:line.producer,packagingStatus:line.packagingStatus,sensoryStatus:line.sensoryStatus,unit:line.unit,
           unitPrice:Number(line.unitPrice),expiryDate:line.expiryDate,storageLocation:line.storageLocation}))})
-      setSupplierId('');setInvoiceNumber('');setReference('');setDescription('');setLines([blank(1)]);setNextId(2);setInspection(emptyInspection());setEvidences([]);onSaved()
+      setSupplierId('');setDescription('');setLines([blank(1)]);setNextId(2);setInspection(emptyInspection());setEvidences([]);onSaved()
     },'Đã ghi sổ nhập kho kèm biên bản kiểm nhận, ảnh và chứng từ.')
   }
   if(!canEdit)return <p className="muted">Bạn chỉ có quyền xem phiếu nhập, không được tạo chứng từ.</p>
@@ -71,8 +69,6 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
     <div className="supply-form-grid supply-purchase-meta">
       <label>Số phiếu nhập (tự động)<input disabled value="Tự sinh khi xác nhận" readOnly aria-label="Số phiếu nhập được hệ thống tự tạo"/></label>
       <label>Nhà cung cấp *<select required value={supplierId} onChange={e=>setSupplierId(e.target.value)}><option value="">Chọn nhà cung cấp</option>{suppliers.filter(item=>item.status==='ACTIVE').map(item=><option value={item.id} key={item.id}>{item.code} · {item.name}</option>)}</select></label>
-      <label>Số hóa đơn<input value={invoiceNumber} maxLength={100} onChange={e=>setInvoiceNumber(e.target.value)}/></label>
-      <label>Tham chiếu / phiếu giao<input value={reference} maxLength={100} onChange={e=>setReference(e.target.value)}/></label>
       <label>Diễn giải<input value={description} maxLength={500} onChange={e=>setDescription(e.target.value)}/></label>
     </div>
     <div className="supply-section-heading">
