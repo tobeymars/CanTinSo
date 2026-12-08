@@ -49,13 +49,45 @@ export default function MaterialCatalog({kitchenId,items,canEdit,onCreated}:{
    {canEdit&&<button className="primary" type="button" onClick={()=>{setAdding(x=>!x);setError('')}}>{adding?'Đóng biểu mẫu':'+ Thêm nguyên vật liệu'}</button>}
   </header>
   {notice&&<p role="status" className="material-catalog__success">{notice}</p>}
-  {adding&&canEdit&&<form className="material-catalog__form" onSubmit={save}>
-   <label>Mã nguyên vật liệu *<input required maxLength={40} value={form.code} placeholder="VD: GV-DAUAN" onChange={e=>setForm(f=>({...f,code:e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g,'')}))}/></label>
-   <label>Tên nguyên vật liệu *<input required minLength={2} maxLength={160} value={form.name} placeholder="VD: Dầu ăn thực vật" onChange={e=>setForm(f=>({...f,name:e.target.value}))}/></label>
-   <label>Nhóm *<select value={form.category} onChange={e=>setForm(f=>({...f,category:e.target.value}))}>{groups.map(group=><option key={group}>{group}</option>)}</select></label>
-   <label>Đơn vị kho *<select value={form.unit} onChange={e=>setForm(f=>({...f,unit:e.target.value}))}>{units.map(unit=><option key={unit}>{unit}</option>)}</select></label>
-   <label>Đơn giá mặc định (đ/đơn vị kho)<input inputMode="decimal" value={formatMoneyInput(form.unitPrice)} onChange={e=>setForm(f=>({...f,unitPrice:parseMoneyInput(e.target.value,6)}))} placeholder="VD: 25.000"/></label>
-   <button className="primary" type="submit" disabled={saving}>{saving?'Đang lưu...':'Lưu vào danh mục'}</button>
+  {adding&&canEdit&&<form className="material-catalog__form material-catalog__form--better" onSubmit={save}>
+   <div className="material-catalog__form-header">
+    <h4>Thêm nguyên vật liệu mới</h4>
+    <p>Khai báo thông tin và giá tham khảo một lần để sử dụng khi nhập kho.</p>
+   </div>
+   <div className="material-catalog__form-grid">
+    <label className="material-catalog__field material-catalog__field--wide">
+     <span>Mã nguyên vật liệu *</span>
+     <input required maxLength={40} value={form.code} placeholder="VD: GV-DAUAN"
+      onChange={e=>setForm(f=>({...f,code:e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g,'')}))}/>
+    </label>
+    <label className="material-catalog__field material-catalog__field--wide">
+     <span>Tên nguyên vật liệu *</span>
+     <input required minLength={2} maxLength={160} value={form.name} placeholder="VD: Dầu ăn thực vật"
+      onChange={e=>setForm(f=>({...f,name:e.target.value}))}/>
+    </label>
+    <label className="material-catalog__field">
+     <span>Nhóm *</span>
+     <select value={form.category} onChange={e=>setForm(f=>({...f,category:e.target.value}))}>
+      {groups.map(group=><option key={group}>{group}</option>)}
+     </select>
+    </label>
+    <label className="material-catalog__field">
+     <span>Đơn vị kho *</span>
+     <select value={form.unit} onChange={e=>setForm(f=>({...f,unit:e.target.value}))}>
+      {units.map(unit=><option key={unit}>{unit}</option>)}
+     </select>
+    </label>
+    <label className="material-catalog__field">
+     <span>Giá mặc định (đ/{form.unit})</span>
+     <input inputMode="decimal" value={formatMoneyInput(form.unitPrice)}
+      onChange={e=>setForm(f=>({...f,unitPrice:parseMoneyInput(e.target.value,6)}))}
+      placeholder="VD: 25.000"/>
+    </label>
+    <div className="material-catalog__actions">
+     <button className="primary" type="submit" disabled={saving}>{saving?'Đang lưu...':'Thêm vào danh mục'}</button>
+    </div>
+   </div>
+   <p className="material-catalog__form-hint">Giá mặc định là giá tham khảo cho phiếu nhập mới; bạn có thể điều chỉnh theo giá thực tế.</p>
    {error&&<p className="material-catalog__error" role="alert">{error}</p>}
   </form>}
   {error&&!adding&&<p className="material-catalog__error" role="alert">{error}</p>}
