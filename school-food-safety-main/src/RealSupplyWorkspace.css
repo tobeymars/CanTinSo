@@ -2414,3 +2414,36 @@ dialog.supply-receipt-modal.supply-receipt-modal--wide:not([open]){
   padding:0!important;
   vertical-align:middle!important;
 }
+
+
+/* Show delivered vs accepted quantity side by side in purchase receipts. */
+.supply-workspace .receipt-design-card--lines .receipt-simple__table{
+  min-width:1360px;
+}
+.supply-workspace .receipt-design-card--lines .receipt-simple__table th:nth-child(5),
+.supply-workspace .receipt-design-card--lines .receipt-simple__table th:nth-child(6){
+  width:128px;
+}
+.supply-workspace .receipt-design-card--lines .receipt-simple__table th:nth-child(7){width:110px}
+.supply-workspace .receipt-design-card--lines .receipt-simple__table th:nth-child(8){width:125px}
+.supply-workspace .receipt-design-card--lines .receipt-simple__table th:nth-child(9){width:125px}
+.supply-workspace .receipt-design-card--lines .receipt-simple__table th:nth-child(10){width:165px}
+.supply-workspace .receipt-design-card--lines .receipt-simple__table td:nth-child(5) input,
+.supply-workspace .receipt-design-card--lines .receipt-simple__table td:nth-child(6) input{
+  font-variant-numeric:tabular-nums;
+}
+.supply-workspace .receipt-design-card--lines .receipt-simple__table input[aria-invalid="true"]{
+  border-color:#d87667!important;
+  background:#fff7f5!important;
+}
+.receipt-simple__quantity-error,
+.receipt-simple__quantity-difference{
+  display:inline-block;
+  padding:3px 6px;
+  border-radius:6px;
+  font-size:10px;
+  font-weight:700;
+  white-space:nowrap;
+}
+.receipt-simple__quantity-error{background:#fff0ed;color:#9d352b}
+.receipt-simple__quantity-difference{background:#fff5dc;color:#80571d}
