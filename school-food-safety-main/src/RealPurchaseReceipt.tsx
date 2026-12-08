@@ -116,6 +116,7 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
         </div>
         <button type="button" className="outline" disabled={lines.length>=MAX_RECEIPT_LINES} onClick={()=>{
           setLines(items=>[...items,blank(nextId)]);setNextId(nextId+1)
+          if(lines.length>=15)setEntryMode('bulk')
         }}><Plus size={15}/> Thêm dòng</button>
       </div>
     </div>
