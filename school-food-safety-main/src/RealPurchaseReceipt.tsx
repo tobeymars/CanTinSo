@@ -167,7 +167,7 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
       </div>
       <button type="button" className="outline" onClick={discardDraft} disabled={busy}>Xóa nháp · Nhập mới</button>
     </div>
-    {draftError&&<p className="receipt-draft-error" role="alert">{draftError}</p>
+    {draftError&&<p className="receipt-draft-error" role="alert">{draftError}</p>}
     {error && <div role="alert" className="supply-receipt-inline-error" style={{padding:'12px 14px',border:'1px solid #efb9a8',borderRadius:10,background:'#fff5f0',color:'#9a3412',fontWeight:650,margin:'10px 0 16px',lineHeight:1.5}}>Không thể ghi phiếu nhập: {error}</div>}
     <p className="muted">Số phiếu nhập và mã lô được cấp tự động. Mã lô chỉ đọc; nếu cần nhập bổ sung lô cũ, hãy mở Chi tiết và chọn lô hiện có.</p>
     <p className="muted">Hỗ trợ các đơn vị khối lượng (mg, g, dag, hg, kg, yến, tạ, tấn) hoặc thể tích (ml, cl, dl, lít) tương thích với nguyên liệu. Đơn giá theo đơn vị chọn; hệ thống giữ đúng thành tiền và tồn kho chuẩn.</p>
