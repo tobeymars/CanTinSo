@@ -150,7 +150,6 @@ export function ReceiptBulkTable({lines,ingredients,existingLots,supplierId,lotC
         .map(lot=><option key={lot.id} value={lot.lotCode}>{lot.lotCode}</option>)}
       </select>
      </label>
-     <label>Số lượng hàng giao (chỉnh trong bảng)<input type="number" value={exceptionLine.deliveredQuantity} readOnly /></label>
      <label>Xuất xứ / nguồn gốc *<input required maxLength={160} value={exceptionLine.origin}
       onChange={e=>onChange(exceptionLine.key,{origin:e.target.value})}/></label>
      <label>Đơn vị sản xuất / đóng gói *<input required maxLength={160} value={exceptionLine.producer}
