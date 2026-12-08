@@ -19,7 +19,9 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
   execute:(action:()=>Promise<unknown>,success:string)=>Promise<void>;onSaved:()=>void;error?:string;
 }){
   const queryClient=useQueryClient()
-  const lotPreviews=useQuery({queryKey:['supply-lot-previews',kitchenId],queryFn:()=>getSupplyLotCodePreviews(kitchenId,MAX_RECEIPT_LINES),enabled:!!kitchenId,staleTime:Infinity})
+  // A fresh preview batch for every new receipt form, never reuse lot IDs from an older form.
+  const [lotPreviewSession]=useState(()=>Date.now()+'-'+Math.random())
+  const lotPreviews=useQuery({queryKey:['supply-lot-previews',kitchenId,lotPreviewSession],queryFn:()=>getSupplyLotCodePreviews(kitchenId,MAX_RECEIPT_LINES),enabled:!!kitchenId,staleTime:Infinity})
   const nextNumber=useQuery({queryKey:['supply-receipt-next-number',kitchenId],queryFn:()=>getNextSupplyReceiptNumber(kitchenId),enabled:!!kitchenId,staleTime:0,refetchOnWindowFocus:true})
   const [supplierId,setSupplierId]=useState('')
   const [description,setDescription]=useState('')
