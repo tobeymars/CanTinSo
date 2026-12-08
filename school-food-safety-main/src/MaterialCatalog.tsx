@@ -25,6 +25,11 @@ const canonicalPrice=(price:string,fromUnit:string,stockUnit:string)=>{
  if(rounded<=0)throw new Error('Giá quy đổi quá nhỏ để lưu. Vui lòng chọn đơn vị tính giá nhỏ hơn hoặc tăng độ chính xác.')
  return String(rounded)
 }
+const pricePreview=(price:string,fromUnit:string,stockUnit:string)=>{
+ if(!price)return ''
+ try{return formatMoneyInput(canonicalPrice(price,fromUnit,stockUnit))}
+ catch{return 'Không thể quy đổi'}
+}
 const normalize=(v:string)=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLocaleLowerCase('vi')
 export default function MaterialCatalog({kitchenId,items,canEdit,onCreated}:{
  kitchenId:string;items:SupplyIngredient[];canEdit:boolean;onCreated:()=>Promise<unknown>
@@ -48,8 +53,9 @@ export default function MaterialCatalog({kitchenId,items,canEdit,onCreated}:{
   if(saving)return
   setSaving(true);setError('');setNotice('')
   try{
+   const normalizedPrice=form.unitPrice?canonicalPrice(form.unitPrice,form.priceUnit,form.unit):''
    const added=await createSupplyMaterial(kitchenId,form)
-   if(form.unitPrice){await saveSupplyMaterialPrice(kitchenId,added.id,canonicalPrice(form.unitPrice,form.priceUnit,form.unit))}
+   if(normalizedPrice){await saveSupplyMaterialPrice(kitchenId,added.id,normalizedPrice)}
    await onCreated()
    setNotice('Đã thêm nguyên vật liệu vào danh mục. Có thể chọn ngay khi tạo phiếu nhập kho.')
    setForm({code:'',name:'',unit:'kg',category:'Gia vị',unitPrice:'',priceUnit:'kg'});setAdding(false)
@@ -115,7 +121,7 @@ export default function MaterialCatalog({kitchenId,items,canEdit,onCreated}:{
      <button className="primary" type="submit" disabled={saving}>{saving?'Đang lưu...':'Thêm nguyên vật liệu'}</button>
     </div>
    </div>
-   <p className="material-catalog__form-hint">{form.unitPrice?`Giá quy đổi: ${formatMoneyInput(canonicalPrice(form.unitPrice,form.priceUnit,form.unit))} đ/${form.unit}. `:''}Giá sẽ tự điền khi tạo phiếu nhập mới và vẫn có thể điều chỉnh.</p>
+   <p className="material-catalog__form-hint">{form.unitPrice?`Giá quy đổi: ${pricePreview(form.unitPrice,form.priceUnit,form.unit)} đ/${form.unit}. `:''}Giá sẽ tự điền khi tạo phiếu nhập mới và vẫn có thể điều chỉnh.</p>
    {error&&<p className="material-catalog__error" role="alert">{error}</p>}
   </form>}
   {error&&!adding&&<p className="material-catalog__error" role="alert">{error}</p>}
@@ -131,7 +137,7 @@ export default function MaterialCatalog({kitchenId,items,canEdit,onCreated}:{
     <td>{canEdit&&(editingPrice===item.id?<div className="material-catalog__price-editor">
       <input aria-label={'Đơn giá '+item.name} inputMode="decimal" value={formatMoneyInput(priceDraft)} onChange={e=>setPriceDraft(parseMoneyInput(e.target.value,6))} placeholder="Đơn giá" />
       <select aria-label={'Đơn vị tính giá '+item.name} value={priceUnit} onChange={e=>setPriceUnit(e.target.value)}>{priceUnits(item.unit).map(unit=><option key={unit} value={unit}>{unit}</option>)}</select>
-      {priceDraft&&<small className="material-catalog__converted">Quy đổi: {formatMoneyInput(canonicalPrice(priceDraft,priceUnit,item.unit))} đ/{item.unit}</small>}
+      {priceDraft&&<small className="material-catalog__converted">Quy đổi: {pricePreview(priceDraft,priceUnit,item.unit)} đ/{item.unit}</small>}
       <button type="button" className="primary" disabled={saving||!priceDraft||Number(priceDraft)<=0} onClick={()=>void savePrice(item.id)}>{saving?'Đang lưu...':'Lưu giá mới'}</button>
       <button type="button" className="outline" disabled={saving} onClick={()=>setEditingPrice(null)}>Hủy</button>
      </div>:<button type="button" className="outline" onClick={()=>{setEditingPrice(item.id);setPriceUnit(defaultPriceUnit(item.unit));setPriceDraft(displayPrice(item.defaultUnitPrice,item.unit));setError('')}}>{item.defaultUnitPrice?'Cập nhật giá':'Thiết lập giá'}</button>)}</td>
