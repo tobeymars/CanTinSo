@@ -27,13 +27,12 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
   const [evidences,setEvidences]=useState<StockEvidenceInput[]>([])
   const [lines,setLines]=useState<Line[]>([blank(1)])
   const [showTools,setShowTools]=useState(false)
-  const [nextId,setNextId]=useState(2)
   const lotCodeFor=(line:Line)=>line.lotCode.trim()||(lotPreviews.data?.codes[line.key-1]??'')
   const sum=lines.reduce((total,line)=>total+Math.round((Number(line.quantity)||0)*(Number(line.unitPrice)||0)),0)
   function change(key:number,patch:Partial<Line>){setLines(rows=>rows.map(line=>line.key===key?{...line,...patch}:line))}
   function importRows(parsed:Line[]){
-    setLines(parsed.map((line,index)=>({...line,key:index+1})))
-    setNextId(parsed.length+1)
+    setLines(parsed.map((line,index)=>({...line,key:index+1,
+      lotCode:existingLots.some(lot=>lot.lotCode===line.lotCode)?line.lotCode:''})))
     setShowTools(false)
   }
   function applyDefaults(data:{origin:string;producer:string;storageLocation:string;expiryDate:string;confirmed:boolean}){
@@ -85,7 +84,7 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
         lines:lines.map(line=>({ingredientId:line.ingredientId,lotCode:lotCodeFor(line),manufacturerLotCode:line.manufacturerLotCode,quantity:Number(line.quantity),deliveredQuantity:Number(line.deliveredQuantity),rejectionReason:line.rejectionReason,origin:line.origin,producer:line.producer,packagingStatus:line.packagingStatus,sensoryStatus:line.sensoryStatus,unit:line.unit,
           unitPrice:Number(line.unitPrice),expiryDate:line.expiryDate,storageLocation:line.storageLocation}))})
       await queryClient.invalidateQueries({queryKey:['supply-receipt-next-number',kitchenId]})
-      setSupplierId('');setDescription('');setLines([blank(1)]);setNextId(2);setInspection(emptyInspection());setEvidences([]);onSaved()
+      setSupplierId('');setDescription('');setLines([blank(1)]);setInspection(emptyInspection());setEvidences([]);onSaved()
     },'Đã ghi sổ nhập kho kèm biên bản kiểm nhận, ảnh và chứng từ.')
   }
   if(!canEdit)return <p className="muted">Bạn chỉ có quyền xem phiếu nhập, không được tạo chứng từ.</p>
@@ -122,7 +121,6 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
           const free=Array.from({length:MAX_RECEIPT_LINES},(_,index)=>index+1).find(key=>!used.has(key))
           return free?[...items,blank(free)]:items
         })
-        setNextId(current=>current+1)
       }}/>
     {lotPreviews.isError&&<p role="alert" className="receipt-simple__hint">Không lấy được mã lô tự động. Hãy tải lại màn hình trước khi lưu.</p>}
     <p className="receipt-simple__hint">Bấm <strong>Chi tiết / Bổ sung</strong> tại mỗi dòng để nhập xuất xứ, đơn vị sản xuất, số lượng hàng giao và xác nhận bao gói, cảm quan. Có thể dùng công cụ điền thông tin chung để tránh nhập lặp lại.</p>
