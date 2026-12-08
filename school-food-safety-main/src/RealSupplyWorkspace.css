@@ -2383,3 +2383,34 @@ dialog.supply-receipt-modal.supply-receipt-modal--wide:not([open]){
  .receipt-design-footer button{flex:1 1 auto}
  .receipt-design-card__heading p{font-size:11px}
 }
+
+
+/* Align receipt common-inspection checkbox and its label on one baseline. */
+.supply-workspace .receipt-design-card--common .receipt-common-check__confirm{
+  display:inline-flex!important;
+  flex-direction:row!important;
+  flex-wrap:nowrap!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  align-content:center!important;
+  width:auto!important;
+  min-height:24px!important;
+  margin:0!important;
+  padding:0!important;
+  gap:10px!important;
+  line-height:1.45!important;
+  text-align:left!important;
+}
+.supply-workspace .receipt-design-card--common .receipt-common-check__confirm input[type="checkbox"]{
+  appearance:auto;
+  display:block!important;
+  flex:0 0 17px!important;
+  align-self:center!important;
+  width:17px!important;
+  height:17px!important;
+  min-width:17px!important;
+  min-height:17px!important;
+  margin:0!important;
+  padding:0!important;
+  vertical-align:middle!important;
+}
