@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { FormEvent } from 'react'
-import { createSupplyPurchase, getNextSupplyReceiptNumber } from './lib/supplyApi'
+import { createSupplyPurchase, getNextSupplyReceiptNumber, getSupplyLotCodePreviews } from './lib/supplyApi'
 import type { StockEvidenceInput } from './lib/supplyApi'
 import { StockEvidenceFields,StockInspectionFields,emptyInspection } from './StockVoucherEvidenceFields'
 import type { SupplyIngredient,SupplySupplier,SupplyLot } from './lib/supplyApi'
@@ -19,6 +19,7 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
   execute:(action:()=>Promise<unknown>,success:string)=>Promise<void>;onSaved:()=>void;error?:string;
 }){
   const queryClient=useQueryClient()
+  const lotPreviews=useQuery({queryKey:['supply-lot-previews',kitchenId],queryFn:()=>getSupplyLotCodePreviews(kitchenId,MAX_RECEIPT_LINES),enabled:!!kitchenId,staleTime:Infinity})
   const nextNumber=useQuery({queryKey:['supply-receipt-next-number',kitchenId],queryFn:()=>getNextSupplyReceiptNumber(kitchenId),enabled:!!kitchenId,staleTime:0,refetchOnWindowFocus:true})
   const [supplierId,setSupplierId]=useState('')
   const [description,setDescription]=useState('')
@@ -27,6 +28,7 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
   const [lines,setLines]=useState<Line[]>([blank(1)])
   const [showTools,setShowTools]=useState(false)
   const [nextId,setNextId]=useState(2)
+  const lotCodeFor=(line:Line)=>line.lotCode.trim()||(lotPreviews.data?.codes[line.key-1]??'')
   const sum=lines.reduce((total,line)=>total+Math.round((Number(line.quantity)||0)*(Number(line.unitPrice)||0)),0)
   function change(key:number,patch:Partial<Line>){setLines(rows=>rows.map(line=>line.key===key?{...line,...patch}:line))}
   function importRows(parsed:Line[]){
@@ -48,7 +50,8 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
   function submit(event:FormEvent){
     event.preventDefault()
     void execute(async()=>{
-      const codes = lines.map(line => line.lotCode.trim()).filter(Boolean)
+      if(!lotPreviews.data?.codes?.length)throw new Error('Chưa cấp được mã lô. Hãy thử tải lại biểu mẫu.')
+      const codes = lines.map(lotCodeFor)
       const firstSeen = new Map<string, number>()
       codes.forEach((code,index) => {
         const previous = firstSeen.get(code)
@@ -79,7 +82,7 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
       }
       await createSupplyPurchase(kitchenId,{number:'',supplierId,description,
         inspection:{...inspection,documentNumber:''},evidences,
-        lines:lines.map(line=>({ingredientId:line.ingredientId,lotCode:line.lotCode,manufacturerLotCode:line.manufacturerLotCode,quantity:Number(line.quantity),deliveredQuantity:Number(line.deliveredQuantity),rejectionReason:line.rejectionReason,origin:line.origin,producer:line.producer,packagingStatus:line.packagingStatus,sensoryStatus:line.sensoryStatus,unit:line.unit,
+        lines:lines.map(line=>({ingredientId:line.ingredientId,lotCode:lotCodeFor(line),manufacturerLotCode:line.manufacturerLotCode,quantity:Number(line.quantity),deliveredQuantity:Number(line.deliveredQuantity),rejectionReason:line.rejectionReason,origin:line.origin,producer:line.producer,packagingStatus:line.packagingStatus,sensoryStatus:line.sensoryStatus,unit:line.unit,
           unitPrice:Number(line.unitPrice),expiryDate:line.expiryDate,storageLocation:line.storageLocation}))})
       await queryClient.invalidateQueries({queryKey:['supply-receipt-next-number',kitchenId]})
       setSupplierId('');setDescription('');setLines([blank(1)]);setNextId(2);setInspection(emptyInspection());setEvidences([]);onSaved()
@@ -89,8 +92,8 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
   return <form className="supply-purchase-form" onSubmit={submit}>
     <h3>Phiếu nhập nguyên liệu · nhiều dòng hàng</h3>
     {error && <div role="alert" className="supply-receipt-inline-error" style={{padding:'12px 14px',border:'1px solid #efb9a8',borderRadius:10,background:'#fff5f0',color:'#9a3412',fontWeight:650,margin:'10px 0 16px',lineHeight:1.5}}>Không thể ghi phiếu nhập: {error}</div>}
-    <p className="muted">Mã phiếu nhập và mã lô mới do hệ thống tự tạo khi lưu. Chỉ nhập mã lô nếu muốn cộng bổ sung vào một lô đã có; lô cũ phải khớp nguyên liệu, nhà cung cấp, hạn dùng, vị trí và nguồn gốc.</p>
-    <p className="muted">Có thể chọn kg/g hoặc lít/ml. Đơn giá tính trên đúng đơn vị đã chọn; hệ thống quy đổi tồn kho riêng. Khi đổi đơn vị, cả số lượng và đơn giá được quy đổi để giữ nguyên thành tiền (tối đa 6 chữ số thập phân cho đơn giá).</p>
+    <p className="muted">Số phiếu nhập và mã lô được cấp tự động. Mã lô chỉ đọc; nếu cần nhập bổ sung lô cũ, hãy mở Chi tiết và chọn lô hiện có.</p>
+    <p className="muted">Hỗ trợ các đơn vị khối lượng (mg, g, dag, hg, kg, yến, tạ, tấn) hoặc thể tích (ml, cl, dl, lít) tương thích với nguyên liệu. Đơn giá theo đơn vị chọn; hệ thống giữ đúng thành tiền và tồn kho chuẩn.</p>
     <div className="supply-form-grid supply-purchase-meta">
       <label>Số phiếu nhập
         <input readOnly tabIndex={-1} value={nextNumber.data?.number??''}
@@ -109,13 +112,19 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
     </div>
     {showTools&&<ReceiptBulkImportPanel ingredients={ingredients} count={lines.length}
       onImport={importRows} onApply={applyDefaults}/>}
-    <ReceiptBulkTable lines={lines} ingredients={ingredients} onChange={change}
+    <ReceiptBulkTable lines={lines} ingredients={ingredients} existingLots={existingLots} supplierId={supplierId}
+      lotCodes={lotPreviews.data?.codes??[]} onChange={change}
       onDelete={key=>setLines(items=>items.filter(item=>item.key!==key))}
       onAdd={()=>{
         if(lines.length>=MAX_RECEIPT_LINES)return
-        setLines(items=>[...items,blank(nextId)])
+        setLines(items=>{
+          const used=new Set(items.map(item=>item.key))
+          const free=Array.from({length:MAX_RECEIPT_LINES},(_,index)=>index+1).find(key=>!used.has(key))
+          return free?[...items,blank(free)]:items
+        })
         setNextId(current=>current+1)
       }}/>
+    {lotPreviews.isError&&<p role="alert" className="receipt-simple__hint">Không lấy được mã lô tự động. Hãy tải lại màn hình trước khi lưu.</p>}
     <p className="receipt-simple__hint">Bấm <strong>Chi tiết / Bổ sung</strong> tại mỗi dòng để nhập xuất xứ, đơn vị sản xuất, số lượng hàng giao và xác nhận bao gói, cảm quan. Có thể dùng công cụ điền thông tin chung để tránh nhập lặp lại.</p>
     <StockInspectionFields kind="RECEIPT" value={inspection} onChange={setInspection}/>
     <StockEvidenceFields kind="RECEIPT" value={evidences} onChange={setEvidences}/>
