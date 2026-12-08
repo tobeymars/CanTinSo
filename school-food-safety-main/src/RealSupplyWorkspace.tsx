@@ -496,13 +496,13 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
         }}>{receiptUnitOptions(ingredients.data?.find(item=>item.id===thresholdIngredient)?.unit??'').map(unit=><option key={unit} value={unit}>{unit}</option>)}</select></label>
         <button className="primary" type="submit" disabled={busy}>Lưu định mức</button>
       </form>}
-      {section==='issues'&&canEdit&&<section className="supply-panel supply-production-plan">
+      {section==='issues'&&canEdit&&<section className="supply-panel supply-production-plan supply-production-plan--refined">
         <div className="supply-section-heading">
-          <div><h3><ClipboardList size={18}/> Dự trù nguyên liệu từ thực đơn đã duyệt</h3>
-            <p className="muted">Hệ thống tự tính nhu cầu theo công thức. Bếp chọn lô và ghi giảm tồn ở Kiểm thực bước 1; phiếu xuất kho được lập tự động khi tích chọn tại mốc Xuất bếp.</p></div>
-          <button type="button" className="outline" onClick={()=>{void approvedPlans.refetch();void requirements.refetch()}}>Làm mới dự trù</button>
+          <div><h3><ClipboardList size={18}/> Dự trù nguyên liệu</h3>
+            <p className="muted">Nhu cầu nguyên liệu theo thực đơn đã duyệt.</p></div>
+          <button type="button" className="outline" onClick={()=>{void approvedPlans.refetch();void requirements.refetch()}}><RefreshCw size={15}/> Làm mới</button>
         </div>
-        <label className="supply-plan-selector">Thực đơn đã được BGH duyệt
+        <label className="supply-plan-selector">Chọn thực đơn đã duyệt
           <select value={planRevisionId} onChange={e=>{setSelectedPlanRevisionId(e.target.value);setIssueLot(null);setIssuePlanLink(null)}}>
             {!approvedPlans.data?.length&&<option value="">Chưa có thực đơn được duyệt</option>}
             {approvedPlans.data?.map(p=><option key={p.revisionId} value={p.revisionId}>
@@ -515,14 +515,13 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
         {requirements.isLoading&&planRevisionId&&<p className="muted">Đang tính nguyên liệu theo công thức…</p>}
         {requirements.isError&&<p className="error">Không tính được dự trù: {requirements.error.message}</p>}
         {requirements.data&&<>
-          <p className="supply-plan-link" role="note">Chỉ cộng phiếu xuất kho đã ghi nhận cho đúng trường <strong>{requirements.data.schoolName}</strong>, ngày <strong>{requirements.data.serviceDate}</strong>, bữa <strong>{requirements.data.mealType}</strong> và mã nguyên liệu. Phiếu xuất cho trường/ngày/bữa khác không tính vào “Đã xuất ròng”.</p>
-          <p className="muted">Nhóm tuổi: {requirements.data.ageGroups.map(a=>a.name+' ('+a.plannedServings+' suất)').join(', ')||'Chưa có số suất'} · Dữ liệu từ phiên bản {requirements.data.revisionNo}</p>
-          <div className="supply-table-scroll"><table className="supply-table">
-            <thead><tr><th>Nguyên liệu</th><th>Dự trù</th><th>Đã xuất ròng</th><th>Tồn khả dụng</th><th>Còn cần</th></tr></thead>
+          <div className="supply-plan-meta"><span>{requirements.data.ageGroups.map(a=>a.name+' · '+a.plannedServings+' suất').join(' / ')||'Chưa có số suất'}</span><span>Phiên bản {requirements.data.revisionNo}</span></div>
+          <div className="supply-table-scroll supply-plan-table-scroll"><table className="supply-table supply-plan-table">
+            <thead><tr><th>Nguyên liệu</th><th>Dự trù</th><th>Đã xuất</th><th>Tồn kho</th><th>Còn cần</th></tr></thead>
             <tbody>{requirements.data.items.map(item=>{
               const pending=Math.max(0,Math.round((item.plannedQuantity-item.issueQuantity)*1000)/1000)
               return <tr key={item.ingredientId}>
-                <td><strong>{item.name}</strong><small style={{display:'block'}}>{item.dishes.map(d=>d.name+' ('+fmt(d.quantity)+' '+item.unit+')').join(', ')}</small></td>
+                <td><strong>{item.name}</strong><small className="supply-plan-dish-names" title={item.dishes.map(d=>d.name+' ('+fmt(d.quantity)+' '+item.unit+')').join(', ')}>{item.dishes.map(d=>d.name).join(', ')}</small></td>
                 <td>{fmt(item.plannedQuantity)} {item.unit}</td><td>{fmt(item.issueQuantity)} {item.unit}</td>
                 <td>{fmt(item.stockAvailable)} {item.unit}</td><td>{fmt(pending)} {item.unit}
                   {item.shortage>0&&<small className="supply-plan-shortage">Thiếu {fmt(item.shortage)} {item.unit}</small>}</td>
@@ -530,7 +529,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
             })}</tbody>
           </table></div>
           {!requirements.data.items.length&&<p className="muted">Không có nguyên liệu có thể dự trù; kiểm tra lại định lượng công thức và nhóm tuổi.</p>}
-          {requirements.data.warnings.map((warning,index)=><p className="supply-plan-warning" key={index}>{warning}</p>)}
+          {requirements.data.warnings.map((warning,index)=><p className="supply-plan-warning" key={index} role="note">{warning}</p>)}
         </>}
       </section>}
       {(section==='stock'||section==='lots'||section==='issues')&&<>
