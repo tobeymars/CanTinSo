@@ -1384,7 +1384,7 @@
 .receipt-bulk-grid__pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--supply-muted);font-size:12px}
 .receipt-bulk-grid__pagination>div{display:flex;align-items:center;gap:9px}
 .receipt-bulk-grid__pagination button{padding:8px 10px}
-.receipt-bulk-grid__details{position:absolute;z-index:12;width:min(360px,78vw);max-height:350px;overflow-y:auto;right:48px;margin-top:8px;padding:15px;display:grid;gap:10px;background:var(--surface,#fff);border:1px solid #cbdbea;border-radius:11px;box-shadow:0 10px 26px #1a36502b}
+.receipt-bulk-grid__expanded td{background:var(--supply-tint);padding:12px 14px!important}.receipt-bulk-grid__details{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;background:var(--surface,#fff);padding:15px;border:1px solid #cbdbea;border-radius:11px}
 .receipt-bulk-grid__details label{display:grid;gap:5px;white-space:normal;font-size:11px;font-weight:650}
 .receipt-bulk-grid__details textarea{min-height:65px;max-width:100%;padding:7px;border:1px solid var(--supply-line);border-radius:7px}
 @media(max-width:680px){
@@ -1394,3 +1394,6 @@
  .receipt-entry-modes{flex:1}
  .receipt-entry-modes button{flex:1}
 }
+
+@media(max-width:850px){.receipt-bulk-grid__details{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.receipt-bulk-grid__details{grid-template-columns:1fr}}
