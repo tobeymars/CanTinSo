@@ -51,7 +51,29 @@ export class SupplyService {
   }
   async ingredients(user:AuthUser,kitchenId:string) {
     await this.permitted(user,kitchenId);
-    return this.prisma.ingredient.findMany({select:{id:true,code:true,name:true,unit:true,category:true},orderBy:{name:'asc'},take:1000});
+    const items=await this.prisma.ingredient.findMany({select:{id:true,code:true,name:true,unit:true,category:true},orderBy:{name:'asc'},take:1000});
+    const prices=await this.prisma.kitchenMaterialPrice.findMany({where:{kitchenId},select:{ingredientId:true,unitPrice:true}});
+    const byId=new Map(prices.map(price=>[price.ingredientId,price.unitPrice.toString()]));
+    return items.map(item=>({...item,defaultUnitPrice:byId.get(item.id)??null}));
+  }
+  async saveMaterialPrice(user:AuthUser,kitchenId:string,ingredientId:string,body:unknown) {
+    await this.permitted(user,kitchenId,true);
+    if(!uuid(ingredientId))throw new BadRequestException('Mã nguyên vật liệu không hợp lệ.');
+    if(!body||typeof body!=='object'||Array.isArray(body))throw new BadRequestException('Dữ liệu giá không hợp lệ.');
+    const raw=(body as Record<string,unknown>).unitPrice;
+    if(typeof raw!=='string'&&typeof raw!=='number')throw new BadRequestException('Đơn giá phải là số.');
+    const value=String(raw).trim();
+    if(!/^(?:[0-9]{1,12})(?:\\.[0-9]{1,6})?$/.test(value)||Number(value)<=0)
+      throw new BadRequestException('Đơn giá phải lớn hơn 0, tối đa 6 chữ số thập phân.');
+    const ingredient=await this.prisma.ingredient.findUnique({where:{id:ingredientId},select:{id:true}});
+    if(!ingredient)throw new NotFoundException('Không tìm thấy nguyên vật liệu.');
+    const result=await this.prisma.kitchenMaterialPrice.upsert({
+      where:{kitchenId_ingredientId:{kitchenId,ingredientId}},
+      create:{kitchenId,ingredientId,unitPrice:new Prisma.Decimal(value)},
+      update:{unitPrice:new Prisma.Decimal(value)},
+      select:{ingredientId:true,unitPrice:true},
+    });
+    return {ingredientId:result.ingredientId,defaultUnitPrice:result.unitPrice.toString()};
   }
   async createMaterial(user:AuthUser,kitchenId:string,body:unknown) {
     await this.permitted(user,kitchenId,true);
