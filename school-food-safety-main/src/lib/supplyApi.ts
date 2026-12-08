@@ -15,13 +15,14 @@ async function request<T>(path:string,init?:RequestInit):Promise<T> {
 const kitchenPath=(id:string)=>'/'+encodeURIComponent(id)
 export type SupplyKitchen={id:string;name:string;type:'CENTRAL'|'SCHOOL'}
 export type SupplySupplier={id:string;code:string;name:string;taxCode:string|null;contactName:string|null;phone:string|null;email:string|null;address:string|null;status:'ACTIVE'|'INACTIVE';note:string|null}
-export type SupplyIngredient={id:string;code:string;name:string;unit:string;category:string|null}
+export type SupplyIngredient={id:string;code:string;name:string;unit:string;category:string|null;defaultUnitPrice:string|null}
 export type SupplyLot={id:string;lotCode:string;ingredientId:string;supplierId:string;quantity:number;remainingQty:number;unit:string;receivedAt:string;expiryDate:string|null;status:'AVAILABLE'|'QUARANTINED'|'EXPIRED'|'DEPLETED';storageLocation:string|null;ingredient:{id:string;name:string;unit:string};supplier:{id:string;name:string;contactName:string|null;phone:string|null}}
 export type SupplyMovement={id:string;eventType:string;occurredAt:string;actorId:string|null;actorName:string;description:string|null;metadata:unknown;lot:{lotCode:string;unit:string;ingredient:{name:string}}}
 export const getSupplyKitchens=()=>request<SupplyKitchen[]>('/kitchens')
 export const getSupplySuppliers=(id:string)=>request<SupplySupplier[]>(kitchenPath(id)+'/suppliers')
 export const getSupplySchools=(id:string)=>request<{id:string;name:string}[]>(kitchenPath(id)+'/schools')
 export const getSupplyIngredients=(id:string)=>request<SupplyIngredient[]>(kitchenPath(id)+'/ingredients')
+export const saveSupplyMaterialPrice=(kitchenId:string,ingredientId:string,unitPrice:string)=>request<{ingredientId:string;defaultUnitPrice:string}>(kitchenPath(kitchenId)+'/ingredients/'+encodeURIComponent(ingredientId)+'/default-price',{method:'PUT',body:JSON.stringify({unitPrice})})
 export const createSupplyMaterial=(id:string,input:{code:string;name:string;unit:string;category:string})=>request<SupplyIngredient>(kitchenPath(id)+'/ingredients',{method:'POST',body:JSON.stringify(input)})
 export const getSupplyLots=(id:string)=>request<SupplyLot[]>(kitchenPath(id)+'/lots')
 export const getSupplyMovements=(id:string)=>request<SupplyMovement[]>(kitchenPath(id)+'/movements')
