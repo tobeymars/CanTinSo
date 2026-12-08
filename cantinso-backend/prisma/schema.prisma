@@ -222,6 +222,7 @@ model Kitchen {
   suppliers Supplier[]
   inventoryLots InventoryLot[]
   stockMinimums KitchenStockMinimum[]
+  materialPrices KitchenMaterialPrice[]
   purchaseReceipts PurchaseReceipt[]
   receiptNumberSequence ReceiptNumberSequence?
   stockVouchers StockVoucher[]
@@ -359,9 +360,22 @@ model Ingredient {
   dishIngredients DishIngredient[]
   nutritionProfiles IngredientNutritionProfile[]
   stockMinimums KitchenStockMinimum[]
+  materialPrices  KitchenMaterialPrice[]
   createdAt       DateTime         @default(now()) @map("created_at")
 
   @@map("ingredients")
+}
+
+model KitchenMaterialPrice {
+  kitchenId    String   @map("kitchen_id") @db.Uuid
+  ingredientId String   @map("ingredient_id") @db.Uuid
+  unitPrice    Decimal  @map("unit_price") @db.Decimal(18, 6)
+  updatedAt    DateTime @updatedAt @map("updated_at")
+  kitchen      Kitchen  @relation(fields: [kitchenId], references: [id], onDelete: Cascade)
+  ingredient   Ingredient @relation(fields: [ingredientId], references: [id], onDelete: Restrict)
+
+  @@id([kitchenId, ingredientId])
+  @@map("kitchen_material_prices")
 }
 
 model InventoryLot {
