@@ -1,21 +1,15 @@
 import { useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
-import { ClipboardPaste, Download, FileUp, Layers3 } from 'lucide-react'
+import { ClipboardPaste, Download, FileUp } from 'lucide-react'
 import type { SupplyIngredient } from './lib/supplyApi'
 import type { ReceiptLine } from './receipt-bulk-import'
 import { CSV_TEMPLATE,MAX_RECEIPT_LINES,parseReceiptSpreadsheet } from './receipt-bulk-import'
 
-export function ReceiptBulkImportPanel({ingredients,count,onImport,onApply}:{
- ingredients:SupplyIngredient[];count:number;onImport:(rows:ReceiptLine[])=>void;
- onApply:(defaults:{origin:string;producer:string;storageLocation:string;expiryDate:string;confirmed:boolean})=>void
+export function ReceiptBulkImportPanel({ingredients,count,onImport}:{
+ ingredients:SupplyIngredient[];count:number;onImport:(rows:ReceiptLine[])=>void
 }){
  const fileRef=useRef<HTMLInputElement>(null)
  const [paste,setPaste]=useState('')
- const [origin,setOrigin]=useState('')
- const [producer,setProducer]=useState('')
- const [location,setLocation]=useState('')
- const [expiry,setExpiry]=useState('')
- const [checked,setChecked]=useState(false)
  const [error,setError]=useState('')
  const [info,setInfo]=useState('')
  function importText(text:string){
@@ -63,20 +57,5 @@ export function ReceiptBulkImportPanel({ingredients,count,onImport,onApply}:{
   </div>
   {error&&<p className="receipt-import-panel__error" role="alert" style={{whiteSpace:'pre-wrap'}}>{error}</p>}
   {info&&<p className="receipt-import-panel__success" role="status">{info}</p>}
-  <div className="receipt-import-panel__defaults">
-   <div className="receipt-import-panel__defaults-title"><Layers3 size={17}/><strong>Điền nhanh thông tin chung cho các dòng còn trống</strong></div>
-   <div className="receipt-import-panel__defaults-grid">
-    <label>Xuất xứ chung<input maxLength={160} value={origin} onChange={e=>setOrigin(e.target.value)} placeholder="Cơ sở xuất xứ"/></label>
-    <label>Đơn vị sản xuất chung<input maxLength={160} value={producer} onChange={e=>setProducer(e.target.value)}/></label>
-    <label>Vị trí lưu kho chung<input maxLength={120} value={location} onChange={e=>setLocation(e.target.value)}/></label>
-    <label>Hạn sử dụng chung (chỉ nếu các dòng thực sự cùng hạn)<input type="date" value={expiry} onChange={e=>setExpiry(e.target.value)}/></label>
-   </div>
-   <label className="receipt-import-panel__confirm"><input type="checkbox" checked={checked} onChange={e=>setChecked(e.target.checked)}/>
-    Tôi đã trực tiếp kiểm tra thực tế các dòng hàng và xác nhận bao gói, cảm quan đều đạt.</label>
-   <button type="button" className="outline" onClick={()=>onApply({origin,producer,storageLocation:location,expiryDate:expiry,confirmed:checked})}>
-    Áp dụng cho các ô còn trống{checked?' và ghi nhận đạt':''}
-   </button>
-   <p className="muted">Không ghi đè xuất xứ, hạn dùng, vị trí đã nhập; không tự xác nhận đạt nếu chưa tích kiểm nhận thực tế.</p>
-  </div>
  </section>
 }
