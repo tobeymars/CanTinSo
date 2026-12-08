@@ -44,23 +44,23 @@ export default function MaterialCatalog({kitchenId,items,canEdit,onCreated}:{
   finally{setSaving(false)}
  }
  return <section className="card supply-panel material-catalog">
-  <header className="supply-section-heading">
-   <div><h3>Danh mục nguyên vật liệu</h3><p className="muted">Tạo mặt hàng một lần, sau đó chọn lại trong phiếu nhập kho. Danh mục không tự cộng tồn; tồn kho chỉ tăng khi ghi nhận phiếu nhập.</p></div>
+  <header className="supply-section-heading material-catalog__heading">
+   <div className="material-catalog__heading-copy"><h3>Danh mục nguyên vật liệu</h3><p className="muted">Quản lý nguyên vật liệu và giá nhập mặc định. Tồn kho chỉ cập nhật khi ghi nhận phiếu nhập.</p></div>
    {canEdit&&<button className="primary" type="button" onClick={()=>{setAdding(x=>!x);setError('')}}>{adding?'Đóng biểu mẫu':'+ Thêm nguyên vật liệu'}</button>}
   </header>
   {notice&&<p role="status" className="material-catalog__success">{notice}</p>}
   {adding&&canEdit&&<form className="material-catalog__form material-catalog__form--better" onSubmit={save}>
    <div className="material-catalog__form-header">
-    <h4>Thêm nguyên vật liệu mới</h4>
-    <p>Khai báo thông tin và giá tham khảo một lần để sử dụng khi nhập kho.</p>
+    <div className="material-catalog__form-header-icon" aria-hidden="true">+</div>
+    <div><h4>Thêm nguyên vật liệu mới</h4><p>Thông tin được lưu vào danh mục để chọn nhanh khi nhập kho.</p></div>
    </div>
    <div className="material-catalog__form-grid">
-    <label className="material-catalog__field material-catalog__field--wide">
+    <label className="material-catalog__field material-catalog__field--code">
      <span>Mã nguyên vật liệu *</span>
      <input required maxLength={40} value={form.code} placeholder="VD: GV-DAUAN"
       onChange={e=>setForm(f=>({...f,code:e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g,'')}))}/>
     </label>
-    <label className="material-catalog__field material-catalog__field--wide">
+    <label className="material-catalog__field material-catalog__field--name">
      <span>Tên nguyên vật liệu *</span>
      <input required minLength={2} maxLength={160} value={form.name} placeholder="VD: Dầu ăn thực vật"
       onChange={e=>setForm(f=>({...f,name:e.target.value}))}/>
@@ -84,10 +84,10 @@ export default function MaterialCatalog({kitchenId,items,canEdit,onCreated}:{
       placeholder="VD: 25.000"/>
     </label>
     <div className="material-catalog__actions">
-     <button className="primary" type="submit" disabled={saving}>{saving?'Đang lưu...':'Thêm vào danh mục'}</button>
+     <button className="primary" type="submit" disabled={saving}>{saving?'Đang lưu...':'Thêm nguyên vật liệu'}</button>
     </div>
    </div>
-   <p className="material-catalog__form-hint">Giá mặc định là giá tham khảo cho phiếu nhập mới; bạn có thể điều chỉnh theo giá thực tế.</p>
+   <p className="material-catalog__form-hint">Đơn giá tự điền khi chọn nguyên vật liệu vào phiếu nhập mới; vẫn có thể chỉnh theo giá mua thực tế.</p>
    {error&&<p className="material-catalog__error" role="alert">{error}</p>}
   </form>}
   {error&&!adding&&<p className="material-catalog__error" role="alert">{error}</p>}
