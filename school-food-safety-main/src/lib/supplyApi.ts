@@ -70,6 +70,7 @@ export type SupplyFinance = {
 export type SupplyPurchaseLine={ingredientId:string;lotCode:string;quantity:number;deliveredQuantity:number;rejectionReason:string;origin:string;producer:string;packagingStatus:'PASS'|'PENDING';sensoryStatus:'PASS'|'PENDING';unit:string;unitPrice:number;expiryDate:string;storageLocation:string}
 export const getSupplyFinance=(id:string)=>request<SupplyFinance>(kitchenPath(id)+'/finance')
 export const getNextSupplyReceiptNumber=(id:string)=>request<{number:string}>(kitchenPath(id)+'/purchase-receipts/next-number')
+export const getSupplyLotCodePreviews=(id:string,count:number)=>request<{codes:string[]}>(kitchenPath(id)+'/purchase-receipts/lot-code-previews?count='+count)
 export const createSupplyPurchase=(id:string,input:{number?:string;supplierId:string;invoiceNumber?:string;reference?:string;description:string;lines:SupplyPurchaseLine[];inspection:StockInspection;evidences:StockEvidenceInput[]})=>request<{id:string;number:string;total:number;lines:number}>(kitchenPath(id)+'/purchase-receipts',{method:'POST',body:JSON.stringify(input)})
 export const createSupplyPayment=(id:string,input:{receiptId:string;reference:string;amount:number;method:'BANK_TRANSFER'|'CASH'|'OTHER';paidAt:string;note:string})=>request<{id:string;reference:string;amount:number}>(kitchenPath(id)+'/payments',{method:'POST',body:JSON.stringify(input)})
 
