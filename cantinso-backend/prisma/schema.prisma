@@ -223,6 +223,7 @@ model Kitchen {
   inventoryLots InventoryLot[]
   stockMinimums KitchenStockMinimum[]
   purchaseReceipts PurchaseReceipt[]
+  receiptNumberSequence ReceiptNumberSequence?
   stockVouchers StockVoucher[]
   supplierPayments SupplierPayment[]
   supervisionMeals SupervisionMeal[]
@@ -829,6 +830,15 @@ model SupervisionEvent {
   createdAt DateTime @default(now()) @map("created_at")
   @@index([mealId, createdAt])
   @@map("supervision_events")
+}
+
+// Atomic, kitchen-scoped sequence for internal stock receipt numbers.
+model ReceiptNumberSequence {
+  kitchenId  String @id @map("kitchen_id") @db.Uuid
+  lastNumber Int    @default(0) @map("last_number")
+  kitchen    Kitchen @relation(fields: [kitchenId], references: [id], onDelete: Restrict)
+
+  @@map("receipt_number_sequences")
 }
 
 model PurchaseReceipt {
