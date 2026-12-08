@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { SupplyIngredient } from './lib/supplyApi'
-import { createSupplyMaterial } from './lib/supplyApi'
+import { createSupplyMaterial,saveSupplyMaterialPrice } from './lib/supplyApi'
+import { formatMoneyInput,parseMoneyInput } from './lib/moneyInput'
 
 const groups=['Gia vị','Dầu ăn','Nước chấm','Phụ liệu thực phẩm','Nguyên liệu thực phẩm','Khác'] as const
 const units=['kg','g','lít','ml','tấn','tạ','yến','hg','dag','dl','cl','mg']
@@ -15,7 +16,9 @@ export default function MaterialCatalog({kitchenId,items,canEdit,onCreated}:{
  const [saving,setSaving]=useState(false)
  const [error,setError]=useState('')
  const [notice,setNotice]=useState('')
- const [form,setForm]=useState({code:'',name:'',unit:'kg',category:'Gia vị'})
+ const [form,setForm]=useState({code:'',name:'',unit:'kg',category:'Gia vị',unitPrice:''})
+ const [editingPrice,setEditingPrice]=useState<string|null>(null)
+ const [priceDraft,setPriceDraft]=useState('')
  const [page,setPage]=useState(1)
  const filtered=useMemo(()=>items.filter(item=>(!category||item.category===category)&&
   normalize(item.code+' '+item.name+' '+(item.category??'')).includes(normalize(search.trim()))),[items,search,category])
@@ -25,11 +28,19 @@ export default function MaterialCatalog({kitchenId,items,canEdit,onCreated}:{
   if(saving)return
   setSaving(true);setError('');setNotice('')
   try{
-   await createSupplyMaterial(kitchenId,form)
+   const added=await createSupplyMaterial(kitchenId,form)
+   if(form.unitPrice){await saveSupplyMaterialPrice(kitchenId,added.id,form.unitPrice)}
    await onCreated()
    setNotice('Đã thêm nguyên vật liệu vào danh mục. Có thể chọn ngay khi tạo phiếu nhập kho.')
-   setForm({code:'',name:'',unit:'kg',category:'Gia vị'});setAdding(false)
+   setForm({code:'',name:'',unit:'kg',category:'Gia vị',unitPrice:''});setAdding(false)
   }catch(e){setError(e instanceof Error?e.message:'Không lưu được nguyên vật liệu.')}
+  finally{setSaving(false)}
+ }
+ async function savePrice(ingredientId:string){
+  if(saving)return
+  setSaving(true);setError('');setNotice('')
+  try{await saveSupplyMaterialPrice(kitchenId,ingredientId,priceDraft);await onCreated();setEditingPrice(null);setPriceDraft('');setNotice('Đã cập nhật đơn giá mặc định của nguyên vật liệu.')}
+  catch(e){setError(e instanceof Error?e.message:'Không cập nhật được đơn giá.')}
   finally{setSaving(false)}
  }
  return <section className="card supply-panel material-catalog">
@@ -43,20 +54,27 @@ export default function MaterialCatalog({kitchenId,items,canEdit,onCreated}:{
    <label>Tên nguyên vật liệu *<input required minLength={2} maxLength={160} value={form.name} placeholder="VD: Dầu ăn thực vật" onChange={e=>setForm(f=>({...f,name:e.target.value}))}/></label>
    <label>Nhóm *<select value={form.category} onChange={e=>setForm(f=>({...f,category:e.target.value}))}>{groups.map(group=><option key={group}>{group}</option>)}</select></label>
    <label>Đơn vị kho *<select value={form.unit} onChange={e=>setForm(f=>({...f,unit:e.target.value}))}>{units.map(unit=><option key={unit}>{unit}</option>)}</select></label>
+   <label>Đơn giá mặc định (đ/đơn vị kho)<input inputMode="decimal" value={formatMoneyInput(form.unitPrice)} onChange={e=>setForm(f=>({...f,unitPrice:parseMoneyInput(e.target.value,6)}))} placeholder="VD: 25.000"/></label>
    <button className="primary" type="submit" disabled={saving}>{saving?'Đang lưu...':'Lưu vào danh mục'}</button>
    {error&&<p className="material-catalog__error" role="alert">{error}</p>}
   </form>}
+  {error&&!adding&&<p className="material-catalog__error" role="alert">{error}</p>}
   <div className="material-catalog__filters">
    <label>Tìm nguyên vật liệu<input value={search} placeholder="Nhập mã hoặc tên..." onChange={e=>{setSearch(e.target.value);setPage(1)}}/></label>
    <label>Lọc nhóm<select value={category} onChange={e=>{setCategory(e.target.value);setPage(1)}}><option value="">Tất cả nhóm</option>{groups.map(group=><option key={group}>{group}</option>)}</select></label>
    <span>{filtered.length} mặt hàng</span>
   </div>
   <div className="material-catalog__scroll"><table className="supply-table">
-   <thead><tr><th>Mã</th><th>Tên nguyên vật liệu</th><th>Nhóm</th><th>Đơn vị kho</th></tr></thead>
+   <thead><tr><th>Mã</th><th>Tên nguyên vật liệu</th><th>Nhóm</th><th>Đơn vị kho</th><th>Đơn giá mặc định (VND)</th><th>Thiết lập giá</th></tr></thead>
    <tbody>{filtered.slice((Math.min(page,pages)-1)*pageSize,Math.min(page,pages)*pageSize).map(item=><tr key={item.id}>
-    <td>{item.code}</td><td>{item.name}</td><td>{item.category||'Chưa phân nhóm'}</td><td>{item.unit}</td>
+    <td>{item.code}</td><td>{item.name}</td><td>{item.category||'Chưa phân nhóm'}</td><td>{item.unit}</td><td>{item.defaultUnitPrice?Number(item.defaultUnitPrice).toLocaleString('vi-VN',{maximumFractionDigits:6})+' đ / '+item.unit:'Chưa thiết lập'}</td>
+    <td>{canEdit&&(editingPrice===item.id?<div className="material-catalog__price-editor">
+      <input aria-label={'Đơn giá '+item.name} inputMode="decimal" value={formatMoneyInput(priceDraft)} onChange={e=>setPriceDraft(parseMoneyInput(e.target.value,6))} placeholder="Đơn giá" />
+      <button type="button" className="primary" disabled={saving||!priceDraft||Number(priceDraft)<=0} onClick={()=>void savePrice(item.id)}>Lưu</button>
+      <button type="button" className="outline" disabled={saving} onClick={()=>setEditingPrice(null)}>Hủy</button>
+     </div>:<button type="button" className="outline" onClick={()=>{setEditingPrice(item.id);setPriceDraft(item.defaultUnitPrice??'');setError('')}}>Thiết lập giá</button>)}</td>
    </tr>)}
-   {filtered.length===0&&<tr><td colSpan={4}>Chưa có mặt hàng phù hợp. Chọn “Thêm nguyên vật liệu” để tạo mới.</td></tr>}
+   {filtered.length===0&&<tr><td colSpan={6}>Chưa có mặt hàng phù hợp. Chọn “Thêm nguyên vật liệu” để tạo mới.</td></tr>}
    </tbody>
   </table></div>
   <footer className="material-catalog__pagination"><button type="button" className="outline" disabled={page<=1} onClick={()=>setPage(v=>v-1)}>Trước</button><span>Trang {Math.min(page,pages)}/{pages}</span><button type="button" className="outline" disabled={page>=pages} onClick={()=>setPage(v=>v+1)}>Sau</button></footer>
