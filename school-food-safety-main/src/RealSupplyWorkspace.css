@@ -1469,3 +1469,56 @@
 .receipt-simple__picker-options button span{font-size:11px;color:var(--supply-muted);white-space:nowrap}
 @media(max-width:750px){.receipt-simple__details-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.receipt-simple__toolbar{align-items:stretch}.receipt-simple__search{width:100%;max-width:none}}
 @media(max-width:490px){.receipt-simple__details-grid{grid-template-columns:1fr}.receipt-simple__picker-options button{display:grid}}
+
+
+/* Extra-wide workspace only for the multi-line purchase receipt.
+   Other supplier, finance, voucher and disposal modals retain their own sizes. */
+dialog.supply-receipt-modal.supply-receipt-modal--wide{
+  width:min(1560px,calc(100vw - 24px));
+  max-width:calc(100vw - 24px);
+  max-height:96dvh;
+  height:96dvh;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+dialog.supply-receipt-modal.supply-receipt-modal--wide:not([open]){
+  display:none;
+}
+.supply-receipt-modal--wide .supply-receipt-modal__heading{
+  position:relative;
+  top:auto;
+  flex-shrink:0;
+  padding:15px 22px 13px;
+}
+.supply-receipt-modal--wide .supply-receipt-modal__content{
+  flex:1;
+  min-height:0;
+  overflow-y:auto;
+  overflow-x:hidden;
+  padding:15px 20px 22px;
+}
+.supply-receipt-modal--wide .supply-purchase-form{
+  width:100%;
+  min-width:0;
+}
+.supply-receipt-modal--wide .receipt-simple__scroller{
+  width:100%;
+  max-width:100%;
+}
+.supply-receipt-modal--wide .supply-form-footer{
+  position:sticky;
+  bottom:0;
+  z-index:5;
+}
+@media(max-width:650px){
+  dialog.supply-receipt-modal.supply-receipt-modal--wide{
+    width:calc(100vw - 10px);
+    max-width:calc(100vw - 10px);
+    height:98dvh;
+    max-height:98dvh;
+    border-radius:12px;
+  }
+  .supply-receipt-modal--wide .supply-receipt-modal__heading{padding:12px 14px}
+  .supply-receipt-modal--wide .supply-receipt-modal__content{padding:12px 10px 16px}
+}
