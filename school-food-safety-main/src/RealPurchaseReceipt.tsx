@@ -155,7 +155,7 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
         const base=ingredients.find(item=>item.id===line.ingredientId)?.unit
         const normalized=base?convertReceiptQuantity(Number(line.quantity),line.unit||base,base):null
         if(normalized===null||normalized<=0||Math.abs(normalized*1000-Math.round(normalized*1000))>0.0000001)throw new Error('Số lượng sau quy đổi phải có tối đa 3 chữ số thập phân theo đơn vị kho.')
-        if(Number(line.deliveredQuantity)<Number(line.quantity))throw new Error('Số hàng giao không được thấp hơn số hàng chấp nhận nhập.')
+        if(!line.deliveredQuantity||Number(line.deliveredQuantity)<Number(line.quantity))throw new Error(`Dòng ${index+1}: “Số lượng hàng giao” phải lớn hơn hoặc bằng “Số lượng thực nhập”. Hãy chỉnh trực tiếp hai cột trong bảng.`)
         if(Number(line.deliveredQuantity)>Number(line.quantity)&&line.rejectionReason.trim().length<10)throw new Error('Cần nêu lý do chênh lệch hàng giao và thực nhập tối thiểu 10 ký tự.')
       }
       await createSupplyPurchase(kitchenId,{number:'',supplierId,description,
