@@ -9,9 +9,13 @@ import { StockEvidenceFields,StockInspectionFields,emptyInspection } from './Sto
 import type { SupplyIngredient,SupplySupplier,SupplyLot } from './lib/supplyApi'
 import { convertReceiptQuantity, receiptUnitOptions, formatReceiptQuantity, preferredReceiptUnit } from './lib/supervisionUnits'
 import { IngredientSearchSelect } from './IngredientSearchSelect'
+import { ReceiptBulkImportPanel } from './ReceiptBulkImportPanel'
+import { ReceiptBulkTable } from './ReceiptBulkTable'
+import { MAX_RECEIPT_LINES,blankReceiptLine } from './receipt-bulk-import'
+import type { ReceiptLine } from './receipt-bulk-import'
 
-type Line={key:number;ingredientId:string;lotCode:string;manufacturerLotCode:string;quantity:string;deliveredQuantity:string;rejectionReason:string;origin:string;producer:string;packagingStatus:'PASS'|'PENDING';sensoryStatus:'PASS'|'PENDING';unit:string;unitPrice:string;expiryDate:string;storageLocation:string}
-const blank=(key:number):Line=>({key,ingredientId:'',lotCode:'',manufacturerLotCode:'',quantity:'',deliveredQuantity:'',rejectionReason:'',origin:'',producer:'',packagingStatus:'PENDING',sensoryStatus:'PENDING',unit:'',unitPrice:'',expiryDate:'',storageLocation:''})
+type Line=ReceiptLine
+const blank=blankReceiptLine
 const cash=(n:number)=>n.toLocaleString('vi-VN',{style:'currency',currency:'VND',maximumFractionDigits:0})
 export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,existingLots,canEdit,busy,execute,onSaved,error}:{
   kitchenId:string;ingredients:SupplyIngredient[];suppliers:SupplySupplier[];existingLots:SupplyLot[];canEdit:boolean;busy:boolean;
@@ -24,9 +28,26 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
   const [inspection,setInspection]=useState(emptyInspection)
   const [evidences,setEvidences]=useState<StockEvidenceInput[]>([])
   const [lines,setLines]=useState<Line[]>([blank(1)])
+  const [entryMode,setEntryMode]=useState<'detail'|'bulk'>('detail')
   const [nextId,setNextId]=useState(2)
   const sum=lines.reduce((total,line)=>total+Math.round((Number(line.quantity)||0)*(Number(line.unitPrice)||0)),0)
   function change(key:number,patch:Partial<Line>){setLines(rows=>rows.map(line=>line.key===key?{...line,...patch}:line))}
+  function importRows(parsed:Line[]){
+    setLines(parsed.map((line,index)=>({...line,key:index+1})))
+    setNextId(parsed.length+1)
+    setEntryMode('bulk')
+  }
+  function applyDefaults(data:{origin:string;producer:string;storageLocation:string;expiryDate:string;confirmed:boolean}){
+    setLines(rows=>rows.map(line=>({
+      ...line,
+      origin:line.origin||data.origin,
+      producer:line.producer||data.producer,
+      storageLocation:line.storageLocation||data.storageLocation,
+      expiryDate:line.expiryDate||data.expiryDate,
+      ...(data.confirmed?{packagingStatus:'PASS' as const,sensoryStatus:'PASS' as const}:{}),
+    })))
+  }
+
   function submit(event:FormEvent){
     event.preventDefault()
     void execute(async()=>{
@@ -37,7 +58,10 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
         if(previous !== undefined)throw new Error(`Dòng ${previous+1} và dòng ${index+1} đang trùng mã lô “${code}”. Mỗi lô chỉ được khai báo một lần trong cùng phiếu nhập.`)
         firstSeen.set(code,index)
       })
+      if(lines.length>MAX_RECEIPT_LINES)throw new Error(`Một phiếu tối đa ${MAX_RECEIPT_LINES} dòng.`)
       for(const [index,line] of lines.entries()){
+        if(!line.origin.trim()||!line.producer.trim())throw new Error(`Dòng ${index+1}: Cần điền xuất xứ và đơn vị sản xuất.`)
+        if(line.packagingStatus!=='PASS'||line.sensoryStatus!=='PASS')throw new Error(`Dòng ${index+1}: Phải kiểm tra bao gói và cảm quan đạt trước khi nhập.`)
         if(!line.ingredientId || !ingredients.some(item=>item.id===line.ingredientId))
           throw new Error(`Dòng ${index+1}: Hãy chọn nguyên liệu từ kết quả tìm kiếm.`)
         const existing = existingLots.find(lot => lot.lotCode === line.lotCode.trim())
@@ -80,10 +104,26 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
       <label>Nhà cung cấp *<select required value={supplierId} onChange={e=>setSupplierId(e.target.value)}><option value="">Chọn nhà cung cấp</option>{suppliers.filter(item=>item.status==='ACTIVE').map(item=><option value={item.id} key={item.id}>{item.code} · {item.name}</option>)}</select></label>
       <label>Diễn giải<input value={description} maxLength={500} onChange={e=>setDescription(e.target.value)}/></label>
     </div>
-    <div className="supply-section-heading">
-      <h3>Chi tiết nguyên liệu ({lines.length} dòng)</h3>
-      <button type="button" className="outline" disabled={lines.length>=50} onClick={()=>{setLines(items=>[...items,blank(nextId)]);setNextId(nextId+1)}}><Plus size={15}/>Thêm dòng</button>
+    <div className="supply-section-heading receipt-entry-heading">
+      <div><h3>Chi tiết nguyên liệu ({lines.length} dòng)</h3>
+        <p className="muted">Một phiếu nhập có thể chứa nhiều nguyên liệu; mỗi dòng liên kết với một lô kho.</p></div>
+      <div className="receipt-entry-actions">
+        <div className="receipt-entry-modes" role="group" aria-label="Chế độ nhập nguyên liệu">
+          <button type="button" className={entryMode==='detail'?'is-active':''}
+            disabled={lines.length>15} onClick={()=>setEntryMode('detail')}>Nhập chi tiết</button>
+          <button type="button" className={entryMode==='bulk'?'is-active':''}
+            onClick={()=>setEntryMode('bulk')}>Nhập nhanh / Excel</button>
+        </div>
+        <button type="button" className="outline" disabled={lines.length>=MAX_RECEIPT_LINES} onClick={()=>{
+          setLines(items=>[...items,blank(nextId)]);setNextId(nextId+1)
+        }}><Plus size={15}/> Thêm dòng</button>
+      </div>
     </div>
+    {entryMode==='bulk'&&<ReceiptBulkImportPanel ingredients={ingredients} count={lines.length}
+      onImport={importRows} onApply={applyDefaults}/>}
+    {entryMode==='bulk'&&<ReceiptBulkTable lines={lines} ingredients={ingredients}
+      onChange={change} onDelete={key=>setLines(items=>items.filter(item=>item.key!==key))}/>}
+    {entryMode==='detail'&&
     <div className="supply-receipt-lines">
       {lines.map((line,index)=>{
         const base=ingredients.find(item=>item.id===line.ingredientId)?.unit??''
@@ -143,6 +183,7 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
         </section>
       })}
     </div>
+    }
     <StockInspectionFields kind="RECEIPT" value={inspection} onChange={setInspection}/>
     <StockEvidenceFields kind="RECEIPT" value={evidences} onChange={setEvidences}/>
     <div className="supply-form-footer">
