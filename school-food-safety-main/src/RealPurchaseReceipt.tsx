@@ -41,6 +41,11 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
   const [evidences,setEvidences]=useState<StockEvidenceInput[]>([])
   const [lines,setLines]=useState<Line[]>(()=>initialDraft?.lines??[blank(1)])
   const [showTools,setShowTools]=useState(false)
+  const [commonOrigin,setCommonOrigin]=useState('')
+  const [commonProducer,setCommonProducer]=useState('')
+  const [commonLocation,setCommonLocation]=useState('')
+  const [commonConfirmed,setCommonConfirmed]=useState(false)
+  const [commonNotice,setCommonNotice]=useState('')
   const activeLotCodes=restoredLotCodes.length?restoredLotCodes:(lotPreviews.data?.codes??NO_CODES)
   const lotCodeFor=(line:Line)=>line.lotCode.trim()||(activeLotCodes[line.key-1]??'')
   // Text and rows are kept locally; file attachments intentionally remain upload-only.
@@ -89,6 +94,7 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
     setInspection(emptyInspection())
     setEvidences([])
     setLines([blank(1)])
+    setCommonOrigin('');setCommonProducer('');setCommonLocation('');setCommonConfirmed(false);setCommonNotice('')
     setRestoredLotCodes([])
     setLastSaved('')
     setRestored(false)
@@ -101,15 +107,22 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
       lotCode:existingLots.some(lot=>lot.lotCode===line.lotCode)?line.lotCode:''})))
     setShowTools(false)
   }
-  function applyDefaults(data:{origin:string;producer:string;storageLocation:string;expiryDate:string;confirmed:boolean}){
+  function applyCommonInspection(){
+    if(!commonOrigin.trim()||!commonProducer.trim()){
+      setCommonNotice('Cần khai báo xuất xứ và đơn vị sản xuất trước khi áp dụng chung.')
+      return
+    }
     setLines(rows=>rows.map(line=>({
       ...line,
-      origin:line.origin||data.origin,
-      producer:line.producer||data.producer,
-      storageLocation:line.storageLocation||data.storageLocation,
-      expiryDate:line.expiryDate||data.expiryDate,
-      ...(data.confirmed?{packagingStatus:'PASS' as const,sensoryStatus:'PASS' as const}:{}),
+      origin:line.origin||commonOrigin.trim(),
+      producer:line.producer||commonProducer.trim(),
+      storageLocation:line.storageLocation||commonLocation.trim(),
+      ...(commonConfirmed?{
+        packagingStatus:'PASS' as const,
+        sensoryStatus:'PASS' as const,
+      }:{})
     })))
+    setCommonNotice(commonConfirmed?'Đã áp dụng thông tin và xác nhận kiểm nhận cho các dòng. Hãy rà soát các trường hợp ngoại lệ.':'Đã điền thông tin chung cho các dòng còn trống. Chưa xác nhận bao gói và cảm quan.')
   }
 
   function submit(event:FormEvent){
@@ -184,11 +197,30 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
     <div className="receipt-simple__intro">
       <p>Chọn nguyên liệu, nhập số lượng và đơn giá trực tiếp trên bảng. <strong>Số lô tự sinh</strong> nếu để trống.</p>
       <button type="button" className="outline" onClick={()=>setShowTools(current=>!current)}>
-        {showTools?'Ẩn công cụ mở rộng':'Nhập từ Excel / Điền thông tin chung'}
+        {showTools?'Ẩn nhập Excel':'Nhập từ Excel / CSV'}
       </button>
     </div>
     {showTools&&<ReceiptBulkImportPanel ingredients={ingredients} count={lines.length}
-      onImport={importRows} onApply={applyDefaults}/>}
+      onImport={importRows}/>}
+    <section className="receipt-common-check" aria-label="Thông tin nguồn gốc và kiểm nhận chung">
+      <div className="receipt-common-check__heading">
+        <strong>Thông tin & kiểm nhận chung</strong>
+        <span>Áp dụng cho các dòng chưa có thông tin riêng · Không ghi đè xuất xứ đã khai báo</span>
+      </div>
+      <div className="receipt-common-check__grid">
+        <label>Xuất xứ / nguồn gốc *<input maxLength={160} value={commonOrigin} onChange={e=>setCommonOrigin(e.target.value)} placeholder="Nguồn gốc theo chứng từ"/></label>
+        <label>Đơn vị sản xuất / đóng gói *<input maxLength={160} value={commonProducer} onChange={e=>setCommonProducer(e.target.value)} placeholder="Tên cơ sở sản xuất"/></label>
+        <label>Vị trí lưu kho<input maxLength={120} value={commonLocation} onChange={e=>setCommonLocation(e.target.value)} placeholder="Ví dụ: Kệ khô A1"/></label>
+      </div>
+      <div className="receipt-common-check__footer">
+        <label className="receipt-common-check__confirm">
+          <input type="checkbox" checked={commonConfirmed} onChange={e=>setCommonConfirmed(e.target.checked)}/>
+          Tôi đã kiểm tra thực tế hàng hóa, bao gói và cảm quan của các dòng áp dụng đều đạt.
+        </label>
+        <button type="button" className="outline" onClick={applyCommonInspection}>Áp dụng cho các dòng</button>
+      </div>
+      {commonNotice&&<p className="receipt-common-check__notice" role="status">{commonNotice}</p>}
+    </section>
     <ReceiptBulkTable lines={lines} ingredients={ingredients} existingLots={existingLots} supplierId={supplierId}
       lotCodes={activeLotCodes} onChange={change}
       onDelete={key=>setLines(items=>items.filter(item=>item.key!==key))}
@@ -201,7 +233,7 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
         })
       }}/>
     {lotPreviews.isError&&!activeLotCodes.length&&<p role="alert" className="receipt-simple__hint">Không lấy được mã lô tự động. Bản nháp vẫn được giữ trên thiết bị; hãy kết nối mạng rồi thử lại trước khi lưu.</p>}
-    <p className="receipt-simple__hint">Bấm <strong>Chi tiết / Bổ sung</strong> tại mỗi dòng để nhập xuất xứ, đơn vị sản xuất, số lượng hàng giao và xác nhận bao gói, cảm quan. Có thể dùng công cụ điền thông tin chung để tránh nhập lặp lại.</p>
+    <p className="receipt-simple__hint">Mỗi lô mới được cấp mã tự động; số lượng hàng giao mặc định bằng số lượng nhập. Chỉ dùng <strong>Ngoại lệ</strong> khi một dòng có thông tin riêng hoặc cần nhập bổ sung lô cũ.</p>
     <StockInspectionFields kind="RECEIPT" value={inspection} onChange={setInspection}/>
     <StockEvidenceFields kind="RECEIPT" value={evidences} onChange={setEvidences}/>
     <div className="supply-form-footer">
