@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { FormEvent } from 'react'
 import { createSupplyPurchase, getNextSupplyReceiptNumber, getSupplyLotCodePreviews } from './lib/supplyApi'
@@ -10,6 +10,8 @@ import { ReceiptBulkImportPanel } from './ReceiptBulkImportPanel'
 import { ReceiptBulkTable } from './ReceiptBulkTable'
 import { MAX_RECEIPT_LINES,blankReceiptLine } from './receipt-bulk-import'
 import type { ReceiptLine } from './receipt-bulk-import'
+import { currentReceiptDraftKey, deleteReceiptDraft, loadReceiptDraft, saveReceiptDraft } from './receipt-draft-storage'
+import type { PurchaseReceiptDraft } from './receipt-draft-storage'
 
 type Line=ReceiptLine
 const blank=blankReceiptLine
@@ -19,17 +21,61 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
   execute:(action:()=>Promise<unknown>,success:string)=>Promise<void>;onSaved:()=>void;error?:string;
 }){
   const queryClient=useQueryClient()
+  const [draftKey]=useState(()=>currentReceiptDraftKey(kitchenId))
+  const [initialDraft]=useState(()=>loadReceiptDraft(draftKey))
+  const [restored,setRestored]=useState(Boolean(initialDraft))
+  const [lastSaved,setLastSaved]=useState(initialDraft?.savedAt??'')
+  const [draftError,setDraftError]=useState('')
+  const completed=useRef(false)
+  const pendingDraft=useRef<PurchaseReceiptDraft|null>(null)
+  const [restoredLotCodes,setRestoredLotCodes]=useState<string[]>(initialDraft?.lotCodes??[])
   // A fresh preview batch for every new receipt form, never reuse lot IDs from an older form.
   const [lotPreviewSession]=useState(()=>Date.now()+'-'+Math.random())
   const lotPreviews=useQuery({queryKey:['supply-lot-previews',kitchenId,lotPreviewSession],queryFn:()=>getSupplyLotCodePreviews(kitchenId,MAX_RECEIPT_LINES),enabled:!!kitchenId,staleTime:Infinity})
   const nextNumber=useQuery({queryKey:['supply-receipt-next-number',kitchenId],queryFn:()=>getNextSupplyReceiptNumber(kitchenId),enabled:!!kitchenId,staleTime:0,refetchOnWindowFocus:true})
-  const [supplierId,setSupplierId]=useState('')
-  const [description,setDescription]=useState('')
-  const [inspection,setInspection]=useState(emptyInspection)
+  const [supplierId,setSupplierId]=useState(initialDraft?.supplierId??'')
+  const [description,setDescription]=useState(initialDraft?.description??'')
+  const [inspection,setInspection]=useState(()=>initialDraft?.inspection??emptyInspection())
   const [evidences,setEvidences]=useState<StockEvidenceInput[]>([])
-  const [lines,setLines]=useState<Line[]>([blank(1)])
+  const [lines,setLines]=useState<Line[]>(()=>initialDraft?.lines??[blank(1)])
   const [showTools,setShowTools]=useState(false)
-  const lotCodeFor=(line:Line)=>line.lotCode.trim()||(lotPreviews.data?.codes[line.key-1]??'')
+  const activeLotCodes=restoredLotCodes.length?restoredLotCodes:(lotPreviews.data?.codes??[])
+  const lotCodeFor=(line:Line)=>line.lotCode.trim()||(activeLotCodes[line.key-1]??'')
+  // Text and rows are kept locally; file attachments intentionally remain upload-only.
+  // Preserve the most recent values on close or navigation even before the save debounce.
+  pendingDraft.current={version:1,savedAt:new Date().toISOString(),supplierId,description,
+    lines,inspection,lotCodes:activeLotCodes}
+  useEffect(()=>{
+    if(completed.current||!draftKey)return
+    const snapshot=pendingDraft.current
+    const timer=window.setTimeout(()=>{
+      if(completed.current||!snapshot)return
+      if(saveReceiptDraft(draftKey,snapshot)){
+        setLastSaved(snapshot.savedAt)
+        setDraftError('')
+      }else setDraftError('Không lưu được bản nháp trên trình duyệt. Hãy kiểm tra dung lượng hoặc chế độ riêng tư.')
+    },350)
+    return ()=>{
+      window.clearTimeout(timer)
+      if(!completed.current&&snapshot)saveReceiptDraft(draftKey,snapshot)
+    }
+  },[draftKey,supplierId,description,lines,inspection,activeLotCodes])
+  function discardDraft(){
+    if(!window.confirm('Xóa bản nháp phiếu nhập hiện tại và nhập lại từ đầu?'))return
+    if(!deleteReceiptDraft(draftKey)){
+      setDraftError('Không xóa được bản nháp trên thiết bị.')
+      return
+    }
+    setSupplierId('')
+    setDescription('')
+    setInspection(emptyInspection())
+    setEvidences([])
+    setLines([blank(1)])
+    setRestoredLotCodes([])
+    setLastSaved('')
+    setRestored(false)
+    setDraftError('')
+  }
   const sum=lines.reduce((total,line)=>total+Math.round((Number(line.quantity)||0)*(Number(line.unitPrice)||0)),0)
   function change(key:number,patch:Partial<Line>){setLines(rows=>rows.map(line=>line.key===key?{...line,...patch}:line))}
   function importRows(parsed:Line[]){
@@ -51,7 +97,7 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
   function submit(event:FormEvent){
     event.preventDefault()
     void execute(async()=>{
-      if(!lotPreviews.data?.codes?.length)throw new Error('Chưa cấp được mã lô. Hãy thử tải lại biểu mẫu.')
+      if(!activeLotCodes.length)throw new Error('Chưa cấp được mã lô. Hãy thử tải lại biểu mẫu.')
       const codes = lines.map(lotCodeFor)
       const firstSeen = new Map<string, number>()
       codes.forEach((code,index) => {
@@ -85,13 +131,25 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
         inspection:{...inspection,documentNumber:''},evidences,
         lines:lines.map(line=>({ingredientId:line.ingredientId,lotCode:lotCodeFor(line),manufacturerLotCode:line.manufacturerLotCode,quantity:Number(line.quantity),deliveredQuantity:Number(line.deliveredQuantity),rejectionReason:line.rejectionReason,origin:line.origin,producer:line.producer,packagingStatus:line.packagingStatus,sensoryStatus:line.sensoryStatus,unit:line.unit,
           unitPrice:Number(line.unitPrice),expiryDate:line.expiryDate,storageLocation:line.storageLocation}))})
-      await queryClient.invalidateQueries({queryKey:['supply-receipt-next-number',kitchenId]})
-      setSupplierId('');setDescription('');setLines([blank(1)]);setInspection(emptyInspection());setEvidences([]);onSaved()
+      // Only clear the local draft after the server has committed the receipt.
+      completed.current=true
+      deleteReceiptDraft(draftKey)
+      void queryClient.invalidateQueries({queryKey:['supply-receipt-next-number',kitchenId]})
+      onSaved()
     },'Đã ghi sổ nhập kho kèm biên bản kiểm nhận, ảnh và chứng từ.')
   }
   if(!canEdit)return <p className="muted">Bạn chỉ có quyền xem phiếu nhập, không được tạo chứng từ.</p>
   return <form className="supply-purchase-form" onSubmit={submit}>
     <h3>Phiếu nhập nguyên liệu · nhiều dòng hàng</h3>
+    <div className="receipt-draft-bar" role="status">
+      <div className="receipt-draft-bar__message">
+        <strong>{restored?'Đã khôi phục bản nháp':'Tự động lưu bản nháp'}</strong>
+        <span>{lastSaved?`Đã lưu trên thiết bị lúc ${new Date(lastSaved).toLocaleString('vi-VN')}`:'Đang lưu các thông tin phiếu nhập trên thiết bị...'}</span>
+        <small>Bản nháp riêng theo tài khoản và bếp trên trình duyệt này, dùng được khi mất mạng. Ảnh và tệp minh chứng cần chọn lại sau khi đóng phiếu.</small>
+      </div>
+      <button type="button" className="outline" onClick={discardDraft} disabled={busy}>Xóa nháp · Nhập mới</button>
+    </div>
+    {draftError&&<p className="receipt-draft-error" role="alert">{draftError}</p>
     {error && <div role="alert" className="supply-receipt-inline-error" style={{padding:'12px 14px',border:'1px solid #efb9a8',borderRadius:10,background:'#fff5f0',color:'#9a3412',fontWeight:650,margin:'10px 0 16px',lineHeight:1.5}}>Không thể ghi phiếu nhập: {error}</div>}
     <p className="muted">Số phiếu nhập và mã lô được cấp tự động. Mã lô chỉ đọc; nếu cần nhập bổ sung lô cũ, hãy mở Chi tiết và chọn lô hiện có.</p>
     <p className="muted">Hỗ trợ các đơn vị khối lượng (mg, g, dag, hg, kg, yến, tạ, tấn) hoặc thể tích (ml, cl, dl, lít) tương thích với nguyên liệu. Đơn giá theo đơn vị chọn; hệ thống giữ đúng thành tiền và tồn kho chuẩn.</p>
@@ -114,7 +172,7 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
     {showTools&&<ReceiptBulkImportPanel ingredients={ingredients} count={lines.length}
       onImport={importRows} onApply={applyDefaults}/>}
     <ReceiptBulkTable lines={lines} ingredients={ingredients} existingLots={existingLots} supplierId={supplierId}
-      lotCodes={lotPreviews.data?.codes??[]} onChange={change}
+      lotCodes={activeLotCodes} onChange={change}
       onDelete={key=>setLines(items=>items.filter(item=>item.key!==key))}
       onAdd={()=>{
         if(lines.length>=MAX_RECEIPT_LINES)return
@@ -124,7 +182,7 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
           return free?[...items,blank(free)]:items
         })
       }}/>
-    {lotPreviews.isError&&<p role="alert" className="receipt-simple__hint">Không lấy được mã lô tự động. Hãy tải lại màn hình trước khi lưu.</p>}
+    {lotPreviews.isError&&!activeLotCodes.length&&<p role="alert" className="receipt-simple__hint">Không lấy được mã lô tự động. Bản nháp vẫn được giữ trên thiết bị; hãy kết nối mạng rồi thử lại trước khi lưu.</p>}
     <p className="receipt-simple__hint">Bấm <strong>Chi tiết / Bổ sung</strong> tại mỗi dòng để nhập xuất xứ, đơn vị sản xuất, số lượng hàng giao và xác nhận bao gói, cảm quan. Có thể dùng công cụ điền thông tin chung để tránh nhập lặp lại.</p>
     <StockInspectionFields kind="RECEIPT" value={inspection} onChange={setInspection}/>
     <StockEvidenceFields kind="RECEIPT" value={evidences} onChange={setEvidences}/>
