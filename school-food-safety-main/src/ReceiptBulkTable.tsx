@@ -1,5 +1,5 @@
-import { Fragment, useMemo, useState } from 'react'
-import { ChevronDown, ChevronUp, Plus, Search, Trash2, X } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { Plus, Search, Trash2, X, SlidersHorizontal } from 'lucide-react'
 import type { SupplyIngredient, SupplyLot } from './lib/supplyApi'
 import { convertReceiptQuantity, preferredReceiptUnit, receiptUnitOptions } from './lib/supervisionUnits'
 import { formatMoneyInput, parseMoneyInput } from './lib/moneyInput'
@@ -20,6 +20,7 @@ export function ReceiptBulkTable({lines,ingredients,existingLots,supplierId,lotC
  const [picker,setPicker]=useState<number|null>(null)
  const [pickerText,setPickerText]=useState('')
  const byId=useMemo(()=>new Map(ingredients.map(item=>[item.id,item])),[ingredients])
+ const exceptionLine=lines.find(line=>line.key===exceptionKey)
  const matching=useMemo(()=>lines.filter(line=>{
   if(!search.trim())return true
   const ingredient=byId.get(line.ingredientId)
@@ -77,12 +78,10 @@ export function ReceiptBulkTable({lines,ingredients,existingLots,supplierId,lotC
     {displayed.map(line=>{
      const ingredient=byId.get(line.ingredientId)
      const position=lines.findIndex(item=>item.key===line.key)+1
-     const isOpen=expanded===line.key
      const cost=Math.round((Number(line.quantity)||0)*(Number(line.unitPrice)||0))
      const displayedLotCode=line.lotCode||lotCodes[line.key-1]||''
-     const needsDetail=!line.origin.trim()||!line.producer.trim()||line.packagingStatus!=='PASS'||line.sensoryStatus!=='PASS'
-     return <Fragment key={line.key}>
-      <tr className="receipt-simple__line">
+     const hasException=Boolean(line.lotCode||line.manufacturerLotCode||line.rejectionReason||Number(line.deliveredQuantity)>Number(line.quantity))
+     return <tr className="receipt-simple__line" key={line.key}>
        <td className="receipt-simple__code">{ingredient?.code??'—'}</td>
        <td><button className="receipt-simple__choose" type="button" onClick={()=>{setPicker(line.key);setPickerText('')}}>
         <span>{ingredient?.name??'Chọn nguyên liệu...'}</span><Search size={15}/>
@@ -105,50 +104,15 @@ export function ReceiptBulkTable({lines,ingredients,existingLots,supplierId,lotC
          value={formatMoneyInput(line.unitPrice)} onChange={e=>onChange(line.key,{unitPrice:parseMoneyInput(e.target.value,6)})}/></td>
        <td className="receipt-simple__amount">{money(cost)}</td>
        <td className="receipt-simple__actions">
-        <button type="button" className={'receipt-simple__detail'+(needsDetail?' needs-review':'')}
-         onClick={()=>setExpanded(isOpen?null:line.key)}
-         aria-label={'Thông tin kiểm nhận dòng '+position} title="Thông tin lô và kiểm nhận">
-         {isOpen?<ChevronUp size={17}/>:<ChevronDown size={17}/>}
-         <span>{needsDetail?'Bổ sung':'Chi tiết'}</span>
+        <button type="button" className={'receipt-simple__detail'+(hasException?' needs-review':'')}
+         onClick={()=>setExceptionKey(line.key)}
+         aria-label={'Thông tin riêng dòng '+position} title="Chỉnh thông tin riêng hoặc nhập bổ sung lô cũ">
+         <SlidersHorizontal size={15}/><span>Ngoại lệ</span>
         </button>
         <button type="button" className="receipt-simple__remove" disabled={lines.length===1}
          aria-label={'Xóa dòng '+position} onClick={()=>onDelete(line.key)}><Trash2 size={15}/></button>
        </td>
       </tr>
-      {isOpen&&<tr className="receipt-simple__detail-row"><td colSpan={9}>
-       <div className="receipt-simple__details">
-        <div className="receipt-simple__details-title"><strong>Thông tin lô và kiểm nhận · Dòng {position}</strong>
-         <button type="button" onClick={()=>setExpanded(null)} aria-label="Đóng chi tiết"><X size={16}/></button></div>
-        <div className="receipt-simple__details-grid">
-         <label>Chọn lô nhập bổ sung (nếu có)
-          <select value={line.lotCode} onChange={event=>onChange(line.key,{lotCode:event.target.value})}>
-           <option value="">Tạo lô mới · {lotCodes[line.key-1]||'đang cấp mã...'}</option>
-           {existingLots.filter(lot=>lot.ingredientId===line.ingredientId&&lot.supplierId===supplierId&&lot.status==='AVAILABLE'&&lot.remainingQty>0)
-            .map(lot=><option key={lot.id} value={lot.lotCode}>{lot.lotCode}</option>)}
-          </select>
-         </label>
-         <label>Số lượng hàng giao *<input type="number" min="0.000001" step="any" required
-          value={line.deliveredQuantity} onChange={e=>onChange(line.key,{deliveredQuantity:e.target.value})}/></label>
-         <label>Xuất xứ / nguồn gốc *<input required maxLength={160} value={line.origin}
-          onChange={e=>onChange(line.key,{origin:e.target.value})}/></label>
-         <label>Đơn vị sản xuất / đóng gói *<input required maxLength={160} value={line.producer}
-          onChange={e=>onChange(line.key,{producer:e.target.value})}/></label>
-         <label>Mã lô trên bao bì<input maxLength={100} value={line.manufacturerLotCode}
-          onChange={e=>onChange(line.key,{manufacturerLotCode:e.target.value})}/></label>
-         <label>Vị trí lưu kho<input maxLength={120} value={line.storageLocation}
-          onChange={e=>onChange(line.key,{storageLocation:e.target.value})}/></label>
-         <label>Đánh giá bao gói *<select value={line.packagingStatus} onChange={e=>onChange(line.key,{packagingStatus:e.target.value as ReceiptLine['packagingStatus']})}>
-          <option value="PENDING">Chưa kiểm tra</option><option value="PASS">Đạt</option></select></label>
-         <label>Đánh giá cảm quan *<select value={line.sensoryStatus} onChange={e=>onChange(line.key,{sensoryStatus:e.target.value as ReceiptLine['sensoryStatus']})}>
-          <option value="PENDING">Chưa kiểm tra</option><option value="PASS">Đạt</option></select></label>
-         {Number(line.deliveredQuantity)>Number(line.quantity)&&
-          <label className="receipt-simple__wide">Lý do chênh lệch hàng giao / nhập *<textarea rows={2}
-           minLength={10} maxLength={500} required value={line.rejectionReason}
-           onChange={e=>onChange(line.key,{rejectionReason:e.target.value})}/></label>}
-        </div>
-       </div>
-      </td></tr>}
-     </Fragment>
     })}
     {!matching.length&&<tr><td colSpan={9} className="receipt-simple__empty">Không có nguyên liệu phù hợp với từ khóa.</td></tr>}
     <tr className="receipt-simple__total"><td colSpan={7}>TỔNG CỘNG</td><td>{money(sum)}</td><td>{lines.length} dòng</td></tr>
@@ -162,6 +126,41 @@ export function ReceiptBulkTable({lines,ingredients,existingLots,supplierId,lotC
     <button type="button" disabled={current===totalPages} onClick={()=>setPage(current+1)}>Sau</button>
    </div>
   </div>
+  {exceptionLine&&<div className="receipt-simple__overlay" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setExceptionKey(null)}}>
+   <section className="receipt-simple__exception-dialog" role="dialog" aria-modal="true" aria-label="Thông tin riêng từng lô">
+    <div className="receipt-simple__picker-header"><strong>Thông tin riêng · Dòng {lines.findIndex(line=>line.key===exceptionLine.key)+1}</strong>
+     <button type="button" aria-label="Đóng thông tin riêng" onClick={()=>setExceptionKey(null)}><X size={18}/></button></div>
+    <p className="muted">Chỉ chỉnh khi dòng này có xuất xứ, nhà sản xuất, trạng thái kiểm nhận hoặc số lượng giao khác thông tin chung.</p>
+    <div className="receipt-simple__details-grid">
+     <label>Nhập bổ sung lô hiện có
+      <select value={exceptionLine.lotCode} onChange={e=>onChange(exceptionLine.key,{lotCode:e.target.value})}>
+       <option value="">Tạo lô mới tự động · {lotCodes[exceptionLine.key-1]||'đang cấp mã'}</option>
+       {existingLots.filter(lot=>lot.ingredientId===exceptionLine.ingredientId&&lot.supplierId===supplierId&&lot.status==='AVAILABLE'&&lot.remainingQty>0)
+        .map(lot=><option key={lot.id} value={lot.lotCode}>{lot.lotCode}</option>)}
+      </select>
+     </label>
+     <label>Số lượng hàng giao *<input type="number" min="0.000001" step="any" required
+      value={exceptionLine.deliveredQuantity} onChange={e=>onChange(exceptionLine.key,{deliveredQuantity:e.target.value})}/></label>
+     <label>Xuất xứ / nguồn gốc *<input required maxLength={160} value={exceptionLine.origin}
+      onChange={e=>onChange(exceptionLine.key,{origin:e.target.value})}/></label>
+     <label>Đơn vị sản xuất / đóng gói *<input required maxLength={160} value={exceptionLine.producer}
+      onChange={e=>onChange(exceptionLine.key,{producer:e.target.value})}/></label>
+     <label>Mã lô trên bao bì<input maxLength={100} value={exceptionLine.manufacturerLotCode}
+      onChange={e=>onChange(exceptionLine.key,{manufacturerLotCode:e.target.value})}/></label>
+     <label>Vị trí lưu kho<input maxLength={120} value={exceptionLine.storageLocation}
+      onChange={e=>onChange(exceptionLine.key,{storageLocation:e.target.value})}/></label>
+     <label>Đánh giá bao gói *<select value={exceptionLine.packagingStatus} onChange={e=>onChange(exceptionLine.key,{packagingStatus:e.target.value as ReceiptLine['packagingStatus']})}>
+      <option value="PENDING">Chưa kiểm tra</option><option value="PASS">Đạt</option></select></label>
+     <label>Đánh giá cảm quan *<select value={exceptionLine.sensoryStatus} onChange={e=>onChange(exceptionLine.key,{sensoryStatus:e.target.value as ReceiptLine['sensoryStatus']})}>
+      <option value="PENDING">Chưa kiểm tra</option><option value="PASS">Đạt</option></select></label>
+     {Number(exceptionLine.deliveredQuantity)>Number(exceptionLine.quantity)&&
+      <label className="receipt-simple__wide">Lý do chênh lệch hàng giao / nhập *<textarea rows={2}
+       minLength={10} maxLength={500} required value={exceptionLine.rejectionReason}
+       onChange={e=>onChange(exceptionLine.key,{rejectionReason:e.target.value})}/></label>}
+    </div>
+    <div className="receipt-simple__exception-footer"><button type="button" className="primary" onClick={()=>setExceptionKey(null)}>Đóng thông tin riêng</button></div>
+   </section>
+  </div>}
   {picker!==null&&<div className="receipt-simple__overlay" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setPicker(null)}}>
    <section className="receipt-simple__picker" role="dialog" aria-modal="true" aria-label="Chọn nguyên liệu">
     <div className="receipt-simple__picker-header"><strong>Chọn nguyên liệu từ danh mục</strong>
