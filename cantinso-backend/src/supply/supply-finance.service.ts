@@ -82,7 +82,7 @@ export class SupplyFinanceService {
     if(!supplier)throw new BadRequestException('Nhà cung cấp không còn hoạt động trong bếp.');
     const evidences=validateStockEvidence(body?.evidences,'RECEIPT');
     const inputLines=body?.lines;
-    if(!Array.isArray(inputLines)||inputLines.length<1||inputLines.length>50)throw new BadRequestException('Phiếu nhập cần từ 1 đến 50 dòng.');
+    if(!Array.isArray(inputLines)||inputLines.length<1||inputLines.length>200)throw new BadRequestException('Phiếu nhập cần từ 1 đến 200 dòng.');
     const ingredientIds=[...new Set(inputLines.map((line:any)=>line?.ingredientId))];
     if(ingredientIds.some(id=>!uuid(id)))throw new BadRequestException('Cần chọn nguyên liệu hợp lệ từ danh mục.');
     const ingredients=await this.prisma.ingredient.findMany({where:{id:{in:ingredientIds}},select:{id:true,unit:true}});
@@ -194,7 +194,7 @@ export class SupplyFinanceService {
             description:'Nhập kho theo phiếu '+number,metadata:{kind:'RECEIPT',manufacturerLotCode:line.manufacturerLotCode,receiptId:receipt.id,voucherId:voucher.id,voucherNumber:number,receiptNumber:number,quantity:line.quantity,unit:ingredient.unit,enteredQuantity:line.enteredQuantity,enteredUnit:line.enteredUnit,topUp:!!existing,beforeQty:balanceBefore,afterQty:Math.round((balanceBefore+line.quantity)*1000)/1000}}});
         }
         return {id:receipt.id,number,total,lines:lines.length,voucherId:voucher.id,evidenceCount:evidences.length};
-      });
+      },{maxWait:20000,timeout:120000});
     }catch(error){
       if(error instanceof Prisma.PrismaClientKnownRequestError&&error.code==='P2002')
         throw new ConflictException('Số phiếu đã tồn tại hoặc mã lô bị nhập trùng đồng thời. Hãy kiểm tra dữ liệu và thử lại.');
