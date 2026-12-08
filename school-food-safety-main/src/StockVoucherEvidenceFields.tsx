@@ -38,7 +38,7 @@ export function StockInspectionFields({kind,value,onChange}:{kind:'RECEIPT'|'ISS
   {key:'weighing' as const,label:'Đã cân thực tế khi nhập hoàn'},
   {key:'transport' as const,label:'Điều kiện bảo quản nguyên liệu hoàn còn đạt'},
  ]
- return <fieldset className="stock-audit-fieldset">
+ return <fieldset className={`stock-audit-fieldset${kind==='RECEIPT'?' stock-audit-fieldset--receipt':''}`}>
   <legend>Biên bản {kind==='RECEIPT'?'kiểm nhận nguyên liệu':kind==='RETURN'?'kiểm nhận nguyên liệu hoàn':'kiểm xuất nguyên liệu'}</legend>
   <div className="supply-form-grid">
    <label>Người kiểm tra *<input required minLength={2} maxLength={120} value={value.inspector} onChange={e=>set({inspector:e.target.value})} placeholder="Họ tên người kiểm"/></label>
@@ -47,7 +47,7 @@ export function StockInspectionFields({kind,value,onChange}:{kind:'RECEIPT'|'ISS
    <label>Giờ thực tế *<input required type="time" value={value.actualTime} onChange={e=>set({actualTime:e.target.value})}/></label>
    <label>Nhiệt độ đo (°C, nếu cần)<input type="number" min="-40" max="120" step="0.1" value={value.temperatureC} onChange={e=>set({temperatureC:e.target.value})}/></label>
   </div>
-  <p className="muted">Chỉ xác nhận phiếu kho khi toàn bộ tiêu chí đều đạt. Hàng không đạt cần lập hồ sơ cách ly/trả hàng riêng; không nhập tồn khả dụng.</p>
+  <p className="muted stock-audit-guidance">Chỉ xác nhận khi tất cả tiêu chí đạt. Hàng không đạt phải xử lý cách ly hoặc trả hàng riêng.</p>
   <div className="stock-audit-checks">
    {fields.map(field=><label key={field.key}><input type="checkbox" required checked={value[field.key]==='PASS'} onChange={e=>set({[field.key]:e.target.checked?'PASS':'PENDING'})}/>{field.label} *</label>)}
   </div>
@@ -72,7 +72,7 @@ export function StockEvidenceFields({kind,value,onChange}:{kind:'RECEIPT'|'ISSUE
    setError('')
   }catch(e){setError(e instanceof Error?e.message:'Không thể đọc minh chứng.')}
  }
- return <fieldset className="stock-audit-fieldset"><legend>Ảnh và giấy tờ gắn với phiếu kho</legend>
+ return <fieldset className={`stock-audit-fieldset${kind==='RECEIPT'?' stock-audit-fieldset--receipt-evidence':''}`}><legend>Ảnh và giấy tờ gắn với phiếu kho</legend>
   <p className="muted">Lưu vĩnh viễn cùng số phiếu và người thực hiện. Không thay thế tệp sau khi ghi sổ; PDF/ảnh tối đa 2 MB/tệp.</p>
   <div className="supply-form-grid">
    {rules[kind].map(item=><label key={item.category}>{item.label}
