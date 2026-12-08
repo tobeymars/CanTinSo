@@ -63,7 +63,7 @@ export class SupplyService {
     const raw=(body as Record<string,unknown>).unitPrice;
     if(typeof raw!=='string'&&typeof raw!=='number')throw new BadRequestException('Đơn giá phải là số.');
     const value=String(raw).trim();
-    if(!/^(?:[0-9]{1,12})(?:\\.[0-9]{1,6})?$/.test(value)||Number(value)<=0)
+    if(!/^(?:[0-9]{1,12})(?:\.[0-9]{1,6})?$/.test(value)||Number(value)<=0)
       throw new BadRequestException('Đơn giá phải lớn hơn 0, tối đa 6 chữ số thập phân.');
     const ingredient=await this.prisma.ingredient.findUnique({where:{id:ingredientId},select:{id:true}});
     if(!ingredient)throw new NotFoundException('Không tìm thấy nguyên vật liệu.');
