@@ -69,7 +69,6 @@ export function parseReceiptSpreadsheet(text:string,ingredients:SupplyIngredient
  const rows=splitDelimited(raw,delimiter)
  if(rows.length<2)throw new Error('Cần dòng tiêu đề và ít nhất một dòng nguyên liệu.')
  const headers=rows[0].map(v=>normalizeIngredient(v))
- const missing=CSV_HEADERS.filter(h=>!headers.includes(h))
  // Only five essential columns are required; other fields can be completed in the grid.
  const essential=CSV_HEADERS.slice(0,5)
  if(essential.some(h=>!headers.includes(h)))
