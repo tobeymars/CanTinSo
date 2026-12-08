@@ -476,7 +476,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
     </>}
     {activeId&&mode==='warehouse'&&<>
       <nav className="supply-tabs" aria-label="Quản lý kho">
-        {([['overview','Tổng quan'],['stock','Tồn kho'],['materials','Danh mục nguyên vật liệu'],['receipts','Nhập kho'],['issues','Dự trù & phiếu xuất'],['transfers','Chuyển vị trí'],['lots','Lô hàng'],['trace','Truy xuất nguồn gốc']] as const).map(([id,label])=><button type="button" key={id} className={section===id?'primary':'outline'} onClick={()=>setSection(id)}>{label}</button>)}
+        {([['overview','Tổng quan'],['stock','Tồn kho'],['materials','Nguyên vật liệu'],['receipts','Nhập kho'],['issues','Dự trù & phiếu xuất'],['transfers','Chuyển vị trí'],['lots','Lô hàng'],['trace','Truy xuất nguồn gốc']] as const).map(([id,label])=><button type="button" key={id} className={section===id?'primary':'outline'} onClick={()=>setSection(id)}>{label}</button>)}
       </nav>
       {section==='materials'&&<MaterialCatalog kitchenId={activeId} items={ingredients.data??[]} canEdit={canEdit} onCreated={async()=>{await qc.invalidateQueries({queryKey:['supply-ingredients',activeId]})}}/>}
       {section==='overview'&&<RealWarehouseOverview lots={lots.data??[]} movements={movements.data??[]} finance={finance.data} minimums={minimums.data??[]} onOpen={setSection}/>}
