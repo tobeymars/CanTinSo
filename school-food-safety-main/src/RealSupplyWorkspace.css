@@ -1658,3 +1658,23 @@ dialog.supply-receipt-modal.supply-receipt-modal--wide:not([open]){
 .receipt-product-catalog__footer button{white-space:normal}
 .receipt-product-catalog__notice{color:#a13a20;font-size:12px;margin:0}
 @media(max-width:650px){.receipt-product-catalog{padding:10px}.receipt-product-catalog__filters{grid-template-columns:1fr}.receipt-product-catalog__footer>button{width:100%}}
+
+
+/* Material master catalog: create items once, select them later in warehouse receipts. */
+.material-catalog{min-width:0}
+.material-catalog .supply-section-heading{align-items:center}
+.material-catalog .supply-section-heading p{margin:5px 0 0}
+.material-catalog__form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:14px;border:1px solid #d8e4ef;border-radius:11px;background:#f8fbff;align-items:end}
+.material-catalog__form label,.material-catalog__filters label{min-width:0;display:grid;gap:5px;font-size:12px;font-weight:650}
+.material-catalog__form :is(input,select),.material-catalog__filters :is(input,select){width:100%;min-height:38px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff}
+.material-catalog__form button{min-height:38px}
+.material-catalog__error{grid-column:1/-1;color:#a13a20;margin:0}
+.material-catalog__success{padding:9px 12px;background:#f1faf5;border:1px solid #b8dfc6;border-radius:8px;margin:0}
+.material-catalog__filters{display:flex;align-items:end;flex-wrap:wrap;gap:12px}
+.material-catalog__filters label{flex:1 1 200px}
+.material-catalog__filters span{font-size:12px;color:#64748b;padding-bottom:10px}
+.material-catalog__scroll{overflow:auto;max-height:500px}
+.material-catalog__scroll .supply-table{width:100%;min-width:550px}
+.material-catalog__pagination{display:flex;align-items:center;justify-content:flex-end;gap:12px}
+@media(max-width:1000px){.material-catalog__form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.material-catalog__form{grid-template-columns:1fr}}
