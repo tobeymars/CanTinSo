@@ -26,6 +26,11 @@ describe('warehouse bulk receipt import',()=>{
   expect(row.ingredientId).toBe(ingredients[1].id)
   expect(row.packagingStatus).toBe('PENDING')
  })
+ it('does not confuse 0.125 kg with 125 kg',()=>{
+  const row=parseReceiptSpreadsheet(csv(['MOH3958-F002','0.125','0.100','kg','15000','','','','','','','','','']),ingredients)[0]
+  expect(row.deliveredQuantity).toBe('0.125')
+  expect(row.quantity).toBe('0.100')
+ })
  it('accepts quoted cells containing delimiter',()=>{
   const row=parseReceiptSpreadsheet(csv(fields.map((value,i)=>i===5?'"Tây Ninh; Việt Nam"':value)),ingredients)[0]
   expect(row.origin).toBe('Tây Ninh; Việt Nam')
