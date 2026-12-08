@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { formatMoneyInput, parseMoneyInput } from './lib/moneyInput'
 import type { FormEvent } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
@@ -17,6 +17,7 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
   kitchenId:string;ingredients:SupplyIngredient[];suppliers:SupplySupplier[];existingLots:SupplyLot[];canEdit:boolean;busy:boolean;
   execute:(action:()=>Promise<unknown>,success:string)=>Promise<void>;onSaved:()=>void;error?:string;
 }){
+  const queryClient=useQueryClient()
   const nextNumber=useQuery({queryKey:['supply-receipt-next-number',kitchenId],queryFn:()=>getNextSupplyReceiptNumber(kitchenId),enabled:!!kitchenId,staleTime:0,refetchOnWindowFocus:true})
   const [supplierId,setSupplierId]=useState('')
   const [description,setDescription]=useState('')
@@ -59,6 +60,7 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
         inspection:{...inspection,documentNumber:''},evidences,
         lines:lines.map(line=>({ingredientId:line.ingredientId,lotCode:line.lotCode,manufacturerLotCode:line.manufacturerLotCode,quantity:Number(line.quantity),deliveredQuantity:Number(line.deliveredQuantity),rejectionReason:line.rejectionReason,origin:line.origin,producer:line.producer,packagingStatus:line.packagingStatus,sensoryStatus:line.sensoryStatus,unit:line.unit,
           unitPrice:Number(line.unitPrice),expiryDate:line.expiryDate,storageLocation:line.storageLocation}))})
+      await queryClient.invalidateQueries({queryKey:['supply-receipt-next-number',kitchenId]})
       setSupplierId('');setDescription('');setLines([blank(1)]);setNextId(2);setInspection(emptyInspection());setEvidences([]);onSaved()
     },'Đã ghi sổ nhập kho kèm biên bản kiểm nhận, ảnh và chứng từ.')
   }
