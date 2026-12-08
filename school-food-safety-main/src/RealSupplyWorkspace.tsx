@@ -667,7 +667,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
                 <div className="supply-table-scroll supply-receipt-detail__table-scroll"><table className="supply-table supply-receipt-detail__table">
                   <thead><tr><th>STT</th><th>Nguyên liệu</th><th>Mã lô hàng</th><th>Lượng thực nhập</th></tr></thead>
                   <tbody>{viewedReceipt.voucher.receipt.lines.map((line,i)=><tr key={i}>
-                    <td>{i+1}</td><td><strong>{line.lot.ingredient.name}</strong></td><td><code title={line.lot.lotCode}>{line.lot.lotCode}</code></td><td className="supply-receipt-detail__quantity">{Number(line.quantity).toLocaleString('vi-VN')} {line.lot.ingredient.unit}</td>
+                    <td>{i+1}</td><td><strong>{line.lot.ingredient.name}</strong></td><td><code title={line.lot.lotCode}>{line.lot.lotCode}</code></td><td className="supply-receipt-detail__quantity">{readableStockQuantity(Number(line.quantity),line.lot.ingredient.unit)}</td>
                   </tr>)}</tbody>
                 </table></div>
               </div>}
