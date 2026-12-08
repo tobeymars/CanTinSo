@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SupplyService } from './supply.service';
 import { canonicalQuantity } from './quantity-units';
 import { warehouseCodeOrGenerate } from './warehouse-code';
+import { formatReceiptNumber } from './receipt-number-policy';
 import { validateStockEvidence, validateStockInspection } from './stock-voucher-policy';
 
 const code=(v:unknown,label:string,max=100,required=true)=>{
@@ -66,18 +67,20 @@ export class SupplyFinanceService {
     const paid=supplierRows.reduce((sum,row)=>sum+row.paid,0);
     return {totals:{suppliers:suppliers.length,activeSuppliers:suppliers.filter(s=>s.status==='ACTIVE').length,totalPurchase,paid,debt:totalPurchase-paid,unpricedLots},suppliers:supplierRows,receipts:receiptRows,payments:paymentRows};
   }
+  async nextReceiptNumber(user:AuthUser,kitchenId:string){
+    await this.supply.permitted(user,kitchenId,true);
+    const current=await this.prisma.receiptNumberSequence.findUnique({
+      where:{kitchenId},select:{lastNumber:true},
+    });
+    return {number:formatReceiptNumber((current?.lastNumber??0)+1)};
+  }
   async createReceipt(user:AuthUser,kitchenId:string,body:any){
     await this.supply.permitted(user,kitchenId,true);
-    const number=code(warehouseCodeOrGenerate(body?.number,'receipt'),'Số phiếu nhập',60);
     const supplierId=body?.supplierId;
     if(!uuid(supplierId))throw new BadRequestException('Nhà cung cấp không hợp lệ.');
     const supplier=await this.prisma.supplier.findFirst({where:{id:supplierId,kitchenId,status:'ACTIVE'},select:{id:true}});
     if(!supplier)throw new BadRequestException('Nhà cung cấp không còn hoạt động trong bếp.');
-    const inspection=validateStockInspection({...body?.inspection,documentNumber:body?.inspection?.documentNumber||number},'RECEIPT');
     const evidences=validateStockEvidence(body?.evidences,'RECEIPT');
-    if(body?.invoiceNumber && inspection.documentNumber!==body.invoiceNumber &&
-       inspection.documentNumber!==body.reference)
-      throw new BadRequestException('Số chứng từ kiểm nhận không khớp hóa đơn hoặc phiếu giao.');
     const inputLines=body?.lines;
     if(!Array.isArray(inputLines)||inputLines.length<1||inputLines.length>50)throw new BadRequestException('Phiếu nhập cần từ 1 đến 50 dòng.');
     const ingredientIds=[...new Set(inputLines.map((line:any)=>line?.ingredientId))];
@@ -114,6 +117,16 @@ export class SupplyFinanceService {
     if(!Number.isSafeInteger(total)||total>100000000000000)throw new BadRequestException('Tổng tiền vượt giới hạn.');
     try{
       return await this.prisma.$transaction(async tx=>{
+        // The sequence and receipt are committed or rolled back together.
+        // A concurrent operator cannot receive the same sequence value.
+        const sequence=await tx.receiptNumberSequence.upsert({
+          where:{kitchenId},
+          create:{kitchenId,lastNumber:1},
+          update:{lastNumber:{increment:1}},
+          select:{lastNumber:true},
+        });
+        const number=formatReceiptNumber(sequence.lastNumber);
+        const inspection=validateStockInspection({...body?.inspection,documentNumber:number},'RECEIPT');
         const receipt=await tx.purchaseReceipt.create({data:{
           kitchenId,supplierId,number,invoiceNumber:code(body?.invoiceNumber,'Số hóa đơn',100,false)||null,
           reference:code(body?.reference,'Tham chiếu',100,false)||null,
