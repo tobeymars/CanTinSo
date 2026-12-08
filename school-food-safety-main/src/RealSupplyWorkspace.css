@@ -1637,3 +1637,24 @@ dialog.supply-receipt-modal.supply-receipt-modal--wide:not([open]){
   }
   .supply-workspace .stock-audit-fieldset{padding:11px!important}
 }
+
+
+/* Product catalog: bulk selection inside the warehouse receipt form. */
+.receipt-product-catalog{display:grid;gap:10px;margin:10px 0 14px;padding:14px;border:1px solid #cbdbea;background:#f8fbff;border-radius:12px;min-width:0}
+.receipt-product-catalog__header{display:flex;align-items:start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.receipt-product-catalog__header strong{font-size:15px}
+.receipt-product-catalog__header p{margin:4px 0 0;font-size:12px;color:#52657b;line-height:1.5}
+.receipt-product-catalog__filters{display:grid;grid-template-columns:minmax(0,2fr) minmax(170px,1fr);gap:12px}
+.receipt-product-catalog__filters label{display:grid;gap:4px;font-size:12px;font-weight:650;min-width:0}
+.receipt-product-catalog__filters input,.receipt-product-catalog__filters select{width:100%;min-height:36px;border:1px solid #cbd5e1;border-radius:8px;padding:6px 10px;background:white}
+.receipt-product-catalog__scroll{overflow-x:auto;background:white;border:1px solid #dbe5f0;border-radius:9px;max-height:410px;overflow-y:auto}
+.receipt-product-catalog table{width:100%;border-collapse:collapse;min-width:610px;font-size:12px}
+.receipt-product-catalog th,.receipt-product-catalog td{padding:9px 12px;text-align:left;border-bottom:1px solid #edf1f6;vertical-align:middle}
+.receipt-product-catalog th{position:sticky;top:0;background:#edf5fd;z-index:1;font-weight:750}
+.receipt-product-catalog td:first-child,.receipt-product-catalog th:first-child{text-align:center;width:60px}
+.receipt-product-catalog td input[type="checkbox"]{width:17px;height:17px;cursor:pointer}
+.receipt-product-catalog__footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:12px}
+.receipt-product-catalog__pages{display:flex;align-items:center;gap:8px}
+.receipt-product-catalog__footer button{white-space:normal}
+.receipt-product-catalog__notice{color:#a13a20;font-size:12px;margin:0}
+@media(max-width:650px){.receipt-product-catalog{padding:10px}.receipt-product-catalog__filters{grid-template-columns:1fr}.receipt-product-catalog__footer>button{width:100%}}
