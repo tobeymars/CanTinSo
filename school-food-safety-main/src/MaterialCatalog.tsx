@@ -134,12 +134,14 @@ export default function MaterialCatalog({kitchenId,items,canEdit,onCreated}:{
    <thead><tr><th>Mã</th><th>Tên nguyên vật liệu</th><th>Nhóm</th><th>Đơn vị kho</th><th>Đơn giá mặc định (VND)</th><th>Thiết lập giá</th></tr></thead>
    <tbody>{filtered.slice((Math.min(page,pages)-1)*pageSize,Math.min(page,pages)*pageSize).map(item=><tr key={item.id}>
     <td>{item.code}</td><td>{item.name}</td><td>{item.category||'Chưa phân nhóm'}</td><td>{item.unit}</td><td>{item.defaultUnitPrice?Number(item.defaultUnitPrice).toLocaleString('vi-VN',{maximumFractionDigits:6})+' đ / '+item.unit:'Chưa thiết lập'}</td>
-    <td>{canEdit&&(editingPrice===item.id?<div className="material-catalog__price-editor">
-      <input aria-label={'Đơn giá '+item.name} inputMode="decimal" value={formatMoneyInput(priceDraft)} onChange={e=>setPriceDraft(parseMoneyInput(e.target.value,6))} placeholder="Đơn giá" />
-      <select aria-label={'Đơn vị tính giá '+item.name} value={priceUnit} onChange={e=>setPriceUnit(e.target.value)}>{priceUnits(item.unit).map(unit=><option key={unit} value={unit}>{unit}</option>)}</select>
+    <td className="material-catalog__price-cell">{canEdit&&(editingPrice===item.id?<div className="material-catalog__price-editor">
+      <div className="material-catalog__price-editor-controls">
+       <input aria-label={'Đơn giá '+item.name} inputMode="decimal" value={formatMoneyInput(priceDraft)} onChange={e=>setPriceDraft(parseMoneyInput(e.target.value,6))} placeholder="Nhập giá" />
+       <select aria-label={'Đơn vị tính giá '+item.name} title="Đơn vị tính giá" value={priceUnit} onChange={e=>setPriceUnit(e.target.value)}>{priceUnits(item.unit).map(unit=><option key={unit} value={unit}>{unit}</option>)}</select>
+       <button type="button" className="primary" disabled={saving||!priceDraft||Number(priceDraft)<=0} onClick={()=>void savePrice(item.id)}>{saving?'Đang lưu':'Lưu giá'}</button>
+       <button type="button" className="outline" disabled={saving} onClick={()=>setEditingPrice(null)}>Hủy</button>
+      </div>
       {priceDraft&&<small className="material-catalog__converted">Quy đổi: {pricePreview(priceDraft,priceUnit,item.unit)} đ/{item.unit}</small>}
-      <button type="button" className="primary" disabled={saving||!priceDraft||Number(priceDraft)<=0} onClick={()=>void savePrice(item.id)}>{saving?'Đang lưu...':'Lưu giá mới'}</button>
-      <button type="button" className="outline" disabled={saving} onClick={()=>setEditingPrice(null)}>Hủy</button>
      </div>:<button type="button" className="outline" onClick={()=>{setEditingPrice(item.id);setPriceUnit(defaultPriceUnit(item.unit));setPriceDraft(displayPrice(item.defaultUnitPrice,item.unit));setError('')}}>{item.defaultUnitPrice?'Cập nhật giá':'Thiết lập giá'}</button>)}</td>
    </tr>)}
    {filtered.length===0&&<tr><td colSpan={6}>Chưa có mặt hàng phù hợp. Chọn “Thêm nguyên vật liệu” để tạo mới.</td></tr>}
