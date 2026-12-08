@@ -47,14 +47,14 @@ function splitDelimited(text:string,delimiter:string):string[][]{
  return rows
 }
 
-function numberText(raw:string,label:string,row:number):string{
+function numberText(raw:string,label:string,row:number,money=false):string{
  const v=raw.replace(/\s/g,'')
- // Decimal dot for standard CSV; decimal comma for Vietnamese spreadsheets.
- // Thousands separators are permitted only in validated triplets.
  let result=v
- if(/^\d{1,3}(?:\.\d{3})+(?:,\d+)?$/.test(v))result=v.replace(/\./g,'').replace(',','.')
+ if(money&&/^\d{1,3}(?:\.\d{3})+(?:,\d+)?$/.test(v))
+  result=v.replace(/\./g,'').replace(',','.')
  else if(/^\d+(?:,\d+)?$/.test(v))result=v.replace(',','.')
- else if(!/^\d+(?:\.\d+)?$/.test(v))throw new Error(`Dòng ${row}: ${label} không phải số hợp lệ.`)
+ else if(!/^\d+(?:\.\d+)?$/.test(v))
+  throw new Error(`Dòng ${row}: ${label} không phải số hợp lệ.`)
  const amount=Number(result)
  if(!Number.isFinite(amount)||amount<=0)throw new Error(`Dòng ${row}: ${label} phải lớn hơn 0.`)
  return result
@@ -94,7 +94,7 @@ export function parseReceiptSpreadsheet(text:string,ingredients:SupplyIngredient
    if(!candidate)throw new Error('Không tìm thấy mã nguyên liệu hoặc tên không duy nhất: '+identity)
    const delivered=numberText(value(row,'so_luong_giao'),'Số lượng giao',n)
    const accepted=numberText(value(row,'so_luong_nhap'),'Số lượng nhập',n)
-   const price=numberText(value(row,'don_gia'),'Đơn giá',n)
+   const price=numberText(value(row,'don_gia'),'Đơn giá',n,true)
    const unit=value(row,'don_vi')||preferredReceiptUnit(candidate.unit)
    const expiry=value(row,'han_su_dung')
    if(expiry&&!/^\d{4}-\d{2}-\d{2}$/.test(expiry))throw new Error('Hạn sử dụng phải là YYYY-MM-DD')
