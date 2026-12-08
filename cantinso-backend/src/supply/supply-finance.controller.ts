@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../common/roles.guard';
 import { Roles } from '../common/roles.decorator';
@@ -12,6 +12,11 @@ export class SupplyFinanceController {
  constructor(private readonly service:SupplyFinanceService){}
  @Get(':kitchenId/finance')
  overview(@CurrentUser() user:AuthUser,@Param('kitchenId') kitchenId:string){return this.service.overview(user,kitchenId);}
+ @Get(':kitchenId/purchase-receipts/lot-code-previews')
+ @Roles('CENTRAL_KITCHEN','SCHOOL_KITCHEN')
+ previewLotCodes(@CurrentUser() user:AuthUser,@Param('kitchenId') kitchenId:string,@Query('count') count:string){
+   return this.service.previewReceiptLotCodes(user,kitchenId,count);
+ }
  @Get(':kitchenId/purchase-receipts/next-number')
  @Roles('CENTRAL_KITCHEN','SCHOOL_KITCHEN')
  nextReceiptNumber(@CurrentUser() user:AuthUser,@Param('kitchenId') kitchenId:string){
