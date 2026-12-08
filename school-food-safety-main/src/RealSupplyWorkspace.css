@@ -1678,3 +1678,12 @@ dialog.supply-receipt-modal.supply-receipt-modal--wide:not([open]){
 .material-catalog__pagination{display:flex;align-items:center;justify-content:flex-end;gap:12px}
 @media(max-width:1000px){.material-catalog__form{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.material-catalog__form{grid-template-columns:1fr}}
+
+
+/* Material default price controls */
+.material-catalog__price-editor{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:260px}
+.material-catalog__price-editor input{flex:1 1 125px;min-width:110px;max-width:170px;min-height:34px;padding:6px 9px;border:1px solid #cbd5e1;border-radius:8px}
+.material-catalog__price-editor button{min-height:34px;padding:6px 10px;white-space:nowrap}
+.material-catalog__scroll .supply-table{min-width:760px}
+.material-catalog__scroll .supply-table td:nth-child(5){font-variant-numeric:tabular-nums;white-space:nowrap}
+.material-catalog__form label{overflow-wrap:anywhere}
