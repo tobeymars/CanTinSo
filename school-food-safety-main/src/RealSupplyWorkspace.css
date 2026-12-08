@@ -2543,3 +2543,165 @@ dialog.supply-receipt-modal.supply-receipt-modal--wide:not([open]){
   padding:6px!important;
   min-height:30px;
 }
+
+
+/* Posted receipt details: refined summary, traceable rows and attachments. */
+.supply-workspace .supply-receipt-detail--redesign{
+  display:flex!important;
+  flex-direction:column!important;
+  gap:18px!important;
+  padding:20px!important;
+  margin:8px 0 4px!important;
+  border:1px solid #dee6ef!important;
+  border-radius:15px!important;
+  background:#fff!important;
+  box-shadow:0 5px 24px rgba(31,48,69,.045);
+}
+.supply-receipt-detail__header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.supply-receipt-detail__header-copy{min-width:0;display:grid;gap:5px}
+.supply-receipt-detail__eyebrow{font-size:10px;letter-spacing:.1em;font-weight:800;color:#6f8197}
+.supply-receipt-detail__header h3{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0!important;font-size:19px;color:#18324f}
+.supply-receipt-detail__header h3 svg{flex:none;color:#3865a2}
+.supply-receipt-detail__header p{margin:0;font-size:12px;line-height:1.5;color:#728196}
+.supply-receipt-detail__header>button{min-height:36px;border-radius:9px;flex:none}
+.supply-workspace .supply-receipt-detail--redesign .supply-receipt-detail__facts{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:10px;
+}
+.supply-receipt-detail--redesign .supply-receipt-detail__facts>div{
+  min-width:0;
+  display:grid;
+  align-content:center;
+  gap:7px;
+  padding:14px;
+  background:#f7f9fc!important;
+  border:1px solid #edf1f6;
+  border-radius:10px;
+}
+.supply-receipt-detail--redesign .supply-receipt-detail__facts small,
+.supply-receipt-detail__metadata small{
+  font-size:11px;
+  color:#718096;
+  line-height:1.4;
+  font-weight:550;
+}
+.supply-receipt-detail--redesign .supply-receipt-detail__facts strong{
+  font-size:14px;
+  color:#172d48;
+  font-weight:750;
+  line-height:1.45;
+}
+.supply-receipt-detail--redesign .supply-receipt-detail__facts .supply-receipt-detail__amount{
+  font-size:18px;
+  color:#2259a5;
+  font-variant-numeric:tabular-nums;
+}
+.supply-receipt-detail__section{
+  min-width:0;
+  display:grid;
+  gap:13px;
+  padding:16px;
+  border:1px solid #e5eaf1;
+  border-radius:11px;
+  background:#fff;
+}
+.supply-receipt-detail__section-title{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  padding-bottom:11px;
+  border-bottom:1px solid #edf1f6;
+  color:#3a6699;
+}
+.supply-receipt-detail__section-title h4{
+  margin:0!important;
+  color:#203b59;
+  font-weight:750;
+  font-size:14px;
+  line-height:1.4;
+}
+.supply-receipt-detail__section-title>span{
+  margin-left:auto;
+  padding:4px 8px;
+  border-radius:7px;
+  background:#f1f5fa;
+  font-size:11px;
+  color:#53657d;
+  font-weight:750;
+}
+.supply-receipt-detail__metadata{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:12px 18px;
+}
+.supply-receipt-detail__metadata>div{min-width:0;display:grid;align-content:start;gap:5px}
+.supply-receipt-detail__metadata strong{font-size:12px;font-weight:700;color:#263950;line-height:1.45;overflow-wrap:anywhere}
+.supply-receipt-detail__remarks{
+  display:grid;
+  gap:5px;
+  padding:10px 12px;
+  border-radius:8px;
+  background:#f7f9fc;
+}
+.supply-receipt-detail__remarks span{color:#738196;font-size:11px;font-weight:650}
+.supply-receipt-detail__remarks p{margin:0;font-size:12px;color:#2d415a;line-height:1.45;overflow-wrap:anywhere}
+.supply-receipt-detail__table-scroll{overflow-x:auto;min-width:0;border:1px solid #e6ecf4;border-radius:9px}
+.supply-receipt-detail__table{width:100%;min-width:670px;border-collapse:collapse;font-size:12px}
+.supply-receipt-detail__table th{padding:11px 12px!important;background:#f3f7fb!important;color:#526b87!important;border-bottom:1px solid #e0e7f0;text-align:left;white-space:nowrap;font-size:11px!important}
+.supply-receipt-detail__table td{padding:12px!important;border-bottom:1px solid #edf0f4;vertical-align:middle;color:#2b405b}
+.supply-receipt-detail__table tr:last-child td{border-bottom:0}
+.supply-receipt-detail__table td:first-child{width:48px;color:#718096;font-variant-numeric:tabular-nums}
+.supply-receipt-detail__table td strong{font-weight:750}
+.supply-receipt-detail__table code{
+  padding:5px 7px;
+  border-radius:6px;
+  background:#f1f5f9;
+  color:#47617e;
+  font-size:11px;
+  font-weight:600;
+  overflow-wrap:anywhere;
+  white-space:normal;
+}
+.supply-receipt-detail__quantity{text-align:right;white-space:nowrap;font-weight:800;font-variant-numeric:tabular-nums}
+.supply-receipt-detail__table th:last-child{text-align:right}
+.supply-receipt-detail__files{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px!important;
+}
+.supply-receipt-detail__files>button{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:10px!important;
+  padding:12px!important;
+  min-width:0;
+  min-height:62px;
+  border:1px solid #dfe7f1!important;
+  border-radius:9px!important;
+  background:#f9fbfd!important;
+  text-align:left!important;
+}
+.supply-receipt-detail__files>button>svg{flex:0 0 auto;color:#4b79b1}
+.supply-receipt-detail__files>button>span:nth-child(2){display:grid;gap:5px;min-width:0;flex:1}
+.supply-receipt-detail__files>button strong{font-size:12px;overflow-wrap:anywhere;line-height:1.35;color:#253e59}
+.supply-receipt-detail__files>button small{font-size:11px;color:#718197}
+.supply-receipt-detail__download{white-space:nowrap;color:#245fa7;font-weight:750;font-size:11px}
+.supply-receipt-detail__files>button:hover{border-color:#a9c6e8!important;background:#f2f7fd!important}
+@media(max-width:1000px){
+ .supply-workspace .supply-receipt-detail--redesign .supply-receipt-detail__facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .supply-receipt-detail__metadata{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:650px){
+ .supply-workspace .supply-receipt-detail--redesign{padding:13px!important;gap:13px!important}
+ .supply-receipt-detail__header h3{font-size:16px}
+ .supply-receipt-detail__section{padding:12px;gap:11px}
+ .supply-receipt-detail__metadata{grid-template-columns:1fr 1fr;gap:13px}
+ .supply-receipt-detail__files{grid-template-columns:1fr}
+}
+@media(max-width:420px){
+ .supply-workspace .supply-receipt-detail--redesign .supply-receipt-detail__facts{grid-template-columns:1fr}
+ .supply-receipt-detail__metadata{grid-template-columns:1fr}
+ .supply-receipt-detail__download{display:none}
+}
