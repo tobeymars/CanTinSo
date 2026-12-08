@@ -15,7 +15,6 @@ export function ReceiptBulkTable({lines,ingredients,existingLots,supplierId,lotC
  onChange:(key:number,patch:Partial<ReceiptLine>)=>void;onDelete:(key:number)=>void;onAdd:()=>void
 }){
  const [page,setPage]=useState(1)
- const [expanded,setExpanded]=useState<number|null>(null)
  const [search,setSearch]=useState('')
  const [picker,setPicker]=useState<number|null>(null)
  const [pickerText,setPickerText]=useState('')
