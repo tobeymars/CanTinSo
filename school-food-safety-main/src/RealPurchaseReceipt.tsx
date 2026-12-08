@@ -16,6 +16,7 @@ import type { PurchaseReceiptDraft } from './receipt-draft-storage'
 type Line=ReceiptLine
 const blank=blankReceiptLine
 const cash=(n:number)=>n.toLocaleString('vi-VN',{style:'currency',currency:'VND',maximumFractionDigits:0})
+const NO_CODES:string[]=[]
 export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,existingLots,canEdit,busy,execute,onSaved,error}:{
   kitchenId:string;ingredients:SupplyIngredient[];suppliers:SupplySupplier[];existingLots:SupplyLot[];canEdit:boolean;busy:boolean;
   execute:(action:()=>Promise<unknown>,success:string)=>Promise<void>;onSaved:()=>void;error?:string;
@@ -27,6 +28,7 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
   const [lastSaved,setLastSaved]=useState(initialDraft?.savedAt??'')
   const [draftError,setDraftError]=useState('')
   const completed=useRef(false)
+  const skipNextSave=useRef(false)
   const pendingDraft=useRef<PurchaseReceiptDraft|null>(null)
   const [restoredLotCodes,setRestoredLotCodes]=useState<string[]>(initialDraft?.lotCodes??[])
   // A fresh preview batch for every new receipt form, never reuse lot IDs from an older form.
@@ -39,7 +41,7 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
   const [evidences,setEvidences]=useState<StockEvidenceInput[]>([])
   const [lines,setLines]=useState<Line[]>(()=>initialDraft?.lines??[blank(1)])
   const [showTools,setShowTools]=useState(false)
-  const activeLotCodes=restoredLotCodes.length?restoredLotCodes:(lotPreviews.data?.codes??[])
+  const activeLotCodes=restoredLotCodes.length?restoredLotCodes:(lotPreviews.data?.codes??NO_CODES)
   const lotCodeFor=(line:Line)=>line.lotCode.trim()||(activeLotCodes[line.key-1]??'')
   // Text and rows are kept locally; file attachments intentionally remain upload-only.
   // Preserve the most recent values on close or navigation even before the save debounce.
@@ -47,6 +49,7 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
     lines,inspection,lotCodes:activeLotCodes}
   useEffect(()=>{
     if(completed.current||!draftKey)return
+    if(skipNextSave.current){skipNextSave.current=false;return}
     const snapshot=pendingDraft.current
     const timer=window.setTimeout(()=>{
       if(completed.current||!snapshot)return
@@ -57,12 +60,14 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
     },350)
     return ()=>{
       window.clearTimeout(timer)
-      if(!completed.current&&snapshot)saveReceiptDraft(draftKey,snapshot)
+      if(!completed.current&&!skipNextSave.current&&snapshot)saveReceiptDraft(draftKey,snapshot)
     }
   },[draftKey,supplierId,description,lines,inspection,activeLotCodes])
   function discardDraft(){
     if(!window.confirm('Xóa bản nháp phiếu nhập hiện tại và nhập lại từ đầu?'))return
+    skipNextSave.current=true
     if(!deleteReceiptDraft(draftKey)){
+      skipNextSave.current=false
       setDraftError('Không xóa được bản nháp trên thiết bị.')
       return
     }
