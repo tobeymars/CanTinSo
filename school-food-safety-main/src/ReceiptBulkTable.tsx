@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { ChevronDown, ChevronUp, Trash2 } from 'lucide-react'
 import type { SupplyIngredient } from './lib/supplyApi'
-import { receiptUnitOptions,preferredReceiptUnit } from './lib/supervisionUnits'
+import { receiptUnitOptions,preferredReceiptUnit,convertReceiptQuantity } from './lib/supervisionUnits'
 import { formatMoneyInput,parseMoneyInput } from './lib/moneyInput'
 import type { ReceiptLine } from './receipt-bulk-import'
 
@@ -28,7 +28,7 @@ export function ReceiptBulkTable({lines,ingredients,onChange,onDelete}:{
     const index=lines.findIndex(item=>item.key===line.key)
     const base=ingredients.find(item=>item.id===line.ingredientId)?.unit||''
     const open=expanded===line.key
-    return <tr className="receipt-bulk-grid__row" key={line.key}>
+    return <Fragment key={line.key}><tr className="receipt-bulk-grid__row">
      <td className="receipt-bulk-grid__index">{index+1}</td>
      <td><select aria-label={'Nguyên liệu dòng '+(index+1)} required value={line.ingredientId}
       onChange={event=>{
@@ -43,7 +43,21 @@ export function ReceiptBulkTable({lines,ingredients,onChange,onDelete}:{
      <td><input type="number" aria-label={'Thực nhập dòng '+(index+1)} required min="0.000001" step="any"
       value={line.quantity} onChange={event=>onChange(line.key,{quantity:event.target.value})}/></td>
      <td><select aria-label={'Đơn vị dòng '+(index+1)} required value={line.unit}
-      onChange={event=>onChange(line.key,{unit:event.target.value})}>
+      onChange={event=>{
+       const target=event.target.value
+       if(!line.unit||!base){onChange(line.key,{unit:target});return}
+       const amount=line.quantity?convertReceiptQuantity(Number(line.quantity),line.unit,target):0
+       const delivered=line.deliveredQuantity?convertReceiptQuantity(Number(line.deliveredQuantity),line.unit,target):0
+       const factor=convertReceiptQuantity(1,line.unit,target)
+       if(amount===null||delivered===null||factor===null||factor<=0){window.alert('Đơn vị không tương thích.');return}
+       const price=line.unitPrice?Number((Number(line.unitPrice)/factor).toFixed(6)):0
+       if(line.unitPrice&&(price<=0||Math.round(Number(line.quantity)*Number(line.unitPrice))!==Math.round(amount*price))){
+        window.alert('Đổi đơn vị có thể làm sai thành tiền. Hãy giữ đơn vị hiện tại.');return
+       }
+       onChange(line.key,{unit:target,quantity:line.quantity?String(amount):'',
+         deliveredQuantity:line.deliveredQuantity?String(delivered):'',
+         unitPrice:line.unitPrice?String(price):''})
+      }}>
       <option value="">Đơn vị</option>
       {receiptUnitOptions(base).map(unit=><option key={unit} value={unit}>{unit}</option>)}
      </select></td>
@@ -64,17 +78,20 @@ export function ReceiptBulkTable({lines,ingredients,onChange,onDelete}:{
      <td><button type="button" className="outline receipt-bulk-grid__action" onClick={()=>setExpanded(open?null:line.key)}>
        {open?<ChevronUp size={14}/>:<ChevronDown size={14}/>} Chi tiết
      </button>
-     {open&&<div className="receipt-bulk-grid__details">
+     </td>
+     <td><button className="outline receipt-bulk-grid__delete" type="button" disabled={lines.length===1}
+      aria-label={'Xóa dòng '+(index+1)} onClick={()=>onDelete(line.key)}><Trash2 size={15}/></button></td>
+    </tr>
+    {open&&<tr className="receipt-bulk-grid__expanded"><td colSpan={12}><div className="receipt-bulk-grid__details">
+
       <label>Mã lô nội bộ (để trống để tự sinh)<input value={line.lotCode} maxLength={100} onChange={e=>onChange(line.key,{lotCode:e.target.value})}/></label>
       <label>Mã lô nhà sản xuất<input value={line.manufacturerLotCode} maxLength={100} onChange={e=>onChange(line.key,{manufacturerLotCode:e.target.value})}/></label>
       <label>Hạn sử dụng<input type="date" value={line.expiryDate} onChange={e=>onChange(line.key,{expiryDate:e.target.value})}/></label>
       <label>Vị trí lưu<input value={line.storageLocation} maxLength={120} onChange={e=>onChange(line.key,{storageLocation:e.target.value})}/></label>
       <label>Lý do chênh lệch (nếu có)<textarea rows={2} maxLength={500} value={line.rejectionReason}
         onChange={e=>onChange(line.key,{rejectionReason:e.target.value})}/></label>
-     </div>}</td>
-     <td><button className="outline receipt-bulk-grid__delete" type="button" disabled={lines.length===1}
-      aria-label={'Xóa dòng '+(index+1)} onClick={()=>onDelete(line.key)}><Trash2 size={15}/></button></td>
-    </tr>
+     </div></td></tr>}
+    </Fragment>
    })}</tbody>
   </table></div>
   <div className="receipt-bulk-grid__pagination">
