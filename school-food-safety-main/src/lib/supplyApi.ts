@@ -23,6 +23,7 @@ export const getSupplySuppliers=(id:string)=>request<SupplySupplier[]>(kitchenPa
 export const getSupplySchools=(id:string)=>request<{id:string;name:string}[]>(kitchenPath(id)+'/schools')
 export const getSupplyIngredients=(id:string)=>request<SupplyIngredient[]>(kitchenPath(id)+'/ingredients')
 export const saveSupplyMaterialPrice=(kitchenId:string,ingredientId:string,unitPrice:string)=>request<{ingredientId:string;defaultUnitPrice:string}>(kitchenPath(kitchenId)+'/ingredients/'+encodeURIComponent(ingredientId)+'/default-price',{method:'PUT',body:JSON.stringify({unitPrice})})
+export const previewSupplyMaterialCode=(id:string)=>request<{code:string}>(kitchenPath(id)+'/ingredients/next-code')
 export const createSupplyMaterial=(id:string,input:{code:string;name:string;unit:string;category:string})=>request<SupplyIngredient>(kitchenPath(id)+'/ingredients',{method:'POST',body:JSON.stringify(input)})
 export const getSupplyLots=(id:string)=>request<SupplyLot[]>(kitchenPath(id)+'/lots')
 export const getSupplyMovements=(id:string)=>request<SupplyMovement[]>(kitchenPath(id)+'/movements')
