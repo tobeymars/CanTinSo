@@ -13,11 +13,22 @@ export function ReceiptBulkTable({lines,ingredients,onChange,onDelete}:{
 }){
  const [page,setPage]=useState(1)
  const [expanded,setExpanded]=useState<number|null>(null)
- const totalPages=Math.max(1,Math.ceil(lines.length/PAGE_SIZE))
+ const [search,setSearch]=useState('')
+ const normalized=search.trim().toLocaleLowerCase('vi')
+ const matches=normalized?lines.filter(line=>{
+  const ingredient=ingredients.find(item=>item.id===line.ingredientId)
+  return [ingredient?.code,ingredient?.name,line.lotCode,line.manufacturerLotCode].join(' ')
+   .toLocaleLowerCase('vi').includes(normalized)
+ }):lines
+ const totalPages=Math.max(1,Math.ceil(matches.length/PAGE_SIZE))
  const current=Math.min(page,totalPages)
- const displayed=lines.slice((current-1)*PAGE_SIZE,current*PAGE_SIZE)
+ const displayed=matches.slice((current-1)*PAGE_SIZE,current*PAGE_SIZE)
  return <div className="receipt-bulk-grid">
   <p className="muted">Bảng nhập nhanh: mỗi dòng là một nguyên liệu/lô. Có thể sửa dữ liệu trước khi xác nhận. Nhấn “Chi tiết” để chỉnh mã lô, hạn dùng và lý do chênh lệch.</p>
+  <label className="receipt-bulk-grid__search">Tìm trong các dòng của phiếu
+   <input value={search} onChange={e=>{setSearch(e.target.value);setPage(1)}}
+    placeholder="Mã, tên nguyên liệu hoặc mã lô..."/>
+  </label>
   <div className="receipt-bulk-grid__scroll"><table>
    <thead><tr>
     <th>#</th><th>Nguyên liệu *</th><th>Hàng giao *</th><th>Nhập kho *</th>
@@ -95,7 +106,7 @@ export function ReceiptBulkTable({lines,ingredients,onChange,onDelete}:{
    })}</tbody>
   </table></div>
   <div className="receipt-bulk-grid__pagination">
-   <span>Hiển thị {(current-1)*PAGE_SIZE+1}–{Math.min(current*PAGE_SIZE,lines.length)} / {lines.length} dòng</span>
+   <span>{matches.length?`Hiển thị ${(current-1)*PAGE_SIZE+1}–${Math.min(current*PAGE_SIZE,matches.length)} / ${matches.length} dòng`:'Không tìm thấy dòng phù hợp'}{search?` (tổng ${lines.length} dòng trong phiếu)`:''}</span>
    <div>
     <button type="button" className="outline" disabled={current===1} onClick={()=>setPage(current-1)}>Trước</button>
     <span>Trang {current}/{totalPages}</span>
