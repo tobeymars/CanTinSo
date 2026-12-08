@@ -53,6 +53,27 @@ export class SupplyService {
     await this.permitted(user,kitchenId);
     return this.prisma.ingredient.findMany({select:{id:true,code:true,name:true,unit:true,category:true},orderBy:{name:'asc'},take:1000});
   }
+  async createMaterial(user:AuthUser,kitchenId:string,body:unknown) {
+    await this.permitted(user,kitchenId,true);
+    if(!body || typeof body!=='object' || Array.isArray(body))throw new BadRequestException('Dữ liệu nguyên vật liệu không hợp lệ.');
+    const input=body as Record<string,unknown>;
+    const code=typeof input.code==='string'?input.code.trim().toUpperCase():'';
+    const name=typeof input.name==='string'?input.name.trim():'';
+    const unit=typeof input.unit==='string'?input.unit.trim().toLowerCase():'';
+    const category=typeof input.category==='string'?input.category.trim():'';
+    if(!/^[A-Z0-9_-]{2,40}$/.test(code))throw new BadRequestException('Mã gồm 2–40 ký tự chữ in hoa, số, gạch ngang hoặc gạch dưới.');
+    if(name.length<2||name.length>160)throw new BadRequestException('Tên nguyên vật liệu phải có 2–160 ký tự.');
+    if(!['mg','g','dag','hg','kg','yến','tạ','tấn','ml','cl','dl','l','lít'].includes(unit))throw new BadRequestException('Đơn vị kho không được hỗ trợ.');
+    if(!['Gia vị','Dầu ăn','Nước chấm','Phụ liệu thực phẩm','Nguyên liệu thực phẩm','Khác'].includes(category))throw new BadRequestException('Chọn nhóm nguyên vật liệu hợp lệ.');
+    const duplicate=await this.prisma.ingredient.findFirst({where:{OR:[{code},{name:{equals:name,mode:'insensitive'}}]},select:{code:true,name:true}});
+    if(duplicate)throw new ConflictException('Mã hoặc tên nguyên vật liệu đã tồn tại trong danh mục.');
+    try{
+      return await this.prisma.ingredient.create({data:{code,name,unit,category},select:{id:true,code:true,name:true,unit:true,category:true}});
+    }catch(error){
+      if(error instanceof Prisma.PrismaClientKnownRequestError&&error.code==='P2002')throw new ConflictException('Mã nguyên vật liệu đã tồn tại.');
+      throw error;
+    }
+  }
   async suppliers(user:AuthUser,kitchenId:string) {
     await this.permitted(user,kitchenId);
     return listSuppliers(this.prisma,kitchenId);
