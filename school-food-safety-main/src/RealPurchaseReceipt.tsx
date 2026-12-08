@@ -8,6 +8,8 @@ import type { SupplyIngredient,SupplySupplier,SupplyLot } from './lib/supplyApi'
 import { convertReceiptQuantity } from './lib/supervisionUnits'
 import { ReceiptBulkImportPanel } from './ReceiptBulkImportPanel'
 import { ReceiptBulkTable } from './ReceiptBulkTable'
+import { ReceiptProductCatalog } from './ReceiptProductCatalog'
+import { preferredReceiptUnit } from './lib/supervisionUnits'
 import { MAX_RECEIPT_LINES,blankReceiptLine } from './receipt-bulk-import'
 import type { ReceiptLine } from './receipt-bulk-import'
 import { currentReceiptDraftKey, deleteReceiptDraft, loadReceiptDraft, saveReceiptDraft } from './receipt-draft-storage'
@@ -41,6 +43,7 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
   const [evidences,setEvidences]=useState<StockEvidenceInput[]>([])
   const [lines,setLines]=useState<Line[]>(()=>initialDraft?.lines??[blank(1)])
   const [showTools,setShowTools]=useState(false)
+  const [showCatalog,setShowCatalog]=useState(false)
   const activeLotCodes=restoredLotCodes.length?restoredLotCodes:(lotPreviews.data?.codes??NO_CODES)
   const lotCodeFor=(line:Line)=>line.lotCode.trim()||(activeLotCodes[line.key-1]??'')
   // Text and rows are kept locally; file attachments intentionally remain upload-only.
@@ -96,6 +99,27 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
   }
   const sum=lines.reduce((total,line)=>total+Math.round((Number(line.quantity)||0)*(Number(line.unitPrice)||0)),0)
   function change(key:number,patch:Partial<Line>){setLines(rows=>rows.map(line=>line.key===key?{...line,...patch}:line))}
+  function addCatalogProducts(ids:string[]){
+    setLines(current=>{
+      const available=current.filter(item=>!item.ingredientId)
+      const insertCount=ids.length-Math.min(available.length,ids.length)
+      if(current.length+insertCount>MAX_RECEIPT_LINES)return current
+      const used=new Set(current.map(item=>item.key))
+      const newKeys=Array.from({length:MAX_RECEIPT_LINES},(_,i)=>i+1).filter(k=>!used.has(k))
+      const patch=new Map(available.slice(0,ids.length).map((line,index)=>[line.key,ids[index]]))
+      const filled=current.map(line=>{
+        const id=patch.get(line.key)
+        if(!id)return line
+        const ingredient=ingredients.find(item=>item.id===id)
+        return {...line,ingredientId:id,unit:preferredReceiptUnit(ingredient?.unit??'')}
+      })
+      return [...filled,...ids.slice(available.length).map((id,index)=>{
+        const ingredient=ingredients.find(item=>item.id===id)
+        return {...blank(newKeys[index]),ingredientId:id,unit:preferredReceiptUnit(ingredient?.unit??'')}
+      })]
+    })
+    setShowCatalog(false)
+  }
   function importRows(parsed:Line[]){
     setLines(parsed.map((line,index)=>({...line,key:index+1,
       lotCode:existingLots.some(lot=>lot.lotCode===line.lotCode)?line.lotCode:''})))
@@ -183,10 +207,12 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
     </div>
     <div className="receipt-simple__intro">
       <p>Chọn nguyên liệu, nhập số lượng và đơn giá trực tiếp trên bảng. <strong>Số lô tự sinh</strong> nếu để trống.</p>
+      <button type="button" className="outline" onClick={()=>setShowCatalog(current=>!current)}>{showCatalog?'Ẩn danh mục Product':'Chọn từ bảng Product'}</button>
       <button type="button" className="outline" onClick={()=>setShowTools(current=>!current)}>
         {showTools?'Ẩn công cụ mở rộng':'Nhập từ Excel / Điền thông tin chung'}
       </button>
     </div>
+    {showCatalog&&<ReceiptProductCatalog products={ingredients} remaining={MAX_RECEIPT_LINES-lines.filter(line=>Boolean(line.ingredientId)).length} onAdd={addCatalogProducts} onClose={()=>setShowCatalog(false)}/>}
     {showTools&&<ReceiptBulkImportPanel ingredients={ingredients} count={lines.length}
       onImport={importRows} onApply={applyDefaults}/>}
     <ReceiptBulkTable lines={lines} ingredients={ingredients} existingLots={existingLots} supplierId={supplierId}
