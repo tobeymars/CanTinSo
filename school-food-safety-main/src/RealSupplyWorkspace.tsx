@@ -635,30 +635,46 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
             <button type="button" className="outline" disabled={shownReceiptPage===1} onClick={()=>setReceiptPage(page=>Math.max(1,page-1))}>Trước</button>
             <button type="button" className="outline" disabled={shownReceiptPage>=receiptPageCount} onClick={()=>setReceiptPage(page=>Math.min(receiptPageCount,page+1))}>Sau</button>
           </div>
-          {viewedReceipt&&<section className="supply-panel supply-receipt-detail" aria-label={'Chi tiết phiếu '+viewedReceipt.number}>
-            <div className="supply-section-heading">
-              <h3><ClipboardList size={17}/> Chi tiết phiếu {viewedReceipt.number}</h3>
+          {viewedReceipt&&<section className="supply-panel supply-receipt-detail supply-receipt-detail--redesign" aria-label={'Chi tiết phiếu '+viewedReceipt.number}>
+            <header className="supply-receipt-detail__header">
+              <div className="supply-receipt-detail__header-copy">
+                <span className="supply-receipt-detail__eyebrow">HỒ SƠ NHẬP KHO</span>
+                <h3><ClipboardList size={20}/> Phiếu nhập {viewedReceipt.number}</h3>
+                <p>Thông tin ghi nhận, danh sách lô nguyên liệu và chứng từ đi kèm.</p>
+              </div>
               <button type="button" className="outline" onClick={()=>setReceiptViewId(null)}>Đóng</button>
-            </div>
+            </header>
             <div className="supply-receipt-detail__facts">
               <div><small>Thời điểm ghi nhận</small><strong>{new Date(viewedReceipt.postedAt).toLocaleString('vi-VN')}</strong></div>
               <div><small>Nhà cung cấp</small><strong>{viewedReceipt.supplier}</strong></div>
-              <div><small>Giá trị phiếu</small><strong>{viewedReceipt.amount===null?'Không có dữ liệu':viewedReceipt.amount.toLocaleString('vi-VN')+' đ'}</strong></div>
+              <div><small>Giá trị phiếu</small><strong className="supply-receipt-detail__amount">{viewedReceipt.amount===null?'Không có dữ liệu':viewedReceipt.amount.toLocaleString('vi-VN')+' đ'}</strong></div>
               <div><small>Số dòng nguyên liệu</small><strong>{viewedReceipt.lineCount}</strong></div>
             </div>
             {viewedReceipt.voucher?<>
-              <p><strong>Người ghi sổ:</strong> {viewedReceipt.voucher.postedByName} · <strong>Người kiểm nhận:</strong> {viewedReceipt.voucher.inspection.inspector}</p>
-              <p><strong>Người giao:</strong> {viewedReceipt.voucher.inspection.counterparty} · <strong>Địa điểm:</strong> {viewedReceipt.voucher.inspection.location} · <strong>Giờ kiểm:</strong> {viewedReceipt.voucher.inspection.actualTime}</p>
-              <p><strong>Số chứng từ:</strong> {viewedReceipt.voucher.inspection.documentNumber} · <strong>Ghi chú:</strong> {viewedReceipt.voucher.inspection.remarks||'Không có'}</p>
-              {!!viewedReceipt.voucher.receipt?.lines.length&&<div className="supply-table-scroll"><table className="supply-table">
-                <thead><tr><th>Lô hàng</th><th>Nguyên liệu</th><th>Lượng thực nhập</th></tr></thead>
-                <tbody>{viewedReceipt.voucher.receipt.lines.map((line,i)=><tr key={i}>
-                  <td>{line.lot.lotCode}</td><td>{line.lot.ingredient.name}</td><td>{Number(line.quantity).toLocaleString('vi-VN')} {line.lot.ingredient.unit}</td>
-                </tr>)}</tbody>
-              </table></div>}
-              <div className="supply-receipt-detail__proof">
-                <strong>Ảnh và giấy tờ minh chứng ({viewedReceipt.voucher.evidences.length})</strong>
-                <div className="stock-voucher-evidences">{viewedReceipt.voucher.evidences.map(file=><button type="button" className="outline" key={file.id} onClick={()=>void(async()=>{
+              <div className="supply-receipt-detail__section">
+                <div className="supply-receipt-detail__section-title"><ShieldCheck size={17}/><h4>Thông tin giao nhận & kiểm nhận</h4></div>
+                <div className="supply-receipt-detail__metadata">
+                  <div><small>Người ghi sổ</small><strong>{viewedReceipt.voucher.postedByName}</strong></div>
+                  <div><small>Người kiểm nhận</small><strong>{viewedReceipt.voucher.inspection.inspector}</strong></div>
+                  <div><small>Người giao hàng</small><strong>{viewedReceipt.voucher.inspection.counterparty}</strong></div>
+                  <div><small>Khu vực kiểm nhận</small><strong>{viewedReceipt.voucher.inspection.location}</strong></div>
+                  <div><small>Giờ kiểm</small><strong>{viewedReceipt.voucher.inspection.actualTime}</strong></div>
+                  <div><small>Số chứng từ</small><strong>{viewedReceipt.voucher.inspection.documentNumber||viewedReceipt.number}</strong></div>
+                </div>
+                <div className="supply-receipt-detail__remarks"><span>Ghi chú kiểm nhận</span><p>{viewedReceipt.voucher.inspection.remarks||'Không có ghi chú'}</p></div>
+              </div>
+              {!!viewedReceipt.voucher.receipt?.lines.length&&<div className="supply-receipt-detail__section">
+                <div className="supply-receipt-detail__section-title"><Boxes size={17}/><h4>Danh sách lô nguyên liệu</h4><span>{viewedReceipt.voucher.receipt.lines.length} dòng</span></div>
+                <div className="supply-table-scroll supply-receipt-detail__table-scroll"><table className="supply-table supply-receipt-detail__table">
+                  <thead><tr><th>STT</th><th>Nguyên liệu</th><th>Mã lô hàng</th><th>Lượng thực nhập</th></tr></thead>
+                  <tbody>{viewedReceipt.voucher.receipt.lines.map((line,i)=><tr key={i}>
+                    <td>{i+1}</td><td><strong>{line.lot.ingredient.name}</strong></td><td><code title={line.lot.lotCode}>{line.lot.lotCode}</code></td><td className="supply-receipt-detail__quantity">{Number(line.quantity).toLocaleString('vi-VN')} {line.lot.ingredient.unit}</td>
+                  </tr>)}</tbody>
+                </table></div>
+              </div>}
+              <div className="supply-receipt-detail__section supply-receipt-detail__proof">
+                <div className="supply-receipt-detail__section-title"><FileText size={17}/><h4>Ảnh và giấy tờ minh chứng</h4><span>{viewedReceipt.voucher.evidences.length} tệp</span></div>
+                <div className="stock-voucher-evidences supply-receipt-detail__files">{viewedReceipt.voucher.evidences.map(file=><button type="button" className="outline" key={file.id} onClick={()=>void(async()=>{
                   try{
                     const content=await downloadStockVoucherEvidence(activeId,viewedReceipt.voucher!.id,file.id)
                     const bytes=Uint8Array.from(atob(content.base64),c=>c.charCodeAt(0))
@@ -666,7 +682,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
                     const link=document.createElement('a');link.href=url;link.download=content.filename;link.click()
                     setTimeout(()=>URL.revokeObjectURL(url),3000)
                   }catch(e){setError(e instanceof Error?e.message:'Không tải được chứng từ.')}
-                })()}>{file.filename} · {file.category}</button>)}</div>
+                })()}><FileText size={17}/><span><strong title={file.filename}>{file.filename}</strong><small>{file.category==='DELIVERY_NOTE'?'Phiếu giao hàng':file.category==='LOT_PHOTO'?'Ảnh lô hàng':file.category}</small></span><span className="supply-receipt-detail__download">Tải xuống</span></button>)}</div>
               </div>
             </>:<p className="muted">Phiếu được lập trước khi triển khai bộ chứng từ điện tử. Hệ thống không tự tạo hoặc giả lập ảnh, biên bản cho dữ liệu cũ.</p>}
           </section>}
