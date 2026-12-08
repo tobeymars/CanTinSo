@@ -18,7 +18,7 @@ import RealSupplierDocuments from './RealSupplierDocuments'
 import RealWarehouseOverview from './RealWarehouseOverview'
 import { convertReceiptQuantity, formatReceiptQuantity, receiptUnitOptions, preferredReceiptUnit, readableStockQuantity } from './lib/supervisionUnits'
 
-function SupplyDialog({onClose,busy,children,wide=false,title='Tạo phiếu nhập kho',eyebrow='QUẢN LÝ KHO · NHẬP NGUYÊN LIỆU',description='Kiểm nhận hàng hóa, nguyên liệu và lưu ảnh, chứng từ theo từng phiếu.'}:{onClose:()=>void;busy:boolean;children:ReactNode;wide?:boolean;title?:string;eyebrow?:string;description?:string}){
+function SupplyDialog({onClose,busy,children,wide=false,receiptWide=false,title='Tạo phiếu nhập kho',eyebrow='QUẢN LÝ KHO · NHẬP NGUYÊN LIỆU',description='Kiểm nhận hàng hóa, nguyên liệu và lưu ảnh, chứng từ theo từng phiếu.'}:{onClose:()=>void;busy:boolean;children:ReactNode;wide?:boolean;receiptWide?:boolean;title?:string;eyebrow?:string;description?:string}){
   const dialogRef=useRef<HTMLDialogElement>(null)
   useEffect(()=>{
     const dialog=dialogRef.current
@@ -32,7 +32,7 @@ function SupplyDialog({onClose,busy,children,wide=false,title='Tạo phiếu nh�
     }
     return ()=>{if(dialog.open && typeof dialog.close==='function')dialog.close()}
   },[])
-  return <dialog ref={dialogRef} className={`supply-receipt-modal${wide?" supply-finance-modal":""}`} aria-label={title}
+  return <dialog ref={dialogRef} className={`supply-receipt-modal${wide?" supply-finance-modal":""}${receiptWide?" supply-receipt-modal--wide":""}`} aria-label={title}
     onCancel={event=>{event.preventDefault();if(!busy)onClose()}}>
     <header className="supply-receipt-modal__heading">
       <div><small>{eyebrow}</small><h2>{title}</h2><p>{description}</p></div>
@@ -600,7 +600,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
             <Plus size={16}/> Tạo phiếu nhập
           </button>}
         </div>
-        {receiptFormOpen&&canEdit&&<SupplyDialog busy={busy} onClose={()=>setReceiptFormOpen(false)}>
+        {receiptFormOpen&&canEdit&&<SupplyDialog receiptWide busy={busy} onClose={()=>setReceiptFormOpen(false)}>
           <RealPurchaseReceipt key={activeId} kitchenId={activeId} suppliers={suppliers.data??[]} ingredients={ingredients.data??[]} existingLots={lots.data??[]} canEdit={canEdit} busy={busy} error={error} execute={execute} onSaved={()=>{setReceiptFormOpen(false);setReceiptViewId(null);setReceiptPage(1)}}/>
         </SupplyDialog>}
         <>
