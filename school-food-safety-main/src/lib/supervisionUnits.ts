@@ -2,29 +2,28 @@
  * Units offered for meal-receipt evidence. Inventory remains stored in the original lot unit.
  * Never convert between mass, volume, or count without a verified density/package factor.
  */
-export function receiptUnitOptions(baseUnit: string): string[] {
-  const unit = baseUnit.trim().toLowerCase()
-  if (unit === 'g' || unit === 'kg') return ['g', 'kg']
-  if (unit === 'mg') return ['mg', 'g', 'kg']
-  if (unit === 'ml' || unit === 'l' || unit === 'lít' || unit === 'lit') return ['ml', 'lít']
+const unitFamilies: Record<string,{family:'mass'|'volume';factor:number}>={
+  mg:{family:'mass',factor:0.001},g:{family:'mass',factor:1},
+  dag:{family:'mass',factor:10},hg:{family:'mass',factor:100},
+  kg:{family:'mass',factor:1000},'yến':{family:'mass',factor:10000},
+  'tạ':{family:'mass',factor:100000},'tấn':{family:'mass',factor:1000000},
+  ml:{family:'volume',factor:1},cl:{family:'volume',factor:10},
+  dl:{family:'volume',factor:100},l:{family:'volume',factor:1000},
+  'lít':{family:'volume',factor:1000},lit:{family:'volume',factor:1000},
+}
+const unitKey=(value:string)=>value.trim().toLocaleLowerCase('vi')
+/** Only units in the same physical family are interchangeable. */
+export function receiptUnitOptions(baseUnit:string):string[]{
+  const family=unitFamilies[unitKey(baseUnit)]?.family
+  if(family==='mass')return ['mg','g','dag','hg','kg','yến','tạ','tấn']
+  if(family==='volume')return ['ml','cl','dl','lít']
   return [baseUnit]
 }
-
-function baseFactor(unit: string): number | null {
-  const key = unit.trim().toLowerCase()
-  if (key === 'mg') return 0.001
-  if (key === 'g') return 1
-  if (key === 'kg') return 1000
-  if (key === 'ml') return 1
-  if (key === 'l' || key === 'lít' || key === 'lit') return 1000
-  return null
+function baseFactor(unit:string):number|null{
+  return unitFamilies[unitKey(unit)]?.factor??null
 }
-
-function group(unit: string): 'mass' | 'volume' | null {
-  const key = unit.trim().toLowerCase()
-  if (['mg', 'g', 'kg'].includes(key)) return 'mass'
-  if (['ml', 'l', 'lít', 'lit'].includes(key)) return 'volume'
-  return null
+function group(unit:string):'mass'|'volume'|null{
+  return unitFamilies[unitKey(unit)]?.family??null
 }
 
 export function convertReceiptQuantity(quantity: number, from: string, to: string): number | null {
