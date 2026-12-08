@@ -16,12 +16,6 @@ const kitchenPath=(id:string)=>'/'+encodeURIComponent(id)
 export type SupplyKitchen={id:string;name:string;type:'CENTRAL'|'SCHOOL'}
 export type SupplySupplier={id:string;code:string;name:string;taxCode:string|null;contactName:string|null;phone:string|null;email:string|null;address:string|null;status:'ACTIVE'|'INACTIVE';note:string|null}
 export type SupplyIngredient={id:string;code:string;name:string;unit:string;category:string|null}
-export type SupplyProduct={
-  id:string;kitchenId:string;ingredientId:string;code:string;name:string;
-  brand:string|null;specification:string|null;barcode:string|null;
-  packagingQuantity:number|string|null;packagingUnit:string|null;isActive:boolean;
-  ingredient:SupplyIngredient;
-}
 export type SupplyProductInput={
   ingredientId:string;code:string;name:string;brand:string;specification:string;
   barcode:string;packagingQuantity:number|null;packagingUnit:string;
