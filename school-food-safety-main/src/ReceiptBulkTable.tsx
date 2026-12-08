@@ -72,7 +72,7 @@ export function ReceiptBulkTable({lines,ingredients,existingLots,supplierId,lotC
   <div className="receipt-simple__scroller"><table className="receipt-simple__table">
    <thead><tr>
     <th>Mã hàng hóa</th><th>Tên hàng hóa</th><th>Số lô</th><th>Hạn sử dụng</th>
-    <th>Số lượng</th><th>Đơn vị tính</th><th>Đơn giá (VND)</th><th>Thành tiền</th><th>Thao tác</th>
+    <th>Số lượng hàng giao</th><th>Số lượng thực nhập</th><th>Đơn vị tính</th><th>Đơn giá (VND)</th><th>Thành tiền</th><th>Thao tác</th>
    </tr></thead>
    <tbody>
     {displayed.map(line=>{
@@ -91,10 +91,17 @@ export function ReceiptBulkTable({lines,ingredients,existingLots,supplierId,lotC
          placeholder="Đang cấp mã lô..." className="receipt-simple__readonly"/></td>
        <td><input type="date" aria-label={'Hạn dùng dòng '+position} value={line.expiryDate}
          onChange={e=>onChange(line.key,{expiryDate:e.target.value})}/></td>
-       <td><input type="number" min="0.000001" step="any" required aria-label={'Số lượng dòng '+position}
+       <td><input type="number" min="0.000001" step="any" required aria-label={'Số lượng hàng giao dòng '+position}
+         value={line.deliveredQuantity} onChange={e=>onChange(line.key,{deliveredQuantity:e.target.value})}
+         aria-invalid={line.deliveredQuantity!==''&&Number(line.deliveredQuantity)<Number(line.quantity)}
+         title="Số lượng do nhà cung cấp giao thực tế"/></td>
+       <td><input type="number" min="0.000001" step="any" required aria-label={'Số lượng thực nhập dòng '+position}
          value={line.quantity} onChange={e=>{
-          const v=e.target.value;onChange(line.key,{quantity:v,deliveredQuantity:line.deliveredQuantity||v})
-         }}/></td>
+          const v=e.target.value
+          const syncDelivery=line.deliveredQuantity===''||line.deliveredQuantity===line.quantity
+          onChange(line.key,{quantity:v,...(syncDelivery?{deliveredQuantity:v}:{})})
+         }} aria-invalid={line.deliveredQuantity!==''&&Number(line.deliveredQuantity)<Number(line.quantity)}
+         title="Số lượng chấp nhận nhập vào tồn kho"/></td>
        <td><select required aria-label={'Đơn vị dòng '+position} value={line.unit}
          onChange={e=>changeUnit(line,e.target.value)}>
          <option value="">Chọn</option>
@@ -104,6 +111,10 @@ export function ReceiptBulkTable({lines,ingredients,existingLots,supplierId,lotC
          value={formatMoneyInput(line.unitPrice)} onChange={e=>onChange(line.key,{unitPrice:parseMoneyInput(e.target.value,6)})}/></td>
        <td className="receipt-simple__amount">{money(cost)}</td>
        <td className="receipt-simple__actions">
+        {line.deliveredQuantity!==''&&line.quantity!==''&&Number(line.deliveredQuantity)<Number(line.quantity)&&
+         <span className="receipt-simple__quantity-error" role="alert" title="Số hàng giao không được thấp hơn số thực nhập">Giao thiếu</span>}
+        {line.deliveredQuantity!==''&&line.quantity!==''&&Number(line.deliveredQuantity)>Number(line.quantity)&&
+         <span className="receipt-simple__quantity-difference" title="Cần ghi lý do chênh lệch trong Ngoại lệ">Có chênh lệch</span>}
         <button type="button" className={'receipt-simple__detail'+(hasException?' needs-review':'')}
          onClick={()=>setExceptionKey(line.key)}
          aria-label={'Thông tin riêng dòng '+position} title="Chỉnh thông tin riêng hoặc nhập bổ sung lô cũ">
@@ -114,8 +125,8 @@ export function ReceiptBulkTable({lines,ingredients,existingLots,supplierId,lotC
        </td>
       </tr>
     })}
-    {!matching.length&&<tr><td colSpan={9} className="receipt-simple__empty">Không có nguyên liệu phù hợp với từ khóa.</td></tr>}
-    <tr className="receipt-simple__total"><td colSpan={7}>TỔNG CỘNG</td><td>{money(sum)}</td><td>{lines.length} dòng</td></tr>
+    {!matching.length&&<tr><td colSpan={10} className="receipt-simple__empty">Không có nguyên liệu phù hợp với từ khóa.</td></tr>}
+    <tr className="receipt-simple__total"><td colSpan={8}>TỔNG CỘNG</td><td>{money(sum)}</td><td>{lines.length} dòng</td></tr>
    </tbody>
   </table></div>
   <div className="receipt-simple__bottom">
@@ -130,7 +141,7 @@ export function ReceiptBulkTable({lines,ingredients,existingLots,supplierId,lotC
    <section className="receipt-simple__exception-dialog" role="dialog" aria-modal="true" aria-label="Thông tin riêng từng lô">
     <div className="receipt-simple__picker-header"><strong>Thông tin riêng · Dòng {lines.findIndex(line=>line.key===exceptionLine.key)+1}</strong>
      <button type="button" aria-label="Đóng thông tin riêng" onClick={()=>setExceptionKey(null)}><X size={18}/></button></div>
-    <p className="muted">Chỉ chỉnh khi dòng này có xuất xứ, nhà sản xuất, trạng thái kiểm nhận hoặc số lượng giao khác thông tin chung.</p>
+    <p className="muted">Số lượng giao và số thực nhập sửa trực tiếp trên bảng. Dùng phần này để giải trình chênh lệch, nhập bổ sung lô cũ hoặc khai báo thông tin riêng.</p>
     <div className="receipt-simple__details-grid">
      <label>Nhập bổ sung lô hiện có
       <select value={exceptionLine.lotCode} onChange={e=>onChange(exceptionLine.key,{lotCode:e.target.value})}>
@@ -139,8 +150,7 @@ export function ReceiptBulkTable({lines,ingredients,existingLots,supplierId,lotC
         .map(lot=><option key={lot.id} value={lot.lotCode}>{lot.lotCode}</option>)}
       </select>
      </label>
-     <label>Số lượng hàng giao *<input type="number" min="0.000001" step="any" required
-      value={exceptionLine.deliveredQuantity} onChange={e=>onChange(exceptionLine.key,{deliveredQuantity:e.target.value})}/></label>
+     <label>Số lượng hàng giao (chỉnh trong bảng)<input type="number" value={exceptionLine.deliveredQuantity} readOnly /></label>
      <label>Xuất xứ / nguồn gốc *<input required maxLength={160} value={exceptionLine.origin}
       onChange={e=>onChange(exceptionLine.key,{origin:e.target.value})}/></label>
      <label>Đơn vị sản xuất / đóng gói *<input required maxLength={160} value={exceptionLine.producer}
