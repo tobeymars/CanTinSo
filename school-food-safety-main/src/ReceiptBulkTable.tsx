@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState } from 'react'
 import { ChevronDown, ChevronUp, Plus, Search, Trash2, X } from 'lucide-react'
-import type { SupplyIngredient } from './lib/supplyApi'
+import type { SupplyIngredient, SupplyLot } from './lib/supplyApi'
 import { convertReceiptQuantity, preferredReceiptUnit, receiptUnitOptions } from './lib/supervisionUnits'
 import { formatMoneyInput, parseMoneyInput } from './lib/moneyInput'
 import type { ReceiptLine } from './receipt-bulk-import'
@@ -10,8 +10,8 @@ const normalize=(text:string)=>text.normalize('NFD').replace(/[\u0300-\u036f]/g,
  .replace(/đ/gi,'d').toLocaleLowerCase('vi')
 const money=(n:number)=>n.toLocaleString('vi-VN',{maximumFractionDigits:0})+' đ'
 
-export function ReceiptBulkTable({lines,ingredients,onChange,onDelete,onAdd}:{
- lines:ReceiptLine[];ingredients:SupplyIngredient[];
+export function ReceiptBulkTable({lines,ingredients,existingLots,supplierId,lotCodes,onChange,onDelete,onAdd}:{
+ lines:ReceiptLine[];ingredients:SupplyIngredient[];existingLots:SupplyLot[];supplierId:string;lotCodes:string[];
  onChange:(key:number,patch:Partial<ReceiptLine>)=>void;onDelete:(key:number)=>void;onAdd:()=>void
 }){
  const [page,setPage]=useState(1)
@@ -76,6 +76,7 @@ export function ReceiptBulkTable({lines,ingredients,onChange,onDelete,onAdd}:{
      const position=lines.findIndex(item=>item.key===line.key)+1
      const isOpen=expanded===line.key
      const cost=Math.round((Number(line.quantity)||0)*(Number(line.unitPrice)||0))
+     const displayedLotCode=line.lotCode||lotCodes[line.key-1]||''
      const needsDetail=!line.origin.trim()||!line.producer.trim()||line.packagingStatus!=='PASS'||line.sensoryStatus!=='PASS'
      return <Fragment key={line.key}>
       <tr className="receipt-simple__line">
@@ -83,9 +84,9 @@ export function ReceiptBulkTable({lines,ingredients,onChange,onDelete,onAdd}:{
        <td><button className="receipt-simple__choose" type="button" onClick={()=>{setPicker(line.key);setPickerText('')}}>
         <span>{ingredient?.name??'Chọn nguyên liệu...'}</span><Search size={15}/>
        </button></td>
-       <td><input aria-label={'Mã lô dòng '+position} value={line.lotCode} maxLength={100}
-         placeholder="Tự động" title="Để trống để tạo lô mới; nhập mã lô đã có để cộng vào lô cũ"
-         onChange={e=>onChange(line.key,{lotCode:e.target.value})}/></td>
+       <td><input aria-label={'Mã lô tự động dòng '+position} value={displayedLotCode} readOnly
+         title={line.lotCode?'Đang nhập bổ sung lô đã tồn tại':'Mã lô do hệ thống tự tạo, không thể chỉnh sửa'}
+         placeholder="Đang cấp mã lô..." className="receipt-simple__readonly"/></td>
        <td><input type="date" aria-label={'Hạn dùng dòng '+position} value={line.expiryDate}
          onChange={e=>onChange(line.key,{expiryDate:e.target.value})}/></td>
        <td><input type="number" min="0.000001" step="any" required aria-label={'Số lượng dòng '+position}
@@ -116,6 +117,13 @@ export function ReceiptBulkTable({lines,ingredients,onChange,onDelete,onAdd}:{
         <div className="receipt-simple__details-title"><strong>Thông tin lô và kiểm nhận · Dòng {position}</strong>
          <button type="button" onClick={()=>setExpanded(null)} aria-label="Đóng chi tiết"><X size={16}/></button></div>
         <div className="receipt-simple__details-grid">
+         <label>Chọn lô nhập bổ sung (nếu có)
+          <select value={line.lotCode} onChange={event=>onChange(line.key,{lotCode:event.target.value})}>
+           <option value="">Tạo lô mới · {lotCodes[line.key-1]||'đang cấp mã...'}</option>
+           {existingLots.filter(lot=>lot.ingredientId===line.ingredientId&&lot.supplierId===supplierId&&lot.status==='AVAILABLE'&&lot.remainingQty>0)
+            .map(lot=><option key={lot.id} value={lot.lotCode}>{lot.lotCode}</option>)}
+          </select>
+         </label>
          <label>Số lượng hàng giao *<input type="number" min="0.000001" step="any" required
           value={line.deliveredQuantity} onChange={e=>onChange(line.key,{deliveredQuantity:e.target.value})}/></label>
          <label>Xuất xứ / nguồn gốc *<input required maxLength={160} value={line.origin}
