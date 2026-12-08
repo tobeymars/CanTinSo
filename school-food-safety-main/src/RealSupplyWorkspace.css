@@ -1969,3 +1969,14 @@ dialog.supply-receipt-modal.supply-receipt-modal--wide:not([open]){
 @media(max-width:650px){
   .supply-workspace .material-catalog__scroll .supply-table{min-width:1060px!important}
 }
+
+
+/* Generated material code is visible but not editable. */
+.supply-workspace .material-catalog__form--better input.material-catalog__generated-code[readonly]{
+  background:#edf4fc!important;
+  border-color:#d3e2f3!important;
+  color:#24547f!important;
+  font-weight:700!important;
+  font-variant-numeric:tabular-nums;
+  cursor:default;
+}
