@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import type { FormEvent } from 'react'
 import type { SupplyIngredient } from './lib/supplyApi'
-import { createSupplyMaterial,saveSupplyMaterialPrice,previewSupplyMaterialCode } from './lib/supplyApi'
+import { createSupplyMaterial,saveSupplyMaterialPrice } from './lib/supplyApi'
 import { formatMoneyInput,parseMoneyInput } from './lib/moneyInput'
 import { convertReceiptQuantity,preferredReceiptUnit,receiptUnitOptions } from './lib/supervisionUnits'
 
 const groups=['Gia vị','Dầu ăn','Nước chấm','Phụ liệu thực phẩm','Nguyên liệu thực phẩm','Khác'] as const
 const units=['kg','g','lít','ml','tấn','tạ','yến','hg','dag','dl','cl','mg']
+const createMaterialCode=()=> 'NVL-'+crypto.randomUUID().replace(/-/g,'').slice(0,16).toUpperCase()
 const priceUnits=(unit:string)=>receiptUnitOptions(unit)
 const defaultPriceUnit=(unit:string)=>preferredReceiptUnit(unit)
 const displayPrice=(price:string|undefined|null,unit:string)=>{
@@ -42,11 +42,11 @@ export default function MaterialCatalog({kitchenId,items,canEdit,onCreated}:{
  const [error,setError]=useState('')
  const [notice,setNotice]=useState('')
  const [form,setForm]=useState({code:'',name:'',unit:'kg',category:'Gia vị',unitPrice:'',priceUnit:'kg'})
+ const [materialCode,setMaterialCode]=useState(createMaterialCode)
  const [editingPrice,setEditingPrice]=useState<string|null>(null)
  const [priceDraft,setPriceDraft]=useState('')
  const [priceUnit,setPriceUnit]=useState('kg')
  const [page,setPage]=useState(1)
- const nextCode=useQuery({queryKey:['supply-material-code-preview',kitchenId,adding],queryFn:()=>previewSupplyMaterialCode(kitchenId),enabled:!!kitchenId&&adding&&canEdit,staleTime:0,refetchOnWindowFocus:false})
  const filtered=useMemo(()=>items.filter(item=>(!category||item.category===category)&&
   normalize(item.code+' '+item.name+' '+(item.category??'')).includes(normalize(search.trim()))),[items,search,category])
  const pageSize=20,pages=Math.max(1,Math.ceil(filtered.length/pageSize))
@@ -56,11 +56,11 @@ export default function MaterialCatalog({kitchenId,items,canEdit,onCreated}:{
   setSaving(true);setError('');setNotice('')
   try{
    const normalizedPrice=form.unitPrice?canonicalPrice(form.unitPrice,form.priceUnit,form.unit):''
-   const added=await createSupplyMaterial(kitchenId,{...form,code:nextCode.data?.code??''})
+   const added=await createSupplyMaterial(kitchenId,{...form,code:materialCode})
    if(normalizedPrice){await saveSupplyMaterialPrice(kitchenId,added.id,normalizedPrice)}
    await onCreated()
    setNotice('Đã thêm nguyên vật liệu vào danh mục. Có thể chọn ngay khi tạo phiếu nhập kho.')
-   setForm({code:'',name:'',unit:'kg',category:'Gia vị',unitPrice:'',priceUnit:'kg'});setAdding(false)
+   setForm({code:'',name:'',unit:'kg',category:'Gia vị',unitPrice:'',priceUnit:'kg'});setMaterialCode(createMaterialCode());setAdding(false)
   }catch(e){setError(e instanceof Error?e.message:'Không lưu được nguyên vật liệu.')}
   finally{setSaving(false)}
  }
@@ -88,7 +88,7 @@ export default function MaterialCatalog({kitchenId,items,canEdit,onCreated}:{
    <div className="material-catalog__form-grid">
     <label className="material-catalog__field material-catalog__field--code">
      <span>Mã nguyên vật liệu *</span>
-     <input readOnly aria-label="Mã nguyên vật liệu tự động" value={nextCode.data?.code??''} placeholder={nextCode.isLoading?'Đang cấp mã...':'Mã được cấp tự động khi lưu'} title="Mã do hệ thống cấp tự động, không cần nhập" className="material-catalog__generated-code"/>
+     <input readOnly aria-label="Mã nguyên vật liệu tự động" value={materialCode} title="Mã hiện sẵn và do hệ thống tạo, không cần nhập" className="material-catalog__generated-code"/>
     </label>
     <label className="material-catalog__field material-catalog__field--name">
      <span>Tên nguyên vật liệu *</span>
