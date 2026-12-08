@@ -1397,3 +1397,6 @@
 
 @media(max-width:850px){.receipt-bulk-grid__details{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.receipt-bulk-grid__details{grid-template-columns:1fr}}
+
+.receipt-bulk-grid__search{display:grid;gap:6px;max-width:420px;font-size:12px;font-weight:700;color:var(--supply-ink)}
+.receipt-bulk-grid__search input{height:40px;border:1px solid var(--supply-line);border-radius:9px;padding:8px 12px;font-size:13px;background:var(--surface,#fff)}
