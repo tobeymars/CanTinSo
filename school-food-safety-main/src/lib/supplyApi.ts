@@ -15,7 +15,7 @@ async function request<T>(path:string,init?:RequestInit):Promise<T> {
 const kitchenPath=(id:string)=>'/'+encodeURIComponent(id)
 export type SupplyKitchen={id:string;name:string;type:'CENTRAL'|'SCHOOL'}
 export type SupplySupplier={id:string;code:string;name:string;taxCode:string|null;contactName:string|null;phone:string|null;email:string|null;address:string|null;status:'ACTIVE'|'INACTIVE';note:string|null}
-export type SupplyIngredient={id:string;code:string;name:string;unit:string;category:string|null;defaultUnitPrice:string|null}
+export type SupplyIngredient={id:string;code:string;name:string;unit:string;category:string|null;defaultUnitPrice?:string|null}
 export type SupplyLot={id:string;lotCode:string;ingredientId:string;supplierId:string;quantity:number;remainingQty:number;unit:string;receivedAt:string;expiryDate:string|null;status:'AVAILABLE'|'QUARANTINED'|'EXPIRED'|'DEPLETED';storageLocation:string|null;ingredient:{id:string;name:string;unit:string};supplier:{id:string;name:string;contactName:string|null;phone:string|null}}
 export type SupplyMovement={id:string;eventType:string;occurredAt:string;actorId:string|null;actorName:string;description:string|null;metadata:unknown;lot:{lotCode:string;unit:string;ingredient:{name:string}}}
 export const getSupplyKitchens=()=>request<SupplyKitchen[]>('/kitchens')
