@@ -14,6 +14,14 @@ describe('inventory unit conversion',()=>{
     expect(convertReceiptQuantity(250,'ml','lít')).toBe(0.25)
     expect(convertReceiptQuantity(1,'kg','lít')).toBeNull()
   })
+  it('offers metric mass and volume options without converting packages',()=>{
+    expect(receiptUnitOptions('g')).toEqual(['mg','g','dag','hg','kg','yến','tạ','tấn'])
+    expect(receiptUnitOptions('lít')).toEqual(['ml','cl','dl','lít'])
+    expect(convertReceiptQuantity(1,'tấn','kg')).toBe(1000)
+    expect(convertReceiptQuantity(2,'yến','g')).toBe(20000)
+    expect(convertReceiptQuantity(12,'cl','ml')).toBe(120)
+    expect(convertReceiptQuantity(1,'chai','ml')).toBeNull()
+  })
   it('does not assume packaging conversion',()=>{
     expect(receiptUnitOptions('chai')).toEqual(['chai'])
     expect(convertReceiptQuantity(1,'chai','kg')).toBeNull()
