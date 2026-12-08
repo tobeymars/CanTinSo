@@ -14,6 +14,18 @@ test('litres and millilitres convert without a density assumption',()=>{
   assert.equal(canonicalQuantity(1.5,'lít','ml').quantity,1500);
   assert.equal(canonicalQuantity(500,'ml','lít').quantity,0.5);
 });
+test('additional metric weight and volume units convert without changing canonical inventory',()=>{
+  assert.equal(canonicalQuantity(2,'yến','g').quantity,20000);
+  assert.equal(canonicalQuantity(1,'tạ','kg').quantity,100);
+  assert.equal(canonicalQuantity(0.5,'tấn','g').quantity,500000);
+  assert.equal(canonicalQuantity(3,'hg','g').quantity,300);
+  assert.equal(canonicalQuantity(4,'dag','g').quantity,40);
+  assert.equal(canonicalQuantity(12,'cl','ml').quantity,120);
+  assert.equal(canonicalQuantity(2,'dl','lít').quantity,0.2);
+  assert.ok(unitOptions('g').includes('tấn'));
+  assert.ok(unitOptions('lít').includes('cl'));
+  assert.throws(()=>canonicalQuantity(1,'chai','kg'));
+});
 test('units of different physical dimensions do not convert',()=>{
   assert.throws(()=>canonicalQuantity(5,'kg','lít'));
   assert.throws(()=>canonicalQuantity(1,'chai','kg'));
