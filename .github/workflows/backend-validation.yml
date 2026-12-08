@@ -60,6 +60,8 @@ jobs:
         run: npm run test:stock-vouchers
       - name: Validate auto-generated warehouse document codes
         run: npx tsx --test src/supply/warehouse-code.spec.ts
+      - name: Validate sequential warehouse receipt numbers
+        run: npx tsx --test src/supply/receipt-number-policy.spec.ts
       - name: Validate supplier codes and expired disposal vouchers
         run: npx tsx --test src/supply/supplier-registry.spec.ts src/supply/disposal-transactions.spec.ts
       - name: Validate serving-stage operations
