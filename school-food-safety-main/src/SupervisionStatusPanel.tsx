@@ -289,7 +289,7 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
                   if(!selectedIngredient)return <div key={row.id} className="sif-warning">Lô đã chọn không còn khả dụng. <button type="button" className="outline" onClick={()=>setIngredientRows(current=>current.filter(item=>item.id!==row.id))}>Bỏ lô</button></div>
                   const expiredAtService=selectedIngredient.expiresAt<date
                   const available=convertReceiptQuantity(
-                    contextQuery.data?.lots.find(lot=>lot.itemId===selectedIngredient.itemId)?.quantityAvailable??selectedIngredient.quantityAvailable,
+                    contextQuery.data?.lots.find(lot=>lot.itemId===selectedIngredient.itemId)?.quantityAvailable??0,
                     selectedIngredient.unit,row.unit||selectedIngredient.unit)
                   return <article className="sif-intake-line" key={row.id}>
                     <div className="sif-intake-line-header">
