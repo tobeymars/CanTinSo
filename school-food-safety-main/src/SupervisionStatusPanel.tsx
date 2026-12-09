@@ -145,6 +145,8 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
     try {
       if (serverMode && (serverQuery.isLoading || contextQuery.isLoading)) throw Error('Dữ liệu giám sát chưa tải xong.')
       if (serverMode && (serverQuery.isError || contextQuery.isError)) throw Error('Không tải được dữ liệu trường và kho thực tế.')
+      if(editing.id==='ingredient_receipt' && editing.action==='report' && ingredientRows.filter(row=>row.itemId).length===0)
+        throw Error('Hãy chọn ít nhất một lô nguyên liệu để kiểm nhận.')
       const ingredientReceipts = editing.id === 'ingredient_receipt' && editing.action === 'report'
         ? ingredientRows.filter(row => row.itemId).map(row => {
             const ingredient = ingredientCatalog.find(item => item.itemId === row.itemId)
@@ -284,7 +286,7 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
                 <div className="sif-intake-selected-heading"><strong>Kiểm nhận các lô đã chọn</strong><span>{ingredientRows.length} lô</span></div>
                 {ingredientRows.map(row=>{
                   const selectedIngredient=ingredientCatalog.find(item=>item.itemId===row.itemId)
-                  if(!selectedIngredient)return <p key={row.id} className="sif-warning">Lô đã chọn không còn khả dụng. Hãy bỏ lô này và kiểm tra tồn kho.</p>
+                  if(!selectedIngredient)return <div key={row.id} className="sif-warning">Lô đã chọn không còn khả dụng. <button type="button" className="outline" onClick={()=>setIngredientRows(current=>current.filter(item=>item.id!==row.id))}>Bỏ lô</button></div>
                   const expiredAtService=selectedIngredient.expiresAt<date
                   const available=convertReceiptQuantity(
                     contextQuery.data?.lots.find(lot=>lot.itemId===selectedIngredient.itemId)?.quantityAvailable??selectedIngredient.quantityAvailable,
