@@ -1407,3 +1407,185 @@ form .feedback-photo-picker.disabled{cursor:not-allowed;opacity:.6}
   .sif-intake-quantity-grid,.sif-intake-quality{grid-template-columns:1fr}
   .sif-intake-quality-notes{grid-column:auto}
 }
+
+
+/* Step-one intake: one compact, scrollable inspection table instead of tall forms. */
+.supervision-intake-modal .sif-intake-compact{
+  display:flex!important;
+  flex-direction:column!important;
+  gap:12px!important;
+  min-width:0;
+  padding-top:12px;
+  border-top:1px solid #e7edf4;
+}
+.supervision-intake-modal .sif-intake-shared{
+  display:grid;
+  gap:6px;
+  padding:12px;
+  border:1px solid #dae5f0;
+  border-radius:10px;
+  background:#f6f9fd;
+}
+.supervision-intake-modal .sif-intake-shared-fields{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;
+  gap:10px;
+  align-items:end;
+}
+.supervision-intake-modal .sif-intake-shared-fields label,
+.supervision-intake-modal .sif-intake-one-detail-grid label{
+  display:grid!important;
+  gap:5px!important;
+  min-width:0;
+  font-size:12px!important;
+}
+.supervision-intake-modal .sif-intake-shared-fields input,
+.supervision-intake-modal .sif-intake-one-detail-grid :is(input,textarea){
+  box-sizing:border-box;
+  min-width:0;
+  width:100%;
+  min-height:38px!important;
+  padding:7px 10px!important;
+  background:#fff!important;
+  border:1px solid #cfdae7!important;
+  border-radius:8px!important;
+  font-size:12px!important;
+}
+.supervision-intake-modal .sif-intake-shared-fields button{
+  min-height:38px;
+  padding:7px 11px;
+  white-space:nowrap;
+  font-size:11px;
+  border-radius:8px;
+}
+.supervision-intake-modal .sif-intake-shared>small{
+  color:#64748b;
+  font-size:11px;
+  line-height:1.45;
+}
+.supervision-intake-modal .sif-intake-table-scroll{
+  max-height:340px;
+  overflow:auto;
+  border:1px solid #dfe6ef;
+  border-radius:10px;
+}
+.supervision-intake-modal .sif-intake-table{
+  table-layout:fixed;
+  border-collapse:separate;
+  border-spacing:0;
+  width:100%;
+  min-width:700px;
+  font-size:11px;
+}
+.supervision-intake-modal .sif-intake-table thead th{
+  position:sticky;
+  top:0;
+  z-index:2;
+  background:#eff4fa;
+  color:#45627d;
+  text-align:left;
+  padding:10px 9px;
+  font-weight:750;
+  font-size:11px;
+  white-space:nowrap;
+  border-bottom:1px solid #dce5ef;
+}
+.supervision-intake-modal .sif-intake-table th:nth-child(1){width:30%}
+.supervision-intake-modal .sif-intake-table th:nth-child(2){width:14%}
+.supervision-intake-modal .sif-intake-table th:nth-child(3){width:11%}
+.supervision-intake-modal .sif-intake-table th:nth-child(4){width:13%}
+.supervision-intake-modal .sif-intake-table th:nth-child(5){width:13%}
+.supervision-intake-modal .sif-intake-table th:nth-child(6){width:14%}
+.supervision-intake-modal .sif-intake-table th:last-child{width:5%}
+.supervision-intake-modal .sif-intake-table td{
+  padding:9px 7px;
+  border-bottom:1px solid #e8edf3;
+  vertical-align:middle;
+  background:#fff;
+}
+.supervision-intake-modal .sif-intake-table tbody tr:last-child td{border-bottom:0}
+.supervision-intake-modal .sif-intake-table-alert td{background:#fffaf2}
+.supervision-intake-modal .sif-intake-table td :is(input,select){
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  min-height:35px!important;
+  padding:6px 7px!important;
+  border:1px solid #cfdae7!important;
+  border-radius:7px!important;
+  background:#fff!important;
+  font-size:11px!important;
+}
+.supervision-intake-modal .sif-intake-cell-name{
+  display:grid;
+  gap:4px;
+  min-width:0;
+}
+.supervision-intake-modal .sif-intake-cell-name strong{
+  color:#243b56;
+  font-size:12px;
+}
+.supervision-intake-modal .sif-intake-cell-name small{
+  display:block;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  font-size:10px;
+  font-weight:450;
+  color:#728197;
+}
+.supervision-intake-modal .sif-intake-ready,
+.supervision-intake-modal .sif-intake-missing{
+  display:block;
+  font-size:10px;
+  font-weight:700;
+}
+.supervision-intake-modal .sif-intake-ready{color:#28764e}
+.supervision-intake-modal .sif-intake-missing{color:#a86815}
+.supervision-intake-modal .sif-intake-detail-button{
+  padding:4px 0;
+  background:none;
+  border:0;
+  font-size:11px;
+  font-weight:650;
+  color:#27649b;
+  cursor:pointer;
+}
+.supervision-intake-modal .sif-intake-remove{
+  border:0;
+  background:transparent;
+  color:#a44e54;
+  display:grid;
+  place-items:center;
+  cursor:pointer;
+  padding:6px;
+}
+.supervision-intake-modal .sif-intake-one-detail{
+  display:grid;
+  gap:10px;
+  border:1px solid #cfddec;
+  border-radius:10px;
+  background:#f8fbff;
+  padding:13px;
+}
+.supervision-intake-modal .sif-intake-one-detail>div:first-child{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+}
+.supervision-intake-modal .sif-intake-one-detail>div:first-child strong{
+  color:#254466;
+  font-size:12px;
+}
+.supervision-intake-modal .sif-intake-one-detail-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+}
+@media(max-width:700px){
+  .supervision-intake-modal .sif-intake-shared-fields{grid-template-columns:1fr}
+  .supervision-intake-modal .sif-intake-shared-fields button{width:100%}
+  .supervision-intake-modal .sif-intake-one-detail-grid{grid-template-columns:1fr}
+  .supervision-intake-modal .sif-intake-table-scroll{max-height:300px}
+}
