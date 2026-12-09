@@ -80,6 +80,9 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
   const [lateReason,setLateReason] = useState('')
   const [evidenceRef, setEvidenceRef] = useState('')
   const [ingredientRows, setIngredientRows] = useState<IngredientDraftRow[]>([])
+  const [intakeStorage,setIntakeStorage]=useState('')
+  const [intakeHandling,setIntakeHandling]=useState('')
+  const [expandedLotId,setExpandedLotId]=useState<string|null>(null)
   const [inspectionDraft,setInspectionDraft] = useState<InspectionDraft | null>(null)
   const [skipSample,setSkipSample] = useState(false)
   const [skipReason,setSkipReason] = useState('')
@@ -126,6 +129,7 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
     setNote('')
     setLateReason('')
     setEvidenceRef('')
+    setIntakeStorage('');setIntakeHandling('');setExpandedLotId(null)
     const previousIngredients = checks.find(item => item.id === id)?.history.filter(item => item.action === 'report').at(-1)?.ingredientReceipts
     const inspectionKind=['processing','before_serving','food_sample'].includes(id) ? id as InspectionKind : null
     const previousInspection=serverQuery.data?.checks[id]?.inspection
@@ -147,6 +151,10 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
       if (serverMode && (serverQuery.isError || contextQuery.isError)) throw Error('Không tải được dữ liệu trường và kho thực tế.')
       if(editing.id==='ingredient_receipt' && editing.action==='report' && ingredientRows.filter(row=>row.itemId).length===0)
         throw Error('Hãy chọn ít nhất một lô nguyên liệu để kiểm nhận.')
+      if(serverMode && editing.id==='ingredient_receipt' && editing.action==='report'){
+        const incomplete=ingredientRows.find(row=>row.itemId&&(!row.storageCondition.trim()||!row.handling.trim()||!row.documentsStatus||!row.sensoryStatus))
+        if(incomplete)throw Error('Cần điền đầy đủ điều kiện bảo quản, ghi chú và đánh giá chứng từ/cảm quan cho tất cả lô đã chọn.')
+      }
       const ingredientReceipts = editing.id === 'ingredient_receipt' && editing.action === 'report'
         ? ingredientRows.filter(row => row.itemId).map(row => {
             const ingredient = ingredientCatalog.find(item => item.itemId === row.itemId)
@@ -282,68 +290,75 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
                     </label>
                   })}
                 </div>}
-              {ingredientRows.length>0&&<div className="sif-intake-selected">
-                <div className="sif-intake-selected-heading"><strong>Kiểm nhận các lô đã chọn</strong><span>{ingredientRows.length} lô</span></div>
-                {ingredientRows.map(row=>{
-                  const selectedIngredient=ingredientCatalog.find(item=>item.itemId===row.itemId)
-                  if(!selectedIngredient)return <div key={row.id} className="sif-warning">Lô đã chọn không còn khả dụng. <button type="button" className="outline" onClick={()=>setIngredientRows(current=>current.filter(item=>item.id!==row.id))}>Bỏ lô</button></div>
-                  const expiredAtService=selectedIngredient.expiresAt<date
-                  const available=convertReceiptQuantity(
-                    contextQuery.data?.lots.find(lot=>lot.itemId===selectedIngredient.itemId)?.quantityAvailable??0,
-                    selectedIngredient.unit,row.unit||selectedIngredient.unit)
-                  return <article className="sif-intake-line" key={row.id}>
-                    <div className="sif-intake-line-header">
-                      <div><strong>{selectedIngredient.ingredientName}</strong><span title={selectedIngredient.lotCode}>Lô {selectedIngredient.lotCode} · {selectedIngredient.supplierName}</span></div>
-                      <button type="button" className="outline" onClick={()=>setIngredientRows(current=>current.filter(item=>item.id!==row.id))}>Bỏ chọn</button>
+              {ingredientRows.length>0&&<div className="sif-intake-compact">
+                <div className="sif-intake-selected-heading"><strong>Kiểm nhận {ingredientRows.length} lô đã chọn</strong><span>Điền từng dòng, không cần mở nhiều biểu mẫu</span></div>
+                {serverMode&&<div className="sif-intake-shared">
+                  <div className="sif-intake-shared-fields">
+                    <label>Điều kiện bảo quản / nhãn lô *
+                      <input maxLength={500} value={intakeStorage} placeholder="Nhập thông tin áp dụng chung" onChange={event=>setIntakeStorage(event.target.value)}/>
+                    </label>
+                    <label>Xử lý / ghi chú *
+                      <input maxLength={1000} value={intakeHandling} placeholder="Ví dụ: Không có" onChange={event=>setIntakeHandling(event.target.value)}/>
+                    </label>
+                    <button type="button" className="outline" onClick={()=>setIngredientRows(current=>current.map(row=>({
+                      ...row,storageCondition:row.storageCondition||intakeStorage.trim(),handling:row.handling||intakeHandling.trim()
+                    })))} disabled={!intakeStorage.trim()||!intakeHandling.trim()}>Áp dụng cho ô trống</button>
+                  </div>
+                  <small>Áp dụng cho các lô còn trống; thông tin riêng đã nhập sẽ được giữ lại. Chứng từ và cảm quan phải đánh giá từng lô.</small>
+                </div>}
+                <div className="sif-intake-table-scroll">
+                  <table className="sif-intake-table">
+                    <thead><tr><th>Nguyên liệu / lô</th><th>Số lượng *</th><th>Đơn vị</th>{serverMode&&<><th>Chứng từ *</th><th>Cảm quan *</th><th>Thông tin</th></>}<th></th></tr></thead>
+                    <tbody>{ingredientRows.map(row=>{
+                      const lot=ingredientCatalog.find(item=>item.itemId===row.itemId)
+                      if(!lot)return <tr key={row.id}><td colSpan={serverMode?7:4}>Lô không còn khả dụng. <button type="button" onClick={()=>setIngredientRows(current=>current.filter(item=>item.id!==row.id))}>Bỏ lô</button></td></tr>
+                      const stockQuantity=contextQuery.data?.lots.find(item=>item.itemId===lot.itemId)?.quantityAvailable??0
+                      const available=serverMode?convertReceiptQuantity(stockQuantity,lot.unit,row.unit||lot.unit):null
+                      const expanded=expandedLotId===row.id
+                      const exceptional=row.documentsStatus==='fail'||row.sensoryStatus==='fail'
+                      return <tr key={row.id} className={exceptional?'sif-intake-table-alert':''}>
+                        <td><div className="sif-intake-cell-name"><strong>{lot.ingredientName}</strong><small title={lot.lotCode}>{lot.lotCode}</small><small title={lot.supplierName}>{lot.supplierName} · HSD {formatDate(lot.expiresAt)}{serverMode?' · Tồn '+formatReceiptQuantity(available??0)+' '+(row.unit||lot.unit):''}</small></div></td>
+                        <td><input required type="number" inputMode="decimal" min="0.000001" step="any"
+                          max={serverMode?(available??undefined):undefined} aria-label={'Số lượng '+lot.ingredientName} value={row.quantity}
+                          onChange={event=>setIngredientRows(current=>current.map(item=>item.id===row.id?{...item,quantity:event.target.value}:item))}/></td>
+                        <td><select aria-label={'Đơn vị '+lot.ingredientName} value={row.unit||lot.unit} onChange={event=>{
+                          const unit=event.target.value
+                          setIngredientRows(current=>current.map(item=>{
+                            if(item.id!==row.id)return item
+                            const converted=convertReceiptQuantity(Number(item.quantity),item.unit||lot.unit,unit)
+                            return {...item,unit,quantity:item.quantity&&converted!==null?String(converted):item.quantity}
+                          }))
+                        }}>{receiptUnitOptions(lot.unit).map(unit=><option key={unit} value={unit}>{unit}</option>)}</select></td>
+                        {serverMode&&<>
+                          {(['documentsStatus','sensoryStatus'] as const).map(key=><td key={key}><select required
+                            aria-label={(key==='documentsStatus'?'Chứng từ ':'Cảm quan ')+lot.ingredientName} value={row[key]}
+                            onChange={event=>setIngredientRows(current=>current.map(item=>item.id===row.id?{...item,[key]:event.target.value}:item))}>
+                            <option value="">Chọn</option><option value="pass">Đạt</option><option value="fail">Không đạt</option>
+                          </select></td>)}
+                          <td><span className={row.storageCondition.trim()&&row.handling.trim()?'sif-intake-ready':'sif-intake-missing'}>{row.storageCondition.trim()&&row.handling.trim()?'Đã đủ':'Còn thiếu'}</span>
+                            <button type="button" className="sif-intake-detail-button" onClick={()=>setExpandedLotId(expanded?null:row.id)} aria-expanded={expanded}>{expanded?'Thu gọn':'Chi tiết'}</button></td>
+                        </>}
+                        <td><button type="button" className="sif-intake-remove" aria-label={'Bỏ lô '+lot.ingredientName}
+                          onClick={()=>{setIngredientRows(current=>current.filter(item=>item.id!==row.id));if(expanded)setExpandedLotId(null)}}><X size={15}/></button></td>
+                      </tr>
+                    })}</tbody>
+                  </table>
+                </div>
+                {serverMode&&expandedLotId&&(()=>{
+                  const row=ingredientRows.find(item=>item.id===expandedLotId)
+                  const lot=ingredientCatalog.find(item=>item.itemId===row?.itemId)
+                  if(!row||!lot)return null
+                  return <div className="sif-intake-one-detail">
+                    <div><strong>Thông tin riêng: {lot.ingredientName}</strong><button type="button" className="outline" onClick={()=>setExpandedLotId(null)}>Đóng</button></div>
+                    <div className="sif-intake-one-detail-grid">
+                      <label>Điều kiện bảo quản / nhãn lô *<input required maxLength={500} value={row.storageCondition}
+                        onChange={event=>setIngredientRows(current=>current.map(item=>item.id===row.id?{...item,storageCondition:event.target.value}:item))}/></label>
+                      <label>Xử lý / ghi chú *<textarea required rows={2} maxLength={1000} value={row.handling}
+                        onChange={event=>setIngredientRows(current=>current.map(item=>item.id===row.id?{...item,handling:event.target.value}:item))}/></label>
                     </div>
-                    <div className="sif-intake-lot-meta">
-                      <span>Hạn dùng: <strong>{formatDate(selectedIngredient.expiresAt)}</strong>{expiredAtService&&<em> · Quá hạn</em>}</span>
-                      {serverMode&&<span>Tồn khả dụng: <strong>{formatReceiptQuantity(available??0)} {row.unit||selectedIngredient.unit}</strong></span>}
-                    </div>
-                    <div className="sif-intake-quantity-grid">
-                      <label>Số lượng sử dụng *
-                        <input required type="number" inputMode="decimal" min="0.000001" step="any"
-                          max={serverMode?(available??undefined):undefined}
-                          aria-label={'Số lượng '+selectedIngredient.ingredientName}
-                          value={row.quantity} onChange={event=>setIngredientRows(current=>current.map(item=>item.id===row.id?{...item,quantity:event.target.value}:item))}/>
-                      </label>
-                      <label>Đơn vị
-                        <select value={row.unit||selectedIngredient.unit} aria-label={'Đơn vị '+selectedIngredient.ingredientName}
-                          onChange={event=>{
-                            const targetUnit=event.target.value
-                            setIngredientRows(current=>current.map(item=>{
-                              if(item.id!==row.id)return item
-                              const previousUnit=item.unit||selectedIngredient.unit
-                              const converted=convertReceiptQuantity(Number(item.quantity),previousUnit,targetUnit)
-                              return {...item,unit:targetUnit,quantity:item.quantity&&converted!==null?String(converted):item.quantity}
-                            }))
-                          }}>
-                          {receiptUnitOptions(selectedIngredient.unit).map(unit=><option key={unit} value={unit}>{unit}</option>)}
-                        </select>
-                      </label>
-                    </div>
-                    {serverMode&&<div className="sif-intake-quality">
-                      <label className="sif-intake-quality-notes">Điều kiện bảo quản / nhãn lô *
-                        <input required maxLength={500} value={row.storageCondition}
-                          onChange={event=>setIngredientRows(current=>current.map(item=>item.id===row.id?{...item,storageCondition:event.target.value}:item))}
-                          placeholder="Ghi nhận tình trạng thực tế"/>
-                      </label>
-                      {(['documentsStatus','sensoryStatus'] as const).map(key=><fieldset className="sif-intake-quality-choice" key={key}>
-                        <legend>{key==='documentsStatus'?'Chứng từ, nguồn gốc':'Cảm quan nguyên liệu'} *</legend>
-                        <div>{([{value:'pass',label:'Đạt'},{value:'fail',label:'Không đạt'}] as const).map(option=><label key={option.value}>
-                          <input required type="radio" name={row.id+'-'+key} value={option.value} checked={row[key]===option.value}
-                            onChange={()=>setIngredientRows(current=>current.map(item=>item.id===row.id?{...item,[key]:option.value}:item))}/>{option.label}
-                        </label>)}</div>
-                      </fieldset>)}
-                      <label className="sif-intake-quality-notes">Xử lý / ghi chú *
-                        <textarea required rows={2} maxLength={1000} value={row.handling}
-                          placeholder="Ghi Không có nếu tất cả đều đạt"
-                          onChange={event=>setIngredientRows(current=>current.map(item=>item.id===row.id?{...item,handling:event.target.value}:item))}/>
-                      </label>
-                      {(row.documentsStatus==='fail'||row.sensoryStatus==='fail')&&<p className="sif-warning sif-intake-quality-notes">Có chỉ tiêu không đạt. Cần xử lý và ghi nhận lại trước khi hoàn tất.</p>}
-                    </div>}
-                  </article>
-                })}
+                    {(row.documentsStatus==='fail'||row.sensoryStatus==='fail')&&<p className="sif-warning">Lô có chỉ tiêu không đạt: cần xử lý, kiểm tra lại trước khi hoàn tất.</p>}
+                  </div>
+                })()}
               </div>}
             </fieldset>}
             {editing.id === 'ingredient_receipt' && editing.action !== 'report' && (() => {
