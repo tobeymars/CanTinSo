@@ -157,7 +157,9 @@ export class AccountManagementService {
               name: 'Bếp tại trường ' + school.name,
               type: 'SCHOOL',
               schoolId: school.id,
-              wardId: school.wardId,
+              // On-site kitchen belongs to its school. The ward is derived through
+              // school.wardId; kitchens_type_ward_school_check requires NULL here.
+              wardId: null,
               address: school.address,
             },
             update: {},
