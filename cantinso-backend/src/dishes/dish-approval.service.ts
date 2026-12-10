@@ -71,6 +71,29 @@ export class DishApprovalService {
     });
   }
 
+  // Read-only history for the signed-in school's BGH. Never expose other schools' decisions.
+  async approvedForSchool(user: AuthUser) {
+    const schoolId = this.requireSchoolApprover(user);
+    return this.prisma.dishApproval.findMany({
+      where: { schoolId, status: DishApprovalStatus.APPROVED },
+      orderBy: [{ decidedAt: 'desc' }, { updatedAt: 'desc' }],
+      include: {
+        school: { select: { id: true, name: true } },
+        dishVersion: {
+          include: {
+            dish: { select: {
+              id: true, code: true, name: true, category: true,
+              kitchen: { select: { id: true, name: true, type: true } },
+            } },
+            ingredients: {
+              include: { ingredient: { select: { id: true, code: true, name: true, unit: true } } },
+            },
+          },
+        },
+      },
+    });
+  }
+
   async decideApproval(
     user: AuthUser,
     approvalId: string,
