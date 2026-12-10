@@ -279,6 +279,10 @@ export class DishesService {
     return this.approvals.pendingApprovals(user);
   }
 
+  approvedForSchool(user: AuthUser) {
+    return this.approvals.approvedForSchool(user);
+  }
+
   decideApproval(user: AuthUser, approvalId: string, decision: 'APPROVED' | 'RETURNED', reason?: string) {
     return this.approvals.decideApproval(user, approvalId, decision, reason);
   }
