@@ -73,6 +73,12 @@ export class DishesController {
     return this.dishes.pendingApprovals(user);
   }
 
+  @Get('approved-for-school')
+  @Roles('SCHOOL_ADMIN')
+  approvedForSchool(@CurrentUser() user: AuthUser) {
+    return this.dishes.approvedForSchool(user);
+  }
+
   @Get('ward-approved')
   @Roles('UBND_ADMIN')
   wardApproved(@CurrentUser() user: AuthUser) {
