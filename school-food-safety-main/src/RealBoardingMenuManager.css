@@ -248,3 +248,84 @@
   width:100%;
   min-width:0;
 }
+
+
+/* Keep long dish names and version labels inside their timetable cells. */
+.real-menu .real-table td,
+.real-menu .real-table .real-card,
+.real-menu .real-table .real-editor{
+  min-width:0;
+}
+.real-menu .real-table .real-dish{
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  align-items:flex-start;
+  gap:6px;
+  padding:7px;
+}
+.real-menu .real-table .real-dish-icon{
+  width:25px;
+  height:25px;
+  flex:0 0 25px;
+}
+.real-menu .real-table .real-dish-summary{
+  display:grid;
+  flex:1 1 0%;
+  min-width:0;
+  max-width:100%;
+  gap:3px;
+}
+.real-menu .real-table .real-dish-summary>strong{
+  display:-webkit-box;
+  min-width:0;
+  max-width:100%;
+  overflow:hidden;
+  overflow-wrap:anywhere;
+  word-break:normal;
+  white-space:normal;
+  -webkit-line-clamp:3;
+  -webkit-box-orient:vertical;
+  line-height:1.4;
+  font-size:10.5px;
+}
+.real-menu .real-table .real-dish-summary>small{
+  display:block;
+  min-width:0;
+  max-width:100%;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  font-size:9px;
+}
+.real-menu .real-table .real-card-top{
+  min-width:0;
+  align-items:flex-start;
+  flex-wrap:wrap;
+}
+.real-menu .real-table .real-card-tools{
+  min-width:0;
+  max-width:100%;
+  flex-wrap:wrap;
+  justify-content:flex-start;
+}
+.real-menu .real-table .real-card-tools>small{
+  white-space:normal;
+  overflow-wrap:anywhere;
+  font-size:9px;
+}
+.real-menu .real-table .real-selected-dish{
+  min-width:0;
+  max-width:100%;
+}
+.real-menu .real-table .real-selected-dish>span:nth-child(2){
+  min-width:0;
+  flex:1 1 0%;
+}
+.real-menu .real-table .real-selected-dish>span:nth-child(2)>strong{
+  display:block;
+  max-width:100%;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  line-height:1.4;
+}
