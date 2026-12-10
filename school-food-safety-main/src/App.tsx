@@ -1233,11 +1233,6 @@ function Shell() {
             : adminNav;
   const guideNav = [...nav, { path: "/huong-dan", label: "Hướng dẫn sử dụng", icon: BookOpen }];
   const superAdminAllowedPath = location.pathname === "/quan-ly-tai-khoan" || location.pathname === "/huong-dan";
-  useEffect(() => {
-    if (isSuperAdminAccount && !superAdminAllowedPath) {
-      navigate("/quan-ly-tai-khoan", { replace: true });
-    }
-  }, [isSuperAdminAccount, superAdminAllowedPath, navigate]);
   const current =
     guideNav.find((item) => item.path === location.pathname) ?? guideNav[0]!;
   const displayRole = isSuperAdminAccount ? "Quản trị hệ thống" : roleLabels[role];
@@ -1267,6 +1262,9 @@ function Shell() {
       );
     }
   }, [data, query.isLoading, reducedMotion]);
+  // Block operations by direct URL as well as hiding them from SUPER_ADMIN navigation.
+  if (isSuperAdminAccount && !superAdminAllowedPath)
+    return <Navigate to="/quan-ly-tai-khoan" replace />;
   const portionToken = location.pathname.startsWith("/truy-xuat-suat/")
     ? decodeURIComponent(location.pathname.slice("/truy-xuat-suat/".length))
     : null;
