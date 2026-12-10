@@ -329,3 +329,139 @@
   overflow-wrap:anywhere;
   line-height:1.4;
 }
+
+
+/* Compact meal entry cards: one obvious action for picking dishes. */
+.real-menu .real-table .real-editor--refined{
+  width:100%;
+  min-width:0;
+  min-height:250px;
+  padding:11px;
+  gap:10px;
+  border:1px solid #d8e3ee;
+  border-radius:12px;
+  background:#fff;
+  box-shadow:0 3px 12px rgba(26,57,91,.05);
+}
+.real-menu .real-table .real-editor--refined .real-editor-heading{
+  display:grid;
+  grid-template-columns:30px minmax(0,1fr);
+  grid-template-rows:auto auto;
+  gap:5px 7px;
+  min-height:0;
+  align-items:center;
+  padding-bottom:9px;
+  border-bottom:1px solid #edf1f6;
+}
+.real-menu .real-table .real-editor--refined .real-editor-icon{
+  grid-column:1;
+  grid-row:1;
+  width:30px;
+  height:30px;
+  border-radius:8px;
+}
+.real-menu .real-table .real-editor--refined .real-editor-heading>div{
+  grid-column:2;
+  grid-row:1;
+  min-width:0;
+  gap:2px;
+}
+.real-menu .real-table .real-editor--refined .real-editor-heading>div strong{
+  color:#203b5a;
+  font-size:11px;
+  line-height:1.35;
+}
+.real-menu .real-table .real-editor--refined .real-editor-heading>div small{
+  color:#7b8da1;
+  font-size:9px;
+  white-space:normal;
+}
+.real-menu .real-table .real-editor--refined .real-editor-heading>.real-status{
+  grid-column:1/-1;
+  grid-row:2;
+  justify-self:start;
+  margin:0;
+  padding:4px 8px;
+  font-size:9px;
+  background:#f1f5f9;
+  color:#52667c;
+}
+.real-menu .real-table .real-editor--refined .real-serving-label{
+  display:grid;
+  gap:6px;
+  margin:1px 0 0;
+  color:#405a76;
+  font-size:10px;
+  font-weight:750;
+}
+.real-menu .real-table .real-editor--refined .real-serving-label input{
+  height:38px;
+  min-height:38px;
+  border-radius:8px;
+  padding:7px 10px;
+  font-size:12px;
+  background:#fff;
+}
+.real-menu .real-table .real-editor--refined .real-pick-heading{
+  align-items:center;
+  gap:5px;
+}
+.real-menu .real-table .real-editor--refined .real-pick-heading strong{
+  color:#405a76;
+  font-size:10px;
+}
+.real-menu .real-table .real-editor--refined .real-pick-heading small{
+  color:#718398;
+  font-size:9px;
+  white-space:nowrap;
+}
+.real-menu .real-table .real-editor--refined .real-editor-empty{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  min-width:0;
+  min-height:47px;
+  padding:9px;
+  border:1px dashed #d3dfec;
+  border-radius:9px;
+  background:#f8fbff;
+  color:#71869c;
+  text-align:center;
+  font-size:10px;
+  line-height:1.4;
+}
+.real-menu .real-table .real-editor--refined .real-editor-empty svg{
+  flex:none;
+  color:#6d99bb;
+}
+.real-menu .real-table .real-editor--refined .real-selected-dishes{
+  min-height:0;
+  max-height:145px;
+  gap:5px;
+  padding:5px;
+  border-radius:9px;
+}
+.real-menu .real-table .real-editor--refined .real-selected-dish{
+  gap:6px;
+  padding:6px;
+  border-radius:8px;
+}
+.real-menu .real-table .real-editor--refined .real-open-picker{
+  width:100%;
+  min-height:35px;
+  padding:7px 8px;
+  margin-top:0;
+  font-size:10px!important;
+  border-radius:8px;
+  background:#f0f6fd!important;
+}
+.real-menu .real-table .real-editor--refined .real-send{
+  margin-top:auto;
+  width:100%;
+  min-height:38px;
+  padding:9px 8px;
+  font-size:10px;
+  border-radius:8px;
+  box-shadow:0 3px 8px rgba(15,118,85,.12);
+}
