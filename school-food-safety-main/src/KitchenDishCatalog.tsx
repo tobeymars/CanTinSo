@@ -7,7 +7,7 @@ import type { School } from './lib/data'
 import type { ViewRole } from './lib/store'
 import { getStoredUser } from './lib/authApi'
 import { fetchMyKitchenContext, type MyKitchenContext } from './lib/myKitchenApi'
-import { listKitchenDishes, deleteKitchenDish } from './lib/dishCatalogApi'
+import { listKitchenDishes, deleteKitchenDish, submitSavedDishForApproval } from './lib/dishCatalogApi'
 import { useUI } from './lib/store'
 import { dishImage } from './lib/dishImages'
 import { gradeForSchool, mealTypeOptions } from './lib/boardingMenu'
@@ -45,6 +45,7 @@ export default function KitchenDishCatalog({ school, role }: { school: School; r
   const [editor, setEditor] = useState<{ key: string; value: KitchenDishProposal | null } | null>(null)
   const [detail, setDetail] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [meal, setMeal] = useState<BoardingMealType | ''>('')
   const [band, setBand] = useState<SchoolAgeBand | ''>('')
@@ -101,12 +102,29 @@ export default function KitchenDishCatalog({ school, role }: { school: School; r
   const clearFilters = () => { setQuery(''); setMeal(''); setBand(''); setSource('all'); setSort('updated'); setPage(1) }
   const openCreate = () => { setError(''); setSuccess(''); if (canManage) setEditor({ key: `create-${Date.now()}`, value: null }) }
   const openEdit = (value: KitchenDishProposal) => { if (canManage && value.createdBy === role) { setDetail(null); setError(''); setEditor({ key: `${value.id}-${Date.now()}`, value }) } }
-  const saveFinished = (name: string, edited: boolean, submitted: boolean) => { setEditor(null); setDetail(null); setSuccess(`Đã ${edited ? 'tạo phiên bản mới cho' : 'lưu'} món “${name}” vào cơ sở dữ liệu${submitted ? ' và gửi duyệt đến trường được phân công' : ' ở trạng thái bản nháp vì bếp chưa có trường nhận duyệt'}.`); setError(''); void fetchMyKitchenContext().then(() => listKitchenDishes(school.id, role as 'central_kitchen' | 'school_kitchen')).then(setProposals).catch(reason => setError(reason instanceof Error ? reason.message : 'Không thể tải lại danh mục món.')) }
+  const saveFinished = (name: string, edited: boolean, submitted: boolean, submissionError?: string) => { setEditor(null); setDetail(null); setSuccess(`Đã ${edited ? 'tạo phiên bản mới cho' : 'lưu'} món “${name}” vào cơ sở dữ liệu${submitted ? ' và gửi duyệt đến trường được phân công' : ' dưới dạng bản nháp. Bạn có thể gửi duyệt từ danh sách món.'}.`); setError(submissionError ? `Chưa gửi BGH duyệt: ${submissionError}` : ''); void fetchMyKitchenContext().then(() => listKitchenDishes(school.id, role as 'central_kitchen' | 'school_kitchen')).then(setProposals).catch(reason => setError(reason instanceof Error ? reason.message : 'Không thể tải lại danh mục món.')) }
+  const submitSavedDraft = async (item: KitchenDishProposal) => {
+    if (!canManage || !kitchenContext || !item.latestVersionId || item.latestVersionStatus !== 'DRAFT' || submitting) return
+    const schoolIds = kitchenContext.providerType === 'SCHOOL'
+      ? (kitchenContext.kitchen.schoolId ? [kitchenContext.kitchen.schoolId] : [])
+      : (kitchenContext.kitchen.schools?.map(assignment => assignment.school.id) ?? [])
+    setError(''); setSuccess('')
+    if (!schoolIds.length) { setError('Bếp chưa có trường nhận duyệt. Kiểm tra hồ sơ bếp và trường được phân công.'); return }
+    setSubmitting(item.id)
+    try {
+      await submitSavedDishForApproval(item.id, item.latestVersionId, schoolIds)
+      const updated = await listKitchenDishes(school.id, role as 'central_kitchen' | 'school_kitchen')
+      setProposals(updated)
+      setSuccess(`Đã gửi món “${item.name}” đến Ban Giám hiệu để duyệt.`)
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Không gửi được yêu cầu duyệt món.')
+    } finally { setSubmitting(null) }
+  }
   const deleteDish = () => {
     if (!pendingDelete || !canManage || useUI.getState().role !== role || useUI.getState().schoolId !== school.id) { setError('Không có quyền xóa món này.'); setDeleting(null); return }
     void deleteKitchenDish(pendingDelete.id).then(() => { setProposals(items => items.filter(item => item.id !== pendingDelete.id)); setSuccess(`Đã lưu trữ món “${pendingDelete.name}”. Lịch sử công thức và duyệt món vẫn được bảo toàn.`); setError(''); setDeleting(null); setDetail(null) }).catch(reason => { setError(reason instanceof Error ? reason.message : 'Không thể xóa món.'); setDeleting(null) })
   }
-  const cardsActions = (item: KitchenDishProposal) => <div className="dish-card-actions"><button type="button" className="dish-action-view" onClick={() => setDetail(item.id)} aria-label={`Xem chi tiết ${item.name}`}><Eye size={16}/> Xem</button>{canManage && item.createdBy === role && <><button type="button" onClick={() => openEdit(item)} aria-label={`Sửa ${item.name}`}><Pencil size={16}/> Sửa</button><button type="button" className="dish-delete-action" onClick={() => setDeleting(item.id)} aria-label={`Lưu trữ ${item.name}`}><Trash2 size={16}/></button></>}</div>
+  const cardsActions = (item: KitchenDishProposal) => <div className="dish-card-actions"><button type="button" className="dish-action-view" onClick={() => setDetail(item.id)} aria-label={`Xem chi tiết ${item.name}`}><Eye size={16}/> Xem</button>{canManage && item.createdBy === role && item.latestVersionStatus === 'DRAFT' && item.latestVersionId && <button type="button" disabled={!!submitting} onClick={() => void submitSavedDraft(item)} aria-label={`Gửi duyệt món ${item.name}`}><CheckCircle2 size={16}/>{submitting === item.id ? 'Đang gửi…' : 'Gửi duyệt'}</button>}{canManage && item.createdBy === role && <><button type="button" onClick={() => openEdit(item)} aria-label={`Sửa ${item.name}`}><Pencil size={16}/> Sửa</button><button type="button" className="dish-delete-action" onClick={() => setDeleting(item.id)} aria-label={`Lưu trữ ${item.name}`}><Trash2 size={16}/></button></>}</div>
   return <section className="dish-catalog" aria-label="Quản lý danh sách món ăn và dinh dưỡng">
     <div className="dish-catalog-hero"><div><span className="dish-label">DINH DƯỠNG HỌC ĐƯỜNG · {school.name.toLocaleUpperCase('vi')}</span><h2>Danh sách món ăn</h2><p>Quản lý công thức, định lượng và món bếp đề xuất để lập thực đơn trình Ban Giám hiệu duyệt.</p></div>{isKitchen && <ClickSpark sparkColor="#3da89d" sparkSize={6} sparkCount={8} duration={300}><button className="dish-primary dish-create-btn" type="button" onClick={openCreate} disabled={!canManage}><Plus size={18}/> Tạo món mới</button></ClickSpark>}</div>
     {isKitchen && !canManage && <div role="status" className="dish-notice"><AlertTriangle size={18}/><span>
