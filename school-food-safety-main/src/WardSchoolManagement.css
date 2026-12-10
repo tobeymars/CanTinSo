@@ -125,3 +125,23 @@
   .ward-schools .ward-school-form-grid label.wide{grid-column:auto}
   .ward-schools .ward-schools-head-tag{margin-left:0}
 }
+
+
+/* Auto-generated school identity: visible and non-editable. */
+.ward-schools .ward-school-form-grid .ward-school-generated-code[readonly]{
+  background:#f2f7fd!important;
+  border-color:#cbdcf1!important;
+  color:#245484!important;
+  font-weight:750!important;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:.035em;
+  cursor:default;
+}
+.ward-schools .ward-school-auto-tag{
+  display:inline-block;
+  margin-left:6px;
+  font-size:10px;
+  font-weight:700;
+  color:#3d6b99;
+  vertical-align:baseline;
+}
