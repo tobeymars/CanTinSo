@@ -167,6 +167,16 @@ export default function SupervisionMealApproval({
     CHECK_DEFINITIONS.find((check) => check.id === id)?.label ??
     stageNames[id as keyof typeof stageNames] ??
     id;
+  const milestoneIds = [
+    ...["ingredient_receipt", "processing", "before_serving", "food_sample"],
+    ...requiredStages,
+  ];
+  const milestoneProgress = milestoneIds.map(id => ({
+    id,
+    label: labelPending(id),
+    complete: !status.pendingDetails.includes(id),
+  }));
+  const completedMilestones = milestoneProgress.filter(item=>item.complete).length;
   const isBoard = role === "school_board";
   const dateKind = serverMode ? supervisionDateKind(date) : "today";
   const dateLocked = dateKind === "future";
@@ -252,16 +262,21 @@ export default function SupervisionMealApproval({
             </strong>
           </span>
         </div>
-        {!status.ready && (
-          <div className="supervision-approval-pending">
-            <strong>Nội dung cần hoàn thiện:</strong>
-            <ul>
-              {status.pendingDetails.map((detail) => (
-                <li key={detail}>{labelPending(detail)}</li>
-              ))}
-            </ul>
+        <div className="supervision-approval-milestones" aria-label="Tiến độ hoàn thành từng bước">
+          <div className="supervision-approval-milestones__heading">
+            <div><strong>Tiến độ thực hiện</strong><small>Mỗi bước hoàn tất sẽ được đánh dấu tích.</small></div>
+            <span>{completedMilestones}/{milestoneProgress.length} hoàn thành</span>
           </div>
-        )}
+          <ul className="supervision-approval-milestones__grid">
+            {milestoneProgress.map(item=><li key={item.id} className={item.complete?'is-done':'is-pending'}>
+              <span className="supervision-approval-milestones__icon" aria-hidden="true">
+                {item.complete?<CheckCircle2 size={18}/>:<Clock3 size={16}/>}
+              </span>
+              <span className="supervision-approval-milestones__name">{item.label}</span>
+              <small>{item.complete?'Hoàn thành':'Chưa hoàn thành'}</small>
+            </li>)}
+          </ul>
+        </div>
         {history.length > 0 && (
           <div className="supervision-approval-history">
             <button
@@ -360,16 +375,21 @@ export default function SupervisionMealApproval({
           </strong>
         </span>
       </div>
-      {!status.ready && (
-        <div className="supervision-approval-pending">
-          <strong>Những nội dung cần hoàn thành:</strong>
-          <ul>
-            {status.pendingDetails.map((detail) => (
-              <li key={detail}>{labelPending(detail)}</li>
-            ))}
+        <div className="supervision-approval-milestones" aria-label="Tiến độ hoàn thành từng bước">
+          <div className="supervision-approval-milestones__heading">
+            <div><strong>Tiến độ thực hiện</strong><small>Mỗi bước hoàn tất sẽ được đánh dấu tích.</small></div>
+            <span>{completedMilestones}/{milestoneProgress.length} hoàn thành</span>
+          </div>
+          <ul className="supervision-approval-milestones__grid">
+            {milestoneProgress.map(item=><li key={item.id} className={item.complete?'is-done':'is-pending'}>
+              <span className="supervision-approval-milestones__icon" aria-hidden="true">
+                {item.complete?<CheckCircle2 size={18}/>:<Clock3 size={16}/>}
+              </span>
+              <span className="supervision-approval-milestones__name">{item.label}</span>
+              <small>{item.complete?'Hoàn thành':'Chưa hoàn thành'}</small>
+            </li>)}
           </ul>
         </div>
-      )}
       {status.approved && status.latest && (
         <p className="supervision-approval-confirmation">
           <CheckCircle2 size={17} /> {status.latest.actorLabel} đã xác nhận lúc{" "}
