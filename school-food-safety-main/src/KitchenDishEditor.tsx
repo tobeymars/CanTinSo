@@ -30,7 +30,7 @@ const gradeForAgeBand = (band: SchoolAgeBand): 'KINDERGARTEN' | 'PRIMARY' | 'SEC
 const newIngredient = (): IngredientDraft => ({ key: uid(), inventoryItemId: '', name: '', amount: '', unit: 'g' })
 
 export default function KitchenDishEditor({ school, role, value, onClose, onSaved }: {
-  school: School; role: ViewRole; value: KitchenDishProposal | null; onClose: () => void; onSaved: (name: string, edited: boolean, submitted: boolean) => void
+  school: School; role: ViewRole; value: KitchenDishProposal | null; onClose: () => void; onSaved: (name: string, edited: boolean, submitted: boolean, submissionError?: string) => void
 }) {
   const [step, setStep] = useState<Step>(0)
   const [name, setName] = useState(value?.name ?? '')
@@ -237,7 +237,7 @@ export default function KitchenDishEditor({ school, role, value, onClose, onSave
       schoolIds: kitchenContext.providerType === 'SCHOOL'
         ? (kitchenContext.kitchen.schoolId ? [kitchenContext.kitchen.schoolId] : [])
         : (kitchenContext.kitchen.schools?.map(item => item.school.id) ?? []),
-    }).then(result => onSaved(name.trim(), !!value, result.submitted)).catch(reason => {
+    }).then(result => onSaved(name.trim(), !!value, result.submitted, 'submissionError' in result ? result.submissionError : undefined)).catch(reason => {
       setError(reason instanceof Error ? reason.message : 'Không thể lưu món vào cơ sở dữ liệu.')
       setSaving(false)
     })
