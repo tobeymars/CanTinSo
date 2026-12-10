@@ -92,3 +92,65 @@
 @media(max-width:940px){.dish-approval-list{grid-template-columns:1fr}}
 @media(max-width:650px){.dish-approval-heading{padding:17px;flex-wrap:wrap;align-items:flex-start}.dish-approval-heading-text{flex:1 1 calc(100% - 70px)}.dish-approval-heading h2{font-size:21px}.dish-approval-heading .dish-secondary{margin-left:auto}.dish-approval-stats{gap:8px}.dish-approval-stats>div{flex-direction:column;align-items:flex-start;padding:11px;gap:9px}.dish-approval-list-heading{padding:16px}.dish-approval-filters{grid-template-columns:1fr;padding:12px 16px 16px}.dish-approval-list{padding:0 16px 16px}.dish-approval-dialog-header,.dish-approval-dialog-body{padding:17px}.dish-approval-dialog-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.dish-approval-actions{padding:13px 17px}.dish-approval-actions button{flex:1 1 auto}.dish-approval-pagination{padding:12px 16px}}
 @media(max-width:380px){.dish-approval-stats{grid-template-columns:1fr}.dish-approval-stats>div{flex-direction:row}.dish-approval-card-facts{grid-template-columns:1fr}.dish-approval-actions{flex-direction:column}.dish-approval-actions button{width:100%}}
+
+
+/* School BGH: clearly separate actionable submissions from read-only approved history. */
+.dish-approval-page .dish-approval-tabs{
+ display:flex;
+ flex-wrap:wrap;
+ align-items:center;
+ gap:8px;
+ padding:7px;
+ margin:0 0 14px;
+ background:var(--surface-alt);
+ border:1px solid var(--border);
+ border-radius:12px;
+}
+.dish-approval-tabs button{
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ gap:9px;
+ flex:1 1 180px;
+ min-height:42px;
+ padding:9px 14px;
+ border:1px solid transparent;
+ border-radius:9px;
+ color:var(--muted);
+ background:transparent;
+ font-size:12px;
+ font-weight:750;
+ cursor:pointer;
+}
+.dish-approval-tabs button.active{
+ background:var(--surface);
+ border-color:var(--border);
+ color:var(--primary-dark);
+ box-shadow:0 2px 8px rgba(20,40,65,.06);
+}
+.dish-approval-tabs button span{
+ padding:3px 7px;
+ border-radius:7px;
+ background:var(--surface-alt);
+ font-size:11px;
+ font-variant-numeric:tabular-nums;
+}
+.dish-approval-approved-note{
+ display:flex;
+ align-items:center;
+ gap:9px;
+ border-radius:9px;
+ padding:12px 14px;
+ margin:0;
+ font-size:12px;
+ font-weight:650;
+ line-height:1.5;
+ border:1px solid #b9e0c7;
+ background:#f0faf3;
+ color:#225c3c;
+}
+.dish-approval-approved-note svg{flex:none}
+@media(max-width:520px){
+ .dish-approval-page .dish-approval-tabs{gap:5px;padding:5px}
+ .dish-approval-tabs button{flex:1 1 130px;padding:9px;font-size:11px}
+}
