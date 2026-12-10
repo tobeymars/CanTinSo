@@ -264,11 +264,25 @@ export class MealPlansService {
     }
     const date = new Date(`${body.serviceDate}T00:00:00.000Z`);
     if (Number.isNaN(date.getTime())) throw new BadRequestException('Ngày phục vụ không hợp lệ.');
-    const assignment = await this.prisma.kitchenSchoolAssignment.findFirst({
-      where: { kitchenId, schoolId: body.schoolId, isActive: true, startsAt: { lte: new Date() }, OR: [{ endsAt: null }, { endsAt: { gte: new Date() } }] },
-      include: { kitchen: { select: { isActive: true } } },
+    const kitchen = await this.prisma.kitchen.findFirst({
+      where: { id: kitchenId, isActive: true },
+      select: { type: true, schoolId: true },
     });
-    if (!assignment?.kitchen.isActive) throw new ForbiddenException('Bếp chưa được phân công hoạt động cho trường này.');
+    if (!kitchen) throw new ForbiddenException('Bếp không tồn tại hoặc đã ngừng hoạt động.');
+    if (kitchen.type === 'SCHOOL') {
+      // A school kitchen serves its owning school directly, without a central-kitchen assignment.
+      if (kitchen.schoolId !== body.schoolId || user.role !== 'SCHOOL_KITCHEN' || user.schoolId !== body.schoolId) {
+        throw new ForbiddenException('Bếp tại trường chỉ được lập thực đơn cho trường sở hữu bếp.');
+      }
+    } else {
+      // Central kitchens must have an active, effective assignment to the school.
+      const now = new Date();
+      const assignment = await this.prisma.kitchenSchoolAssignment.findFirst({
+        where: { kitchenId, schoolId: body.schoolId, isActive: true, startsAt: { lte: now }, OR: [{ endsAt: null }, { endsAt: { gte: now } }] },
+        select: { id: true },
+      });
+      if (!assignment) throw new ForbiddenException('Bếp chưa được phân công hoạt động cho trường này.');
+    }
     const ageIds = [...new Set(body.ageGroups.map(x => x.ageGroupId))];
     const ageRows = await this.prisma.mealPlanAgeGroup.findMany({ where: { id: { in: ageIds }, isActive: true }, select: { id: true } });
     if (ageRows.length !== ageIds.length) throw new BadRequestException('Có nhóm tuổi không hợp lệ.');
