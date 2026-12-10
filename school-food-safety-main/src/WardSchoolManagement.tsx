@@ -4,11 +4,13 @@ import { Building2, CheckCircle2, Plus, RefreshCw, School, Search, MapPin, Users
 import { createManagedSchool, getManagedSchools } from "./lib/usersApi";
 import "./WardSchoolManagement.css";
 
-const emptyForm = { name: "", code: "", address: "", contactName: "", phone: "" };
+const generateSchoolCode=()=> 'TR-'+crypto.randomUUID().replace(/-/g,'').slice(0,12).toUpperCase();
+const emptyForm = { name: "", address: "", contactName: "", phone: "" };
 
 export default function WardSchoolManagement() {
   const cache = useQueryClient();
   const [form, setForm] = useState(emptyForm);
+  const [schoolCode,setSchoolCode] = useState(generateSchoolCode);
   const [notice, setNotice] = useState("");
   const [search, setSearch] = useState("");
   const schools = useQuery({
@@ -20,6 +22,7 @@ export default function WardSchoolManagement() {
     onSuccess: async (school) => {
       await cache.invalidateQueries({ queryKey: ["schools", "ward-scoped"] });
       setForm(emptyForm);
+      setSchoolCode(generateSchoolCode());
       setNotice(`Đã thêm trường ${school.name} vào địa bàn phường.`);
     },
   });
@@ -27,7 +30,7 @@ export default function WardSchoolManagement() {
     [school.name, school.code, school.address, school.contactName]
       .some(value => (value ?? "").toLocaleLowerCase("vi").includes(search.trim().toLocaleLowerCase("vi")))
   );
-  const clearForm = () => { setForm(emptyForm); create.reset(); };
+  const clearForm = () => { setForm(emptyForm); setSchoolCode(generateSchoolCode()); create.reset(); };
   const update = (key: keyof typeof emptyForm, value: string) =>
     setForm((current) => ({ ...current, [key]: value }));
 
@@ -50,7 +53,7 @@ export default function WardSchoolManagement() {
           event.preventDefault();
           create.mutate({
             name: form.name.trim(),
-            ...(form.code.trim() ? { code: form.code.trim() } : {}),
+            code: schoolCode,
             ...(form.address.trim() ? { address: form.address.trim() } : {}),
             ...(form.contactName.trim() ? { contactName: form.contactName.trim() } : {}),
             ...(form.phone.trim() ? { phone: form.phone.trim() } : {}),
@@ -71,8 +74,9 @@ export default function WardSchoolManagement() {
                 <input required minLength={2} maxLength={200} autoComplete="organization"
                   value={form.name} onChange={(e) => update("name", e.target.value)} placeholder="Ví dụ: Trường Tiểu học Nguyễn Đình Chiểu" />
               </label>
-              <label>Mã trường
-                <input maxLength={50} value={form.code} onChange={(e) => update("code", e.target.value)} placeholder="Nhập mã trường (không bắt buộc)" />
+              <label>Mã trường <span className="ward-school-auto-tag">Tự động</span>
+                <input className="ward-school-generated-code" readOnly value={schoolCode}
+                  aria-label="Mã trường tự động" title="Mã được tạo sẵn và không cần nhập thủ công" />
               </label>
               <label>Địa chỉ
                 <input maxLength={500} autoComplete="street-address" value={form.address} onChange={(e) => update("address", e.target.value)} placeholder="Số nhà, đường, khu phố..." />
