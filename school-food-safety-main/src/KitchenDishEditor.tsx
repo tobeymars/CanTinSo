@@ -234,7 +234,9 @@ export default function KitchenDishEditor({ school, role, value, onClose, onSave
       imageUrl, expectedQuantity: Number(servings), portionWeightGrams: Number(weight), priority: Number(priority),
       safetyMonitoring, ingredients: rows.map(row => ({ ingredientId: row.inventoryItemId, name: catalogItemForRow(row)?.name ?? '', quantity: Number(row.amount), unitCode: row.unit })),
       ingredientCatalog,
-      schoolIds: kitchenContext.kitchen.schools?.map(item => item.school.id) ?? (kitchenContext.kitchen.schoolId ? [kitchenContext.kitchen.schoolId] : []),
+      schoolIds: kitchenContext.providerType === 'SCHOOL'
+        ? (kitchenContext.kitchen.schoolId ? [kitchenContext.kitchen.schoolId] : [])
+        : (kitchenContext.kitchen.schools?.map(item => item.school.id) ?? []),
     }).then(result => onSaved(name.trim(), !!value, result.submitted)).catch(reason => {
       setError(reason instanceof Error ? reason.message : 'Không thể lưu món vào cơ sở dữ liệu.')
       setSaving(false)
