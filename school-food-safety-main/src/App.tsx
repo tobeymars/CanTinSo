@@ -1056,6 +1056,7 @@ function Shell() {
     }
   }, [isAuthenticatedWorkspace, date, setDate]);
   const isRealParent = storedUser?.role === "PARENT";
+  const isSuperAdminAccount = storedUser?.role === "SUPER_ADMIN";
   const isRealSchoolAdmin = storedUser?.role === "SCHOOL_ADMIN";
   const schoolWarehouseQuery=useQuery({queryKey:["school-owned-warehouse"],queryFn:getSupplyKitchens,enabled:isRealSchoolAdmin});
   const schoolHasOwnKitchen=!!schoolWarehouseQuery.data?.some(k=>k.type==="SCHOOL");
@@ -1216,8 +1217,10 @@ function Shell() {
       item.path === "/ho-so-phap-ly" ? "/ho-so" : item.path;
     return centralKitchenRouteAccess[kitchenRole].includes(policyPath);
   });
-  const nav =
-    role === "parent"
+  // SUPER_ADMIN manages accounts and units only; kitchen/meal operations stay with the assigned roles.
+  const nav = isSuperAdminAccount
+    ? [{ path: "/quan-ly-tai-khoan", label: "Tài khoản & đơn vị", icon: Users }]
+    : role === "parent"
       ? navigation
       : role === "culture_social_office"
         ? [...adminNav, ...(role === "culture_social_office" ? [{ path: "/mon-da-duyet", label: "Món ăn trường đã duyệt", icon: ShieldCheck }, ...(isWardAdminAccount ? [{ path: "/quan-ly-truong", label: "Quản lý trường học", icon: SchoolIcon }, { path: "/quan-ly-bep-trung-tam", label: "Quản lý bếp trung tâm", icon: CookingPot }] : [])] : [])]
@@ -1229,6 +1232,12 @@ function Shell() {
             ? [...adminNav.slice(0, 2), { path: "/tao-mon", label: "Tạo món & dinh dưỡng", icon: CookingPot }, ...adminNav.slice(2)]
             : adminNav;
   const guideNav = [...nav, { path: "/huong-dan", label: "Hướng dẫn sử dụng", icon: BookOpen }];
+  const superAdminAllowedPath = location.pathname === "/quan-ly-tai-khoan" || location.pathname === "/huong-dan";
+  useEffect(() => {
+    if (isSuperAdminAccount && !superAdminAllowedPath) {
+      navigate("/quan-ly-tai-khoan", { replace: true });
+    }
+  }, [isSuperAdminAccount, superAdminAllowedPath, navigate]);
   const current =
     guideNav.find((item) => item.path === location.pathname) ?? guideNav[0]!;
   const displayRole = roleLabels[role];
@@ -1620,11 +1629,11 @@ function Shell() {
                   ) : isSchoolKitchenReceiver && location.pathname === "/" ? (
                     <SchoolReceiverWorkspace schoolId={school.id} schoolName={school.name} date={date} view="overview" />
                   ) : (
-                    <AdminPanel school={school} />
+                    isSuperAdminAccount ? <Navigate to="/quan-ly-tai-khoan" replace /> : <AdminPanel school={school} />
                   )}
                 </Suspense>
               )}
-              {location.pathname === "/quan-ly-tai-khoan" && role === "school_board" && <UserManagement />}
+              {location.pathname === "/quan-ly-tai-khoan" && (role === "school_board" || isSuperAdminAccount) && <UserManagement />}
               {location.pathname === "/duyet-mon" && role === "school_board" && getStoredUser()?.role === "SCHOOL_ADMIN" && (
                 <Suspense fallback={<div className="loading-grid"><div className="skeleton" /></div>}>
                   <DishApprovalInbox />
