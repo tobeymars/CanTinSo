@@ -9,7 +9,7 @@ import './DishApprovalInbox.css'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api/v1'
 type Approval = {
- id:string;status:string;submittedAt:string
+ id:string;status:string;submittedAt:string;decidedAt?:string|null
  dishVersion:{
   versionNo:number;recipeSnapshot:Record<string,unknown>
   ingredients:Array<{quantity:string|number;unitCode:string;ingredient:{name:string;code:string}}>
@@ -37,6 +37,8 @@ const dishName=(item:Approval)=>String(item.dishVersion.recipeSnapshot?.name??it
 const dateTime=(date:string)=>new Date(date).toLocaleString('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})
 export default function DishApprovalInbox(){
  const [items,setItems]=useState<Approval[]>([])
+ const [approvedItems,setApprovedItems]=useState<Approval[]>([])
+ const [activeTab,setActiveTab]=useState<'pending'|'approved'>('pending')
  const [loading,setLoading]=useState(true)
  const [busy,setBusy]=useState<string|null>(null)
  const [error,setError]=useState('')
@@ -49,7 +51,13 @@ export default function DishApprovalInbox(){
  const [reason,setReason]=useState('')
  const load=useCallback(async(silent=false)=>{
   if(!silent){setLoading(true);setError('')}
-  try{setItems(await api<Approval[]>('/dishes/pending-approvals'))}
+  try{
+   const [pending,approved]=await Promise.all([
+    api<Approval[]>('/dishes/pending-approvals'),
+    api<Approval[]>('/dishes/approved-for-school'),
+   ])
+   setItems(pending);setApprovedItems(approved)
+  }
   catch(err){setError(err instanceof Error?err.message:'Không tải được danh sách món chờ duyệt.')}
   finally{if(!silent)setLoading(false)}
  },[])
@@ -67,17 +75,18 @@ export default function DishApprovalInbox(){
   window.addEventListener('keydown',closeOnEscape)
   return()=>window.removeEventListener('keydown',closeOnEscape)
  },[busy])
- const kitchens=useMemo(()=>[...new Set(items.map(item=>item.dishVersion.dish.kitchen.name))].sort((a,b)=>a.localeCompare(b,'vi')),[items])
- const filtered=useMemo(()=>items.filter(item=>{
+ const currentItems=activeTab==='pending'?items:approvedItems
+ const kitchens=useMemo(()=>[...new Set(currentItems.map(item=>item.dishVersion.dish.kitchen.name))].sort((a,b)=>a.localeCompare(b,'vi')),[currentItems])
+ const filtered=useMemo(()=>currentItems.filter(item=>{
   const match=(dishName(item)+' '+item.dishVersion.dish.code+' '+item.dishVersion.dish.kitchen.name)
    .toLocaleLowerCase('vi').includes(query.trim().toLocaleLowerCase('vi'))
   return match&&(!kitchen||item.dishVersion.dish.kitchen.name===kitchen)
- }),[items,query,kitchen])
+ }),[currentItems,query,kitchen])
  const pageSize=6
  const pageCount=Math.max(1,Math.ceil(filtered.length/pageSize))
  const currentPage=Math.min(page,pageCount)
  const visible=filtered.slice((currentPage-1)*pageSize,currentPage*pageSize)
- const current=items.find(item=>item.id===selected)
+ const current=[...items,...approvedItems].find(item=>item.id===selected)
  const open=(item:Approval)=>{setSelected(item.id);setReturnMode(false);setReason('');setError('')}
  const decide=async(item:Approval,decision:'approve'|'return')=>{
   const trimmed=reason.trim()
@@ -91,6 +100,7 @@ export default function DishApprovalInbox(){
     method:'POST',body:JSON.stringify(decision==='return'?{reason:trimmed}:{})
    })
    setItems(previous=>previous.filter(row=>row.id!==item.id))
+   void load(true)
    setSelected(null);setReturnMode(false);setReason('')
    setNotice(decision==='approve'?`Đã duyệt món “${dishName(item)}”.`:`Đã trả món “${dishName(item)}” về bếp.`)
   }catch(err){setError(err instanceof Error?err.message:'Không thể cập nhật quyết định duyệt.')}
@@ -102,15 +112,19 @@ export default function DishApprovalInbox(){
    <div className="dish-approval-heading-text">
     <span className="dish-label">BAN GIÁM HIỆU · KIỂM SOÁT CÔNG THỨC</span>
     <h2>Duyệt món từ bếp</h2>
-    <p>Kiểm tra thành phần, định lượng và phiên bản công thức trước khi đưa món vào thực đơn.</p>
+    <p>Duyệt công thức bếp gửi và tra cứu lại các món đã phê duyệt.</p>
    </div>
    <button type="button" className="dish-secondary" onClick={()=>void load()} disabled={loading||!!busy}>
     <RefreshCw size={16}/> Làm mới
    </button>
   </header>
 
+  <nav className="dish-approval-tabs" role="tablist" aria-label="Trạng thái phê duyệt món ăn">
+   <button type="button" role="tab" aria-selected={activeTab==='pending'} className={activeTab==='pending'?'active':''} onClick={()=>{setActiveTab('pending');setPage(1);setKitchen('');setSelected(null)}}><Clock3 size={16}/> Chờ duyệt <span>{items.length}</span></button>
+   <button type="button" role="tab" aria-selected={activeTab==='approved'} className={activeTab==='approved'?'active':''} onClick={()=>{setActiveTab('approved');setPage(1);setKitchen('');setSelected(null)}}><CheckCircle2 size={16}/> Đã duyệt <span>{approvedItems.length}</span></button>
+  </nav>
   <div className="dish-approval-stats">
-   <div><span className="dish-approval-stat-icon"><Clock3 size={20}/></span><div><strong>{loading?'—':items.length}</strong><small>Món đang chờ duyệt</small></div></div>
+   <div><span className="dish-approval-stat-icon"><Clock3 size={20}/></span><div><strong>{loading?'—':currentItems.length}</strong><small>{activeTab==='pending'?'Món đang chờ duyệt':'Lượt phê duyệt'}</small></div></div>
    <div><span className="dish-approval-stat-icon"><Building2 size={20}/></span><div><strong>{loading?'—':kitchens.length}</strong><small>Bếp có món gửi đến</small></div></div>
    <div><span className="dish-approval-stat-icon"><Layers3 size={20}/></span><div><strong>{loading?'—':filtered.length}</strong><small>Kết quả theo bộ lọc</small></div></div>
   </div>
@@ -118,7 +132,7 @@ export default function DishApprovalInbox(){
   {error&&!selected&&<div className="dish-approval-notice error" role="alert"><AlertTriangle size={17}/>{error}<button type="button" onClick={()=>setError('')} aria-label="Đóng lỗi"><X size={15}/></button></div>}
   <div className="dish-approval-workspace">
    <div className="dish-approval-list-heading">
-    <div><h3>Danh sách chờ phê duyệt</h3><p>Chọn món để xem đầy đủ công thức và đưa ra quyết định.</p></div>
+    <div><h3>{activeTab==='pending'?'Danh sách chờ phê duyệt':'Danh sách món đã duyệt'}</h3><p>{activeTab==='pending'?'Chọn món để xem đầy đủ công thức và đưa ra quyết định.':'Xem lại phiên bản công thức, bếp gửi và thông tin phê duyệt (chỉ xem).'}</p></div>
     <span>{filtered.length} món</span>
    </div>
    <div className="dish-approval-filters">
@@ -131,8 +145,8 @@ export default function DishApprovalInbox(){
    </div>
    {loading?<div className="dish-approval-empty" role="status">Đang tải các món chờ duyệt…</div>
    :!filtered.length?<div className="dish-approval-empty"><ClipboardCheck size={30}/>
-    <h3>{items.length?'Không tìm thấy món phù hợp':'Không có món chờ duyệt'}</h3>
-    <p>{items.length?'Thử thay đổi từ khóa hoặc bộ lọc bếp.':'Khi bếp gửi công thức đến trường, món sẽ xuất hiện tại đây.'}</p>
+    <h3>{currentItems.length?'Không tìm thấy món phù hợp':activeTab==='pending'?'Không có món chờ duyệt':'Chưa có món nào được duyệt'}</h3>
+    <p>{currentItems.length?'Thử thay đổi từ khóa hoặc bộ lọc bếp.':activeTab==='pending'?'Khi bếp gửi công thức đến trường, món sẽ xuất hiện tại đây.':'Món được BGH phê duyệt sẽ lưu trong danh sách này.'}</p>
    </div>:<>
     <div className="dish-approval-list">{visible.map(item=>{
      const snapshot=item.dishVersion.recipeSnapshot??{}
@@ -140,14 +154,14 @@ export default function DishApprovalInbox(){
       <div className="dish-approval-card-head">
        <div className="dish-approval-card-icon"><UtensilsCrossed size={21}/></div>
        <div className="dish-approval-card-summary">
-        <span className="dish-approval-pending"><Clock3 size={13}/> Chờ BGH duyệt</span>
+        <span className="dish-approval-pending">{activeTab==='pending'?<><Clock3 size={13}/> Chờ BGH duyệt</>:<><CheckCircle2 size={13}/> Đã duyệt</>}</span>
         <h4>{dishName(item)}</h4>
         <span className="dish-approval-code">{item.dishVersion.dish.code} · Phiên bản {item.dishVersion.versionNo}</span>
        </div>
       </div>
       <div className="dish-approval-card-metadata">
        <span><Building2 size={15}/>{item.dishVersion.dish.kitchen.name}</span>
-       <span><CalendarDays size={15}/>{dateTime(item.submittedAt)}</span>
+       <span><CalendarDays size={15}/>{dateTime(activeTab==='approved'&&item.decidedAt?item.decidedAt:item.submittedAt)}</span>
       </div>
       <div className="dish-approval-card-facts">
        <div><small>Bữa ăn</small><strong>{mealName(snapshot.mealType)}</strong></div>
@@ -155,7 +169,7 @@ export default function DishApprovalInbox(){
        <div><small>Nguyên liệu</small><strong>{item.dishVersion.ingredients.length} thành phần</strong></div>
       </div>
       <button className="dish-approval-open" type="button" onClick={()=>open(item)}>
-       <FileText size={16}/> Xem công thức & duyệt <span>→</span>
+       <FileText size={16}/> {activeTab==='pending'?'Xem công thức & duyệt':'Xem công thức đã duyệt'} <span>→</span>
       </button>
      </article>
     })}</div>
@@ -171,7 +185,7 @@ export default function DishApprovalInbox(){
    <section className="dish-approval-dialog" role="dialog" aria-modal="true" aria-labelledby="dish-approval-dialog-title">
     <header className="dish-approval-dialog-header">
      <div><span className="dish-label">HỒ SƠ PHÊ DUYỆT CÔNG THỨC</span><h3 id="dish-approval-dialog-title">{dishName(current)}</h3>
-      <p>{current.dishVersion.dish.kitchen.name} · Phiên bản {current.dishVersion.versionNo} · {dateTime(current.submittedAt)}</p></div>
+      <p>{current.dishVersion.dish.kitchen.name} · Phiên bản {current.dishVersion.versionNo} · {current.status==='APPROVED'&&current.decidedAt?'Duyệt lúc '+dateTime(current.decidedAt):'Gửi lúc '+dateTime(current.submittedAt)}</p></div>
      <button type="button" onClick={()=>setSelected(null)} disabled={!!busy} aria-label="Đóng"><X size={20}/></button>
     </header>
     <div className="dish-approval-dialog-body">
@@ -189,7 +203,8 @@ export default function DishApprovalInbox(){
        </tr>)}</tbody></table></div>
      </section>
      <p className="dish-approval-disclaimer"><Scale size={16}/> Phê duyệt công thức không đồng nghĩa đã kiểm tra lô nguyên liệu hoặc xác nhận an toàn thực phẩm của bữa ăn thực tế.</p>
-     {returnMode&&<label className="dish-approval-reason">Nội dung yêu cầu bếp chỉnh sửa <span>*</span>
+     {current.status==='APPROVED'&&<p className="dish-approval-approved-note"><CheckCircle2 size={16}/> Phiên bản này đã được phê duyệt. Hồ sơ chỉ được xem, không thay đổi quyết định tại đây.</p>}
+     {current.status==='PENDING'&&returnMode&&<label className="dish-approval-reason">Nội dung yêu cầu bếp chỉnh sửa <span>*</span>
       <textarea rows={3} maxLength={2000} value={reason} onChange={event=>setReason(event.target.value)}
        placeholder="Nêu cụ thể thành phần, định lượng hoặc thông tin cần điều chỉnh (ít nhất 8 ký tự)…"/>
       <small>{reason.trim().length}/2.000 ký tự</small>
@@ -198,10 +213,10 @@ export default function DishApprovalInbox(){
     </div>
     <footer className="dish-approval-actions">
      <button type="button" className="dish-secondary" disabled={!!busy} onClick={()=>{setSelected(null);setError('')}}>Đóng</button>
-     {returnMode?<button type="button" className="dish-return-button" disabled={!!busy||reason.trim().length<8}
+     {current.status==='PENDING'&&(returnMode?<button type="button" className="dish-return-button" disabled={!!busy||reason.trim().length<8}
       onClick={()=>void decide(current,'return')}><XCircle size={16}/> {busy?'Đang xử lý…':'Xác nhận trả về bếp'}</button>
-     :<button type="button" className="dish-return-button" disabled={!!busy} onClick={()=>{setReturnMode(true);setError('')}}><XCircle size={16}/> Yêu cầu chỉnh sửa</button>}
-     {!returnMode&&<button type="button" className="dish-approve-button" disabled={!!busy}
+     :<button type="button" className="dish-return-button" disabled={!!busy} onClick={()=>{setReturnMode(true);setError('')}}><XCircle size={16}/> Yêu cầu chỉnh sửa</button>)}
+     {!returnMode&&current.status==='PENDING'&&<button type="button" className="dish-approve-button" disabled={!!busy}
       onClick={()=>void decide(current,'approve')}><CheckCircle2 size={17}/> {busy?'Đang xử lý…':'Duyệt công thức'}</button>}
     </footer>
    </section>
