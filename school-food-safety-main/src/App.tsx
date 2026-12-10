@@ -1240,7 +1240,7 @@ function Shell() {
   }, [isSuperAdminAccount, superAdminAllowedPath, navigate]);
   const current =
     guideNav.find((item) => item.path === location.pathname) ?? guideNav[0]!;
-  const displayRole = roleLabels[role];
+  const displayRole = isSuperAdminAccount ? "Quản trị hệ thống" : roleLabels[role];
   const homeHeading =
     role === "parent"
       ? "Bữa ăn của con, an tâm của bạn."
