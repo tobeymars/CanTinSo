@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
  AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, ClipboardCheck,
  Clock3, FileText, RefreshCw, Search, UtensilsCrossed, X, XCircle,
- Building2, CalendarDays, Scale, Layers3,
+ Building2, CalendarDays, Scale,
 } from 'lucide-react'
 import { getAccessToken, getStoredUser } from './lib/authApi'
 import './DishApprovalInbox.css'
@@ -110,7 +110,6 @@ export default function DishApprovalInbox(){
   <header className="dish-approval-heading">
    <div className="dish-approval-heading-icon"><ClipboardCheck size={24}/></div>
    <div className="dish-approval-heading-text">
-    <span className="dish-label">BAN GIÁM HIỆU · KIỂM SOÁT CÔNG THỨC</span>
     <h2>Duyệt món từ bếp</h2>
     <p>Duyệt công thức bếp gửi và tra cứu lại các món đã phê duyệt.</p>
    </div>
@@ -123,21 +122,17 @@ export default function DishApprovalInbox(){
    <button type="button" role="tab" aria-selected={activeTab==='pending'} className={activeTab==='pending'?'active':''} onClick={()=>{setActiveTab('pending');setPage(1);setKitchen('');setSelected(null)}}><Clock3 size={16}/> Chờ duyệt <span>{items.length}</span></button>
    <button type="button" role="tab" aria-selected={activeTab==='approved'} className={activeTab==='approved'?'active':''} onClick={()=>{setActiveTab('approved');setPage(1);setKitchen('');setSelected(null)}}><CheckCircle2 size={16}/> Đã duyệt <span>{approvedItems.length}</span></button>
   </nav>
-  <div className="dish-approval-stats">
-   <div><span className="dish-approval-stat-icon"><Clock3 size={20}/></span><div><strong>{loading?'—':currentItems.length}</strong><small>{activeTab==='pending'?'Món đang chờ duyệt':'Lượt phê duyệt'}</small></div></div>
-   <div><span className="dish-approval-stat-icon"><Building2 size={20}/></span><div><strong>{loading?'—':kitchens.length}</strong><small>Bếp có món gửi đến</small></div></div>
-   <div><span className="dish-approval-stat-icon"><Layers3 size={20}/></span><div><strong>{loading?'—':filtered.length}</strong><small>Kết quả theo bộ lọc</small></div></div>
-  </div>
+
   {notice&&<div className="dish-approval-notice success" role="status"><CheckCircle2 size={17}/>{notice}<button type="button" onClick={()=>setNotice('')} aria-label="Đóng thông báo"><X size={15}/></button></div>}
   {error&&!selected&&<div className="dish-approval-notice error" role="alert"><AlertTriangle size={17}/>{error}<button type="button" onClick={()=>setError('')} aria-label="Đóng lỗi"><X size={15}/></button></div>}
   <div className="dish-approval-workspace">
    <div className="dish-approval-list-heading">
-    <div><h3>{activeTab==='pending'?'Danh sách chờ phê duyệt':'Danh sách món đã duyệt'}</h3><p>{activeTab==='pending'?'Chọn món để xem đầy đủ công thức và đưa ra quyết định.':'Xem lại phiên bản công thức, bếp gửi và thông tin phê duyệt (chỉ xem).'}</p></div>
-    <span>{filtered.length} món</span>
+    <div><h3>{activeTab==='pending'?'Món chờ duyệt':'Món đã duyệt'}</h3><p>{activeTab==='pending'?'Kiểm tra công thức trước khi phê duyệt.':'Xem lại công thức đã phê duyệt.'}</p></div>
+    <span>{loading?'…':filtered.length} món · {kitchens.length} bếp</span>
    </div>
    <div className="dish-approval-filters">
-    <label className="dish-approval-search"><span>Tìm món ăn</span><div><Search size={17}/><input type="search" value={query}
-     onChange={event=>{setQuery(event.target.value);setPage(1)}} placeholder="Tên món, mã món, tên bếp..."/></div></label>
+    <label className="dish-approval-search"><span>Tìm món</span><div><Search size={17}/><input type="search" value={query}
+     onChange={event=>{setQuery(event.target.value);setPage(1)}} placeholder="Tìm tên món, mã món hoặc bếp…"/></div></label>
     <label className="dish-approval-kitchen-filter"><span>Bếp gửi món</span><select value={kitchen}
      onChange={event=>{setKitchen(event.target.value);setPage(1)}}>
      <option value="">Tất cả bếp</option>{kitchens.map(name=><option key={name} value={name}>{name}</option>)}
@@ -152,11 +147,11 @@ export default function DishApprovalInbox(){
      const snapshot=item.dishVersion.recipeSnapshot??{}
      return <article className="dish-approval-card" key={item.id}>
       <div className="dish-approval-card-head">
-       <div className="dish-approval-card-icon"><UtensilsCrossed size={21}/></div>
+       <div className="dish-approval-card-icon"><UtensilsCrossed size={19}/></div>
        <div className="dish-approval-card-summary">
-        <span className="dish-approval-pending">{activeTab==='pending'?<><Clock3 size={13}/> Chờ BGH duyệt</>:<><CheckCircle2 size={13}/> Đã duyệt</>}</span>
+        <span className={'dish-approval-pending '+(activeTab==='approved'?'is-approved':'')}>{activeTab==='pending'?<><Clock3 size={13}/> Chờ duyệt</>:<><CheckCircle2 size={13}/> Đã duyệt</>}</span>
         <h4>{dishName(item)}</h4>
-        <span className="dish-approval-code">{item.dishVersion.dish.code} · Phiên bản {item.dishVersion.versionNo}</span>
+        <span className="dish-approval-code" title={item.dishVersion.dish.code}>{item.dishVersion.dish.code} · Phiên bản {item.dishVersion.versionNo}</span>
        </div>
       </div>
       <div className="dish-approval-card-metadata">
@@ -164,16 +159,16 @@ export default function DishApprovalInbox(){
        <span><CalendarDays size={15}/>{dateTime(activeTab==='approved'&&item.decidedAt?item.decidedAt:item.submittedAt)}</span>
       </div>
       <div className="dish-approval-card-facts">
-       <div><small>Bữa ăn</small><strong>{mealName(snapshot.mealType)}</strong></div>
-       <div><small>Nhóm lớp</small><strong>{display(snapshot.ageBand)}</strong></div>
-       <div><small>Nguyên liệu</small><strong>{item.dishVersion.ingredients.length} thành phần</strong></div>
+       <span>{mealName(snapshot.mealType)}</span>
+       <span>{display(snapshot.ageBand)}</span>
+       <span>{item.dishVersion.ingredients.length} thành phần</span>
       </div>
       <button className="dish-approval-open" type="button" onClick={()=>open(item)}>
-       <FileText size={16}/> {activeTab==='pending'?'Xem công thức & duyệt':'Xem công thức đã duyệt'} <span>→</span>
+       <FileText size={16}/> {activeTab==='pending'?'Xem & duyệt':'Xem công thức'} <span aria-hidden="true">→</span>
       </button>
      </article>
     })}</div>
-    <nav className="dish-approval-pagination" aria-label="Phân trang món chờ duyệt">
+    <nav className="dish-approval-pagination" aria-label="Phân trang danh sách món">
      <span>Hiển thị {(currentPage-1)*pageSize+1}–{Math.min(currentPage*pageSize,filtered.length)} / {filtered.length} món</span>
      <div><button type="button" disabled={currentPage===1} onClick={()=>setPage(value=>Math.max(1,value-1))} aria-label="Trang trước"><ChevronLeft size={18}/></button>
       <strong>Trang {currentPage}/{pageCount}</strong>
