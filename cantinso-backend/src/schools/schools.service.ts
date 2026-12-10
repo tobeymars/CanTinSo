@@ -1,5 +1,6 @@
 import { ConflictException, ForbiddenException, Injectable } from "@nestjs/common";
-import { UserRole } from "@prisma/client";
+import { Prisma, UserRole } from "@prisma/client";
+import { randomUUID } from "node:crypto";
 import { AuthUser } from "../common/current-user.decorator";
 import { PrismaService } from "../prisma/prisma.service";
 import { CreateSchoolDto } from "./dto/create-school.dto";
@@ -400,34 +401,43 @@ export class SchoolsService {
     }
 
     const name = dto.name.trim();
-    const code = dto.code?.trim() || null;
-    if (code && await this.prisma.school.findUnique({ where: { code }, select: { id: true } })) {
-      throw new ConflictException("Mã trường đã tồn tại trong hệ thống.");
+    const suppliedCode = dto.code?.trim() || "";
+    let code = suppliedCode || "TR-" + randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase();
+    for (let attempt = 0; attempt < 4; attempt++) {
+      try {
+        return await this.prisma.school.create({
+          data: {
+            name,
+            code,
+            address: dto.address?.trim() || null,
+            contactName: dto.contactName?.trim() || null,
+            phone: dto.phone?.trim() || null,
+            // Phường quản lý luôn lấy từ tài khoản UBND, không lấy từ client.
+            wardId: user.wardId,
+          },
+          select: {
+            id: true,
+            name: true,
+            code: true,
+            address: true,
+            contactName: true,
+            phone: true,
+            wardId: true,
+            ward: { select: { id: true, name: true, code: true } },
+            createdAt: true,
+            updatedAt: true,
+          },
+        });
+      } catch (error) {
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+          if (suppliedCode) throw new ConflictException("Mã trường đã tồn tại. Vui lòng làm mới mã và thử lại.");
+          code = "TR-" + randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase();
+          continue;
+        }
+        throw error;
+      }
     }
-
-    return this.prisma.school.create({
-      data: {
-        name,
-        code,
-        address: dto.address?.trim() || null,
-        contactName: dto.contactName?.trim() || null,
-        phone: dto.phone?.trim() || null,
-        // Luôn lấy địa bàn từ JWT; không nhận wardId từ dữ liệu client.
-        wardId: user.wardId,
-      },
-      select: {
-        id: true,
-        name: true,
-        code: true,
-        address: true,
-        contactName: true,
-        phone: true,
-        wardId: true,
-        ward: { select: { id: true, name: true, code: true } },
-        createdAt: true,
-        updatedAt: true,
-      },
-    });
+    throw new ConflictException("Không thể cấp mã trường duy nhất. Vui lòng thử lại.");
   }
 
   async list(user: AuthUser) {
