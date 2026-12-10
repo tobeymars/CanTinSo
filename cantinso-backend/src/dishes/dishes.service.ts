@@ -193,6 +193,9 @@ export class DishesService {
   ) {
     const kitchenId = this.requireKitchenUser(user);
     const uniqueSchoolIds = [...new Set(schoolIds)];
+    if (!uniqueSchoolIds.length) {
+      throw new BadRequestException('Phải chọn ít nhất một trường nhận duyệt trước khi gửi món.');
+    }
     if (uniqueSchoolIds.length !== schoolIds.length) {
       throw new BadRequestException('Danh sách trường bị trùng.');
     }
