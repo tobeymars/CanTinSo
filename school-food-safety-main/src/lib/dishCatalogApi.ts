@@ -61,6 +61,8 @@ export async function listKitchenDishes(schoolId: string, role: 'central_kitchen
       code: dish.code,
       schoolId,
       kitchenId: dish.kitchenId,
+      latestVersionId: version?.id,
+      latestVersionStatus: version?.status,
       createdBy: role,
       mealType: (snapshot.mealType as BoardingMealType) || 'LUNCH',
       gradeLevel: (snapshot.gradeLevel as GradeLevel) || 'PRIMARY',
@@ -149,11 +151,20 @@ export async function saveKitchenDish(input: {
         body: JSON.stringify({ schoolIds }),
       })
       submitted = true
-    } catch {
-      // Keep the successfully persisted version as a DRAFT if school routing is not ready.
+    } catch (error) {
+      // The recipe was saved, but approval routing failed. Surface the real cause.
+      return { dishId, submitted: false, submissionError: error instanceof Error ? error.message : 'Không gửi được món cho Ban Giám hiệu.' }
     }
   }
   return { dishId, submitted }
+}
+
+export async function submitSavedDishForApproval(dishId: string, versionId: string, schoolIds: string[]) {
+  if (!schoolIds.length) throw new Error('Bếp chưa có trường nhận duyệt. Hãy kiểm tra hồ sơ bếp và trường được phân công.')
+  return request(`/dishes/${dishId}/versions/${versionId}/submit`, {
+    method: 'POST',
+    body: JSON.stringify({ schoolIds: [...new Set(schoolIds)] }),
+  })
 }
 
 export async function deleteKitchenDish(id: string) {
