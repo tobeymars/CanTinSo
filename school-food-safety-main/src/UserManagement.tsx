@@ -41,7 +41,7 @@ export default function UserManagement() {
   const [busy, setBusy] = useState(false);
   const [keyword, setKeyword] = useState("");
   const [roleFilter, setRoleFilter] = useState("ALL");
-  const [activeSection, setActiveSection] = useState<"accounts" | "kitchens">("accounts");
+  const [activeSection, setActiveSection] = useState<"accounts" | "kitchens" | "parents">("accounts");
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [editing, setEditing] = useState<ManagedUser | null>(null);
@@ -188,29 +188,41 @@ export default function UserManagement() {
       <button type="button" className={activeSection === "accounts" ? "active" : ""} aria-current={activeSection === "accounts" ? "page" : undefined} onClick={() => setActiveSection("accounts")}><Users size={18} /><span><strong>Tài khoản người dùng</strong><small>UBND phường · Ban Giám hiệu</small></span></button>
       <button type="button" className={activeSection === "kitchens" ? "active" : ""} aria-current={activeSection === "kitchens" ? "page" : undefined} onClick={() => setActiveSection("kitchens")}><Factory size={18} /><span><strong>Bếp trung tâm</strong><small>Đơn vị bếp · Phân công trường</small></span></button>
     </nav>}
+    {!isSuperAdmin && !isWardAdmin && <nav className="um-section-nav um-school-nav" aria-label="Quản trị tài khoản của trường">
+      <button type="button" className={activeSection === "accounts" ? "active" : ""} aria-current={activeSection === "accounts" ? "page" : undefined} onClick={() => setActiveSection("accounts")}>
+        <Users size={18}/><span><strong>Nhân sự nhà trường</strong><small>Bếp tại trường · Nhân viên trường</small></span>
+      </button>
+      <button type="button" className={activeSection === "parents" ? "active" : ""} aria-current={activeSection === "parents" ? "page" : undefined} onClick={() => setActiveSection("parents")}>
+        <GraduationCap size={18}/><span><strong>Phụ huynh học sinh</strong><small>Liên kết và quản lý quyền theo dõi</small></span>
+      </button>
+    </nav>}
     {(isWardAdmin || (isSuperAdmin && activeSection === "kitchens")) && <CentralKitchenManagement />}
     {!isWardAdmin && activeSection === "accounts" && <section className="user-management um-accounts-section">
       <div className="um-intro um-panel-header">
         <div>
           <span className="um-eyebrow"><ShieldCheck size={15} /> {isSuperAdmin ? "QUẢN TRỊ TỔ CHỨC" : "QUẢN TRỊ TRONG PHẠM VI TRƯỜNG"}</span>
-          <h2>{isSuperAdmin ? "Danh sách tài khoản" : "Quản lý tài khoản"}</h2>
+          <h2>{isSuperAdmin ? "Danh sách tài khoản" : "Tài khoản nhân sự"}</h2>
           <p>{isSuperAdmin
             ? "Theo dõi tài khoản, phân quyền theo đơn vị và quản lý trạng thái truy cập."
-            : "Tạo và quản lý tài khoản Bếp tại trường, Nhân viên trường và Phụ huynh học sinh thuộc phạm vi nhà trường."}</p>
+            : "Quản lý tài khoản nhân sự được phân quyền tại trường."}</p>
         </div>
         <button className="um-primary" onClick={openCreate}><Plus size={17} /> Thêm tài khoản</button>
       </div>
-      <div className="um-stats">
-        <div><span className="um-stat-icon"><Users /></span><span><strong>{users.length}</strong><small>Tổng tài khoản</small></span></div>
-        <div><span className="um-stat-icon"><UserRound /></span><span><strong>{users.filter(u => u.isActive).length}</strong><small>Đang hoạt động</small></span></div>
-        <div><span className="um-stat-icon"><UserRoundX /></span><span><strong>{users.filter(u => !u.isActive).length}</strong><small>Đã khóa</small></span></div>
+      <div className="um-account-counts" role="status">
+        <span><strong>{users.length}</strong> tài khoản</span>
+        <span><strong>{users.filter(u => u.isActive).length}</strong> đang hoạt động</span>
+        <span><strong>{users.filter(u => !u.isActive).length}</strong> đã khóa</span>
       </div>
       {notice && <div className="um-notice" role="status">{notice}<button onClick={() => setNotice("")} aria-label="Đóng thông báo">×</button></div>}
       {error && !showForm && <div className="um-error" role="alert">{error}</div>}
-      <div className="um-list-heading"><div><h3>Người dùng hệ thống</h3><p>{filtered.length} tài khoản phù hợp</p></div></div>
+
       <div className="um-toolbar">
-        <label><Search size={17} /><input value={keyword} onChange={e => setKeyword(e.target.value)} placeholder="Tìm tên, email, trường hoặc phường..." /></label>
+        <label><Search size={17} /><input value={keyword} onChange={e => setKeyword(e.target.value)} placeholder={isSuperAdmin ? "Tìm tên, email, trường hoặc phường…" : "Tìm tên hoặc email nhân sự…"} /></label>
         {isSuperAdmin && <div className="um-filter-tabs" role="group" aria-label="Lọc vai trò">{[["ALL", "Tất cả"], ["UBND_ADMIN", "UBND"], ["SCHOOL_ADMIN", "Ban Giám hiệu"]].map(([value, label]) => <button key={value} className={roleFilter === value ? "selected" : ""} onClick={() => setRoleFilter(value)} aria-pressed={roleFilter === value}>{label}</button>)}</div>}
+        {!isSuperAdmin && <div className="um-filter-tabs" role="group" aria-label="Lọc tài khoản nhân sự">
+          {[["ALL","Tất cả"],["SCHOOL_KITCHEN","Bếp trường"],["SCHOOL_STAFF","Nhân viên"]].map(([value,label])=>
+            <button type="button" key={value} className={roleFilter===value?"selected":""} onClick={()=>setRoleFilter(value)} aria-pressed={roleFilter===value}>{label}</button>)}
+        </div>}
         <button className="um-secondary" onClick={() => void load()} disabled={loading}><RefreshCw size={15} /> Làm mới</button>
       </div>
       {loading ? <div className="um-empty">Đang tải danh sách tài khoản...</div> : filtered.length === 0 ? <div className="um-empty">Không tìm thấy tài khoản phù hợp.</div> : (
@@ -291,7 +303,7 @@ export default function UserManagement() {
         </form>
       </div>}
     </section>}
-    {!isSuperAdmin && !isWardAdmin && <ParentAccountManagement />}
+    {!isSuperAdmin && !isWardAdmin && activeSection === "parents" && <ParentAccountManagement />}
     </>
   );
 }
