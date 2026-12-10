@@ -87,6 +87,8 @@ export type KitchenDishProposal = {
   code?: string
   schoolId: string
   kitchenId: string
+  latestVersionId?: string
+  latestVersionStatus?: string
   createdBy: 'central_kitchen' | 'school_kitchen'
   mealType: BoardingMealType
   gradeLevel: GradeLevel
