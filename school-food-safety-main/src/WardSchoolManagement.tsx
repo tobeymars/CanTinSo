@@ -74,7 +74,7 @@ export default function WardSchoolManagement() {
                 <input required minLength={2} maxLength={200} autoComplete="organization"
                   value={form.name} onChange={(e) => update("name", e.target.value)} placeholder="Ví dụ: Trường Tiểu học Nguyễn Đình Chiểu" />
               </label>
-              <label>Mã trường <span className="ward-school-auto-tag">Tự động</span>
+              <label>Mã trường
                 <input className="ward-school-generated-code" readOnly value={schoolCode}
                   aria-label="Mã trường tự động" title="Mã được tạo sẵn và không cần nhập thủ công" />
               </label>
