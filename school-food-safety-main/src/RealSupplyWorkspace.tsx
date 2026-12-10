@@ -378,10 +378,17 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
             <button className="outline" type="button" onClick={exportSupplierList}>Xuất CSV</button>
           </div>
         </div>
-        <div className="management-toolbar supply-filterbar">
-          <label className="supply-supplier-search">Tìm nhà cung cấp<div className="supply-supplier-search-field"><Search size={17} aria-hidden="true"/><input type="search" placeholder="Tìm theo tên, mã hoặc số điện thoại..." value={supplierSearch} onChange={e=>{setSupplierSearch(e.target.value);setSupplierPage(1)}}/></div></label>
-          {canEdit&&<label className="management-check"><input type="checkbox" checked={supplierDebtOnly} onChange={e=>{setSupplierDebtOnly(e.target.checked);setSupplierPage(1)}}/> Còn công nợ</label>}
-          <span className="supply-supplier-result-count"><strong>{filteredSuppliers.length}</strong> nhà cung cấp</span>
+        <div className="management-toolbar supply-filterbar supply-filterbar--refined" role="search" aria-label="Tìm kiếm nhà cung cấp">
+          <div className="supply-supplier-search">
+            <label htmlFor="supply-supplier-search-input">Tìm nhà cung cấp</label>
+            <div className="supply-supplier-search-field">
+              <Search size={18} aria-hidden="true"/>
+              <input id="supply-supplier-search-input" type="search" placeholder="Nhập tên, mã hoặc số điện thoại…" value={supplierSearch} onChange={e=>{setSupplierSearch(e.target.value);setSupplierPage(1)}}/>
+              {supplierSearch.trim()&&<button type="button" className="supply-supplier-search-clear" aria-label="Xóa nội dung tìm kiếm" title="Xóa tìm kiếm" onClick={()=>{setSupplierSearch('');setSupplierPage(1)}}><X size={16}/></button>}
+            </div>
+          </div>
+          {canEdit&&<label className="management-check supply-supplier-debt-filter"><input type="checkbox" checked={supplierDebtOnly} onChange={e=>{setSupplierDebtOnly(e.target.checked);setSupplierPage(1)}}/> Còn công nợ</label>}
+          <span className="supply-supplier-result-count" role="status"><strong>{filteredSuppliers.length}</strong><span>nhà cung cấp</span></span>
         </div>
         {suppliers.data?.length===0&&<p className="muted">Chưa có nhà cung cấp. Chọn “Thêm nhà cung cấp” để bắt đầu.</p>}
         <div className="supply-table-scroll"><table className="supply-table supply-table--suppliers">
