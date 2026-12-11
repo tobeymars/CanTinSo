@@ -550,7 +550,7 @@ export class SupervisionService {
         const kitchenKind=(await tx.kitchen.findUnique({where:{id:s.kitchenId},select:{type:true}}))?.type;
         const required = stageOrderFor(kitchenKind === 'CENTRAL' ? 'CENTRAL' : 'SCHOOL');
         if (!required.includes(itemId) || (!previousStage && required.find(x=>!journey[x])!==itemId)) throw new ConflictException('Cần báo cáo mốc theo thứ tự.');
-        if (itemId === 'ARRIVED') throw new ForbiddenException('Mốc Đến trường do BGH lập phiếu và xác nhận, không do nhân viên bếp báo cáo.');
+        if (itemId === 'ARRIVED') throw new ForbiddenException('Mốc Đến trường được bếp trung tâm xác nhận qua phiếu giao nhận riêng, không sử dụng thao tác báo cáo mốc thông thường.');
         if (!canKitchenRecordStage(user.role,user.kitchenId,s.kitchenId,
           kitchenKind==='CENTRAL'?'CENTRAL':'SCHOOL',itemId))
           throw new ForbiddenException('Chỉ bếp trực tiếp chế biến được ghi nhận Ra món, Sẵn sàng phục vụ và Xuất bếp.');
