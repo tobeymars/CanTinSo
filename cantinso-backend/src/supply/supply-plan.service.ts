@@ -93,8 +93,9 @@ export class SupplyPlanService {
         serviceDate:revision.mealPlan.serviceDate,mealType:revision.mealPlan.mealType},
       select:{kind:true,lotId:true,quantity:true},
     });
-    // A step-1 intake already reduces warehouse stock even before dispatch.
-    // Count it toward issued demand until the corresponding automatic voucher exists.
+    // Legacy step-one intakes already debited stock before dispatch. New intakes
+    // do not create ISSUED events until the dispatch voucher posts the debit.
+    // Only count old intake events without an associated ISSUE voucher.
     const intakes=await this.prisma.traceEvent.findMany({where:{
       eventType:'ISSUED',lot:{kitchenId},
       AND:[
