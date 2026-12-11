@@ -3066,3 +3066,11 @@ dialog.supply-receipt-modal.supply-receipt-modal--wide:not([open]){
   opacity:1;
   color:var(--muted);
 }
+
+
+/* Keep movement amounts and their display unit together in the audit log. */
+.supply-workspace .supply-table--events td.supply-audit-amount{
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+  font-weight:700;
+}
