@@ -211,3 +211,17 @@
   .supervision-inspection-modal .sif-form>.sif-grid>label:last-child{grid-column:auto}
   .supervision-inspection-modal .sif-dish{padding:12px!important}
 }
+
+
+/* Step-three time sequencing: visible at data entry, not only after submit. */
+.supervision-inspection-modal .sif-chronology-tip{
+  margin:0!important;
+  padding:9px 12px!important;
+  border:1px solid #d8e7f7;
+  border-radius:8px;
+  background:#eef6ff;
+  color:#315e8c;
+  font-size:11.5px!important;
+  line-height:1.5!important;
+}
+.supervision-inspection-modal .sif-chronology-tip strong{font-weight:800}
