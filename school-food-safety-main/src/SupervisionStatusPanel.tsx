@@ -334,7 +334,7 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
                       ...row,storageCondition:row.storageCondition||intakeStorage.trim(),handling:row.handling||intakeHandling.trim()
                     })))} disabled={!intakeStorage.trim()||!intakeHandling.trim()}>Áp dụng cho ô trống</button>
                   </div>
-                  <small>Áp dụng cho các lô còn trống; thông tin riêng đã nhập sẽ được giữ lại. Chứng từ và cảm quan phải đánh giá từng lô.</small>
+                  <small>Chỉ điền ô còn trống. Chứng từ và cảm quan vẫn kiểm tra theo từng lô.</small>
                 </div>}
                 <div className="sif-intake-table-scroll">
                   <table className="sif-intake-table">
