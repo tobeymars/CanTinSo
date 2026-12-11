@@ -1799,3 +1799,75 @@ form .feedback-photo-picker.disabled{cursor:not-allowed;opacity:.6}
  opacity:.45;
  cursor:not-allowed;
 }
+
+
+/* Shared intake fields: align input controls and apply action on the same baseline. */
+.supervision-intake-modal .sif-intake-shared{
+  gap:7px!important;
+  padding:12px 14px!important;
+}
+.supervision-intake-modal .sif-intake-shared-fields{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr) max-content!important;
+  align-items:end!important;
+  gap:10px!important;
+}
+.supervision-intake-modal .sif-intake-shared-fields>label{
+  display:grid!important;
+  grid-template-rows:18px 38px!important;
+  align-content:end!important;
+  gap:5px!important;
+  margin:0!important;
+  padding:0!important;
+  min-width:0!important;
+  line-height:18px!important;
+  font-size:11px!important;
+  font-weight:750!important;
+  color:#3b536e;
+}
+.supervision-intake-modal .sif-intake-shared-fields>label>input{
+  align-self:end!important;
+  width:100%!important;
+  height:38px!important;
+  min-height:38px!important;
+  max-height:38px!important;
+  margin:0!important;
+  padding:7px 10px!important;
+  line-height:22px!important;
+}
+.supervision-intake-modal .sif-intake-shared-fields>button{
+  align-self:end!important;
+  box-sizing:border-box!important;
+  height:38px!important;
+  min-height:38px!important;
+  max-height:38px!important;
+  margin:0!important;
+  padding:0 12px!important;
+  line-height:1.25!important;
+  white-space:nowrap!important;
+  border-radius:8px!important;
+}
+.supervision-intake-modal .sif-intake-shared>small{
+  display:block;
+  margin:0!important;
+  color:#708199;
+  font-size:10px!important;
+  line-height:1.45;
+}
+@media(max-width:720px){
+  .supervision-intake-modal .sif-intake-shared-fields{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  }
+  .supervision-intake-modal .sif-intake-shared-fields>button{
+    grid-column:1/-1;
+    justify-self:start;
+  }
+}
+@media(max-width:470px){
+  .supervision-intake-modal .sif-intake-shared-fields{
+    grid-template-columns:1fr!important;
+  }
+  .supervision-intake-modal .sif-intake-shared-fields>button{
+    width:100%!important;
+  }
+}
