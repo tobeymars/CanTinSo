@@ -64,7 +64,6 @@ export default function SupervisionJourneyActions({ school, date, mealType, data
   const [dispatchSensory,setDispatchSensory] = useState<'PASS'|'ISSUE'>('PASS')
   const [dispatchDishChecks,setDispatchDishChecks] = useState<Record<string,{status:'PASS'|'ISSUE';servings:string}>>({})
   const [dispatchDiscrepancy,setDispatchDiscrepancy] = useState('')
-  const [createStockVoucher,setCreateStockVoucher] = useState(false)
   const [viewDispatch,setViewDispatch] = useState(false)
   const [arrivalResult,setArrivalResult] = useState<'ACCEPTED'|'CONDITIONAL'|'REJECTED'>('ACCEPTED')
   const [lateReason,setLateReason]=useState('')
@@ -150,7 +149,7 @@ export default function SupervisionJourneyActions({ school, date, mealType, data
     setDispatchHandler('');setDispatchRecipient('');setDispatchTransport('');
     setDispatchServings('');setDispatchPackaging('PASS');setDispatchSensory('PASS');
     setDispatchDishChecks(Object.fromEntries((contextQuery.data?.menu?.dishes??[]).map(dish=>[dish.id,{status:'PASS' as const,servings:''}])));
-    setDispatchDiscrepancy('');setCreateStockVoucher(false);
+    setDispatchDiscrepancy('');
   }
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -165,7 +164,7 @@ export default function SupervisionJourneyActions({ school, date, mealType, data
         }:{}),...(isDispatchReport(editing)?{
           dispatchTime,handlerName:dispatchHandler,deliveryPerson:dispatchRecipient,transportUnit:dispatchTransport,
           actualServings:Number(dispatchServings),packaging:dispatchPackaging,sensory:dispatchSensory,
-          discrepancyNote:dispatchDiscrepancy,photo,createStockVoucher,
+          discrepancyNote:dispatchDiscrepancy,photo,createStockVoucher:true,
           dishChecks:plannedDishes.map(dish=>({dishId:dish.id,status:dispatchDishChecks[dish.id]?.status??'PASS',
             servings:Number(dispatchDishChecks[dish.id]?.servings??'')})),
         }:{}),...(isServingReport(editing)?{
@@ -304,7 +303,7 @@ export default function SupervisionJourneyActions({ school, date, mealType, data
               {dispatch.stockVoucherCreated && dispatch.stockVoucherNumbers?.length ? (
                 <section className="arrival-receipt-section">
                   <h3>Phiếu xuất kho tự động</h3>
-                  <p className="arrival-help">Đã lập chứng từ từ nguyên liệu kiểm nhận ở bước 1; không ghi giảm tồn lần hai.</p>
+                  <p className="arrival-help">Đã lập phiếu xuất kho và ghi giảm tồn theo quy trình hiện hành. Hồ sơ cũ đã trừ tồn ở bước 1 sẽ không bị trừ lần hai.</p>
                   <ul>{dispatch.stockVoucherNumbers.map(number=><li key={number}><strong>{number}</strong></li>)}</ul>
                 </section>
               ) : null}
@@ -456,13 +455,12 @@ export default function SupervisionJourneyActions({ school, date, mealType, data
             <fieldset className="arrival-section"><legend>C. Điều kiện xuất bếp và minh chứng</legend>
               <div className="arrival-grid"><label>Kiểm tra bao gói / dụng cụ chứa *<select value={dispatchPackaging} onChange={e=>setDispatchPackaging(e.target.value as 'PASS'|'ISSUE')}><option value="PASS">Đạt, nguyên vẹn và phù hợp</option><option value="ISSUE">Không đạt / bất thường</option></select></label>
                 <label>Kiểm tra cảm quan món ăn *<select value={dispatchSensory} onChange={e=>setDispatchSensory(e.target.value as 'PASS'|'ISSUE')}><option value="PASS">Không phát hiện bất thường</option><option value="ISSUE">Có dấu hiệu bất thường</option></select></label></div>
-              <label className="dispatch-stock-voucher-toggle">
-                <input type="checkbox" checked={createStockVoucher} onChange={event=>setCreateStockVoucher(event.target.checked)}/>
+              <div className="dispatch-stock-voucher-toggle" role="note">
                 <span className="dispatch-stock-voucher-toggle__content">
-                  <strong>Tạo phiếu xuất kho tự động</strong>
-                  <small>Tạo chứng từ từ dữ liệu Kiểm thực bước 1, không trừ tồn kho lần hai.</small>
+                  <strong>Phiếu xuất kho được tạo tự động khi Xuất bếp</strong>
+                  <small>Kiểm thực bước 1 chỉ đối chiếu tồn khả dụng. Khi ghi Xuất bếp, hệ thống lập phiếu và ghi giảm tồn đúng một lần. Nếu thiếu nguyên liệu, cần nhập kho bổ sung.</small>
                 </span>
-              </label>
+              </div>
               {dispatchHasIssues&&<p className="arrival-warning" role="status">Có chênh lệch hoặc kiểm tra không đạt. Không thể xuất bếp cho đến khi xử lý và ghi nhận lại kết quả đạt.</p>}
               <label>{dispatchHasIssues?'Sai lệch và biện pháp xử lý *':'Ghi chú bổ sung (nếu có)'}<textarea rows={3} required={dispatchHasIssues} minLength={dispatchHasIssues?10:0} maxLength={1000} value={dispatchDiscrepancy} onChange={e=>setDispatchDiscrepancy(e.target.value)} placeholder="Ghi tình trạng bàn giao, biện pháp xử lý và người phụ trách…"/></label>
               <label>Ảnh thực tế lúc xuất bếp * (JPEG, PNG hoặc WebP, tối đa 750 KB)<input type="file" accept="image/jpeg,image/png,image/webp" required={!photo} onChange={event=>{
