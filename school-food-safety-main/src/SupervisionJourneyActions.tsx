@@ -109,9 +109,9 @@ export default function SupervisionJourneyActions({ school, date, mealType, data
   const dispatchReady = hasProcessing && hasSample
   const shouldExplainDispatch=serverMode && role==='central_kitchen' && !saved?.events.some(event=>event.status==='DISPATCHED')
   const isBoard = role === 'school_board'
-  const canConfirmArrival = serverMode && isBoard && centralDelivery && !locked && !mealApproved && !!serverQuery.data?.stages.DISPATCHED?.confirmed && !serverQuery.data?.stages.DISPATCHED?.revisionRequested && !serverQuery.data?.stages.ARRIVED
+  const canConfirmArrival = serverMode && role==='central_kitchen' && centralDelivery && !locked && !mealApproved && !!serverQuery.data?.stages.DISPATCHED?.confirmed && !serverQuery.data?.stages.DISPATCHED?.revisionRequested && !serverQuery.data?.stages.ARRIVED
   const arrivalRecord=serverQuery.data?.stages.ARRIVED
-  const canResolveArrival=serverMode && isBoard && centralDelivery && !locked && !mealApproved &&
+  const canResolveArrival=serverMode && role==='central_kitchen' && centralDelivery && !locked && !mealApproved &&
     !!arrivalRecord?.confirmed && !!arrivalRecord.arrival?.result && arrivalRecord.arrival.result !== 'ACCEPTED'
   const canReopen = (status: JourneyStatus): boolean => serverMode && !locked &&
     status !== 'ARRIVED' && !!serverQuery.data?.stages[status] &&
@@ -190,7 +190,7 @@ export default function SupervisionJourneyActions({ school, date, mealType, data
       <div>
         <div className="section-kicker">CẬP NHẬT CÁC MỐC VẬN HÀNH</div>
         <h2>{serverMode && isBoard && centralDelivery ? 'Xác nhận tiếp nhận món ăn thành phẩm' : 'Trạng thái từ bếp đến phục vụ'} · {mealLabel}</h2>
-        <p className="muted">{serverMode && isBoard && centralDelivery ? 'Bếp trung tâm ghi nhận Xuất bếp trước; BGH trường xác nhận Đến trường; sau đó bếp trung tâm ghi nhận Ra món và Sẵn sàng phục vụ. Nhà trường chỉ tiếp nhận thành phẩm, không tiếp nhận nguyên liệu.' : 'Trình tự bếp trung tâm: Xuất bếp → Đến trường (BGH xác nhận) → Ra món → Sẵn sàng phục vụ (bếp ghi nhận). Trường chỉ xác nhận giao nhận thành phẩm; hồ sơ được lưu theo trường.'}</p>
+        <p className="muted">{serverMode && isBoard && centralDelivery ? 'Bếp trung tâm ghi nhận Xuất bếp → Đến trường → Ra món → Sẵn sàng phục vụ. Bếp chịu trách nhiệm xác nhận các mốc; BGH theo dõi hồ sơ trong phạm vi trường.' : 'Trình tự bếp trung tâm: Xuất bếp → Đến trường → Ra món → Sẵn sàng phục vụ (bếp ghi nhận và xác nhận). BGH chỉ theo dõi hồ sơ giao nhận thành phẩm.'}</p>
       </div>
       {canUpdate && <div className="supervision-checklist-actions">
         {next && <button type="button" className="primary" onClick={() => edit({ action: 'report', stage: next })}><Pencil size={16}/>Cập nhật: {stageNames[next]}</button>}
@@ -211,7 +211,7 @@ export default function SupervisionJourneyActions({ school, date, mealType, data
         const needsRevision=serverMode && !!serverQuery.data?.stages[status]?.revisionRequested
         return <div className="supervision-stage-row" key={status}>
           <span className="supervision-check-icon">{event?.confirmed ? <CheckCircle2 size={18}/> : event ? <Clock3 size={18}/> : <Activity size={18}/>}</span>
-          <div className="supervision-stage-info"><strong>{stageNames[status]}</strong><small>{event ? `${event.actorLabel} · ${event.time}${event.confirmedAt ? (status==='ARRIVED' ? ' · BGH xác nhận tiếp nhận' : ' · Bếp đã ghi nhận') : ''}` : 'Chưa ghi nhận mới'}</small>{event?.confirmationNote && (role === 'school_board' || role === 'school_kitchen' || role === 'central_kitchen') && <small>Ghi chú xác nhận: {event.confirmationNote}</small>}
+          <div className="supervision-stage-info"><strong>{stageNames[status]}</strong><small>{event ? `${event.actorLabel} · ${event.time}${event.confirmedAt ? (status==='ARRIVED' ? ' · Bếp xác nhận đến trường' : ' · Bếp đã ghi nhận') : ''}` : 'Chưa ghi nhận mới'}</small>{event?.confirmationNote && (role === 'school_board' || role === 'school_kitchen' || role === 'central_kitchen') && <small>Ghi chú xác nhận: {event.confirmationNote}</small>}
             {serverMode && status === 'ARRIVED' && serverQuery.data?.stages.ARRIVED?.arrival && <small>Thực nhận: {serverQuery.data.stages.ARRIVED.arrival.receivedServings.toLocaleString('vi-VN')} suất · {serverQuery.data.stages.ARRIVED.arrival.result === 'ACCEPTED' ? 'Đã chấp nhận' : serverQuery.data.stages.ARRIVED.arrival.result === 'REJECTED' ? 'Từ chối tiếp nhận' : serverQuery.data.stages.ARRIVED.arrival.result === 'CONDITIONAL' ? 'Tạm giữ chờ xử lý' : serverQuery.data.stages.ARRIVED.arrival.condition === 'GOOD' ? 'Tình trạng tốt' : 'Có lưu ý khi tiếp nhận'}</small>}
             {serverMode && status==='DISPATCHED' && serverQuery.data?.stages.DISPATCHED && <button type="button" className="arrival-open-receipt" onClick={()=>setViewDispatch(true)}><ShieldCheck size={15}/> Xem phiếu xuất bếp đã lưu</button>}
             {serverMode && status==='ARRIVED' && serverQuery.data?.stages.ARRIVED?.arrival && <button type="button" className="arrival-open-receipt" onClick={()=>setViewReceipt(true)}><ShieldCheck size={15}/> Xem phiếu giao nhận đã lưu</button>}
@@ -260,7 +260,7 @@ export default function SupervisionJourneyActions({ school, date, mealType, data
               <div><span>Giờ đến trường</span><strong>{arrival.arrivalTime??'—'}</strong></div>
               <div><span>Người giao</span><strong>{arrival.deliveryPerson??'Chưa ghi'}</strong></div>
               <div><span>Đơn vị vận chuyển</span><strong>{arrival.transportUnit||'Không ghi nhận'}</strong></div>
-              <div><span>Người xác nhận</span><strong>Ban Giám hiệu</strong></div>
+              <div><span>Người xác nhận</span><strong>{stage.actorId ? (serverQuery.data?.actors?.[stage.actorId]??'Bếp trung tâm') : 'Theo hồ sơ giao nhận'}</strong></div>
               <div><span>Thời gian xác nhận</span><strong>{stage.confirmedAt?new Date(stage.confirmedAt).toLocaleString('vi-VN'):'—'}</strong></div>
             </div></section>
             {arrival.mode==='SERVINGS_ONLY' ? (
@@ -338,7 +338,7 @@ export default function SupervisionJourneyActions({ school, date, mealType, data
         <p className="supervision-edit-context">{school.name} · {date} · {mealLabel} · <strong>{stageNames[editing.stage]}</strong></p>
         <form className="supervision-edit-form" onSubmit={save}>
           {isArrivalReceipt(editing) && <>
-            <p className="supervision-edit-guidance">Nhà trường chỉ nhận suất ăn thành phẩm, không nhận hoặc kiểm thực nguyên liệu sống. Đối chiếu số suất thực nhận với số suất theo kế hoạch; nếu chênh lệch phải ghi lý do và yêu cầu xử lý trước khi phục vụ.</p>
+            <p className="supervision-edit-guidance">Bếp xác nhận suất ăn thành phẩm đã đến trường, không nhận hoặc kiểm thực nguyên liệu sống. Đối chiếu số suất thực nhận với số suất theo kế hoạch; nếu chênh lệch phải ghi lý do và yêu cầu xử lý trước khi phục vụ.</p>
             {contextQuery.isLoading && <p className="supervision-edit-guidance">Đang tải thực đơn và thông tin bếp để đối chiếu…</p>}
             {contextQuery.isError && <p className="error" role="alert">Không tải được thực đơn để đối chiếu. Không thể xác nhận.</p>}
             <fieldset className="arrival-section">
@@ -386,7 +386,7 @@ export default function SupervisionJourneyActions({ school, date, mealType, data
             </div>
           })()}
           {isServingReport(editing) && <>
-            <p className="supervision-edit-guidance">{editing.stage==='PLATED'?'Bếp ghi nhận Ra món sau khi BGH trường đã xác nhận nhận món thành phẩm. Đối chiếu số suất đã giao nhận với thực đơn được duyệt, ghi giờ và tình trạng thực tế.':'Chỉ ghi Sẵn sàng phục vụ sau khi bếp đã hoàn tất Ra món đạt; cần kiểm tra khu vực phục vụ, số suất và lưu ảnh thực tế.'}</p>
+            <p className="supervision-edit-guidance">{editing.stage==='PLATED'?'Bếp ghi nhận Ra món sau khi đã xác nhận Đến trường và đối chiếu món thành phẩm. Đối chiếu số suất đã giao nhận với thực đơn được duyệt, ghi giờ và tình trạng thực tế.':'Chỉ ghi Sẵn sàng phục vụ sau khi bếp đã hoàn tất Ra món đạt; cần kiểm tra khu vực phục vụ, số suất và lưu ảnh thực tế.'}</p>
             <fieldset className="arrival-section"><legend>A. Thông tin bữa ăn và người thực hiện</legend>
               <div className="arrival-grid"><div><small>Trường</small><strong>{school.name}</strong></div><div><small>Thực đơn đã duyệt</small><strong>{contextQuery.data?.menu?.servings.toLocaleString('vi-VN')??'Đang tải…'} suất</strong></div></div>
               {editing.stage==='PLATED' && contextQuery.data?.kitchen?.type==='CENTRAL' && <div className="arrival-grid">
