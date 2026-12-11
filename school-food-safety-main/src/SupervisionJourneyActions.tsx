@@ -188,16 +188,14 @@ export default function SupervisionJourneyActions({ school, date, mealType, data
   return <section className="card supervision-journey-actions" aria-label={`Cập nhật mốc vận hành ${mealLabel}`}>
     <div className="card-header supervision-checklist-header">
       <div>
-        <div className="section-kicker">CẬP NHẬT CÁC MỐC VẬN HÀNH</div>
-        <h2>{serverMode && isBoard && centralDelivery ? 'Theo dõi giao nhận món ăn thành phẩm' : 'Trạng thái từ bếp đến phục vụ'} · {mealLabel}</h2>
-        <p className="muted">{serverMode && isBoard && centralDelivery ? 'Bếp trung tâm ghi nhận Xuất bếp → Đến trường → Ra món → Sẵn sàng phục vụ. Bếp chịu trách nhiệm xác nhận các mốc; BGH theo dõi hồ sơ trong phạm vi trường.' : 'Trình tự bếp trung tâm: Xuất bếp → Đến trường → Ra món → Sẵn sàng phục vụ (bếp ghi nhận và xác nhận). BGH chỉ theo dõi hồ sơ giao nhận thành phẩm.'}</p>
+        <div className="section-kicker">TIẾN TRÌNH VẬN HÀNH BỮA ĂN</div>
+        <h2>Hành trình suất ăn <span className="supervision-journey-meal">· {mealLabel}</span></h2>
+        <p className="muted">Theo dõi lần lượt 4 mốc từ bếp đến phục vụ. {serverMode && isBoard ? 'BGH theo dõi hồ sơ do bếp xác nhận.' : 'Bếp ghi nhận từng mốc và lưu minh chứng thực tế.'}</p>
       </div>
-      {canUpdate && <div className="supervision-checklist-actions">
-        {next && <button type="button" className="primary" onClick={() => edit({ action: 'report', stage: next })}><Pencil size={16}/>Cập nhật: {stageNames[next]}</button>}
-        {isBoard && pending.length > 0 && <button type="button" className="primary" onClick={() => edit({ action: 'confirm', stage: pending[0]!.status })}><ShieldCheck size={16}/>Xác nhận mốc ({pending.length})</button>}
-        {canConfirmArrival && <button type="button" className="primary" onClick={() => edit({action:'arrival_confirm',stage:'ARRIVED'})}><ShieldCheck size={16}/>Xác nhận Đến trường</button>}
-        {canResolveArrival && <button type="button" className="primary" onClick={() => edit({action:'arrival_resolve',stage:'ARRIVED'})}>Kiểm tra lại phiếu giao nhận</button>}
-      </div>}
+      <div className="supervision-journey-progress" aria-label="Số mốc đã hoàn thành">
+        <strong>{stages.filter(status=>!!saved?.events.find(entry=>entry.status===status)?.confirmed).length}<span>/{stages.length}</span></strong>
+        <small>mốc hoàn thành</small>
+      </div>
     </div>
     {shouldExplainDispatch && <div className="sif-guidance" role="status">
       <strong>Trước khi xuất bếp</strong>
@@ -206,10 +204,11 @@ export default function SupervisionJourneyActions({ school, date, mealType, data
     </div>}
     {notice && <div className="supervision-status-message" role="status"><CheckCircle2 size={16}/>{notice}<button aria-label="Đóng thông báo" onClick={() => setNotice('')}><X size={15}/></button></div>}
     <div className="supervision-stage-rows">
-      {stages.map(status => {
+      {stages.map((status,index) => {
         const event = saved?.events.find(entry => entry.status === status)
         const needsRevision=serverMode && !!serverQuery.data?.stages[status]?.revisionRequested
-        return <div className="supervision-stage-row" key={status}>
+        return <div className={'supervision-stage-row '+(event?.confirmed?'is-complete':event?'is-in-progress':'is-pending')+(next===status||status==='ARRIVED'&&(canConfirmArrival||canResolveArrival)?' is-actionable':'')} key={status}>
+          <div className="supervision-stage-meta"><span>BƯỚC {String(index+1).padStart(2,'0')}</span><span className="supervision-stage-ordinal">{index+1}/{stages.length}</span></div>
           <span className="supervision-check-icon">{event?.confirmed ? <CheckCircle2 size={18}/> : event ? <Clock3 size={18}/> : <Activity size={18}/>}</span>
           <div className="supervision-stage-info"><strong>{stageNames[status]}</strong><small>{event ? `${event.actorLabel} · ${event.time}${event.confirmedAt ? (status==='ARRIVED' ? ' · Bếp xác nhận đến trường' : ' · Bếp đã ghi nhận') : ''}` : 'Chưa ghi nhận mới'}</small>{event?.confirmationNote && (role === 'school_board' || role === 'school_kitchen' || role === 'central_kitchen') && <small>Ghi chú xác nhận: {event.confirmationNote}</small>}
             {serverMode && status === 'ARRIVED' && serverQuery.data?.stages.ARRIVED?.arrival && <small>Thực nhận: {serverQuery.data.stages.ARRIVED.arrival.receivedServings.toLocaleString('vi-VN')} suất · {serverQuery.data.stages.ARRIVED.arrival.result === 'ACCEPTED' ? 'Đã chấp nhận' : serverQuery.data.stages.ARRIVED.arrival.result === 'REJECTED' ? 'Từ chối tiếp nhận' : serverQuery.data.stages.ARRIVED.arrival.result === 'CONDITIONAL' ? 'Tạm giữ chờ xử lý' : serverQuery.data.stages.ARRIVED.arrival.condition === 'GOOD' ? 'Tình trạng tốt' : 'Có lưu ý khi tiếp nhận'}</small>}
@@ -232,7 +231,7 @@ export default function SupervisionJourneyActions({ school, date, mealType, data
                 {entry.arrival&&<p>Tiếp nhận: {entry.arrival.receivedServings} suất · Kết quả: {entry.arrival.result??'Theo hồ sơ cũ'}</p>}
               </li>)}</ol>
             </details>}</div>
-          <div className="supervision-check-controls"><span className={`supervision-check-pill ${event?.confirmed ? 'confirmed' : event ? 'reported' : 'not_reported'}`}>{status==='ARRIVED' && serverMode && event?.confirmed && serverQuery.data?.stages.ARRIVED?.arrival?.result !== undefined && serverQuery.data?.stages.ARRIVED?.arrival?.result !== 'ACCEPTED' ? 'Tạm dừng phục vụ' : event?.confirmed ? (status==='ARRIVED'?'Đã xác nhận tiếp nhận':'Bếp đã ghi nhận') : needsRevision ? 'Đang điều chỉnh' : event ? (serverMode?'Cần bếp xử lý':'Chờ xác nhận') : 'Chưa cập nhật'}</span>{next === status && <button className="outline" type="button" onClick={() => edit({action:'report',stage:status})}>Cập nhật</button>}{status === 'ARRIVED' && canConfirmArrival && <button className="primary" type="button" onClick={() => edit({action:'arrival_confirm',stage:'ARRIVED'})}>Xác nhận Đến trường</button>}{status === 'ARRIVED' && canResolveArrival && <button className="primary" type="button" onClick={()=>edit({action:'arrival_resolve',stage:'ARRIVED'})}>Kiểm tra lại</button>}{isBoard && !serverMode && event && !event.confirmed && !needsRevision && !locked && !mealApproved && <button className="primary" type="button" onClick={() => edit({action:'confirm',stage:status})}>Xác nhận</button>}{canReopen(status) && <button type="button" className="outline" onClick={()=>edit({action:'reopen',stage:status})}>Mở điều chỉnh</button>}</div>
+          <div className="supervision-check-controls"><span className={`supervision-check-pill ${event?.confirmed ? 'confirmed' : event ? 'reported' : 'not_reported'}`}>{status==='ARRIVED' && serverMode && event?.confirmed && serverQuery.data?.stages.ARRIVED?.arrival?.result !== undefined && serverQuery.data?.stages.ARRIVED?.arrival?.result !== 'ACCEPTED' ? 'Tạm dừng phục vụ' : event?.confirmed ? (status==='ARRIVED'?'Đã xác nhận tiếp nhận':'Bếp đã ghi nhận') : needsRevision ? 'Đang điều chỉnh' : event ? (serverMode?'Cần bếp xử lý':'Chờ xác nhận') : 'Chưa cập nhật'}</span>{next === status && <button className="primary" type="button" onClick={() => edit({action:'report',stage:status})}><Pencil size={14}/> Ghi nhận mốc</button>}{status === 'ARRIVED' && canConfirmArrival && <button className="primary" type="button" onClick={() => edit({action:'arrival_confirm',stage:'ARRIVED'})}>Xác nhận Đến trường</button>}{status === 'ARRIVED' && canResolveArrival && <button className="primary" type="button" onClick={()=>edit({action:'arrival_resolve',stage:'ARRIVED'})}>Kiểm tra lại</button>}{isBoard && !serverMode && event && !event.confirmed && !needsRevision && !locked && !mealApproved && <button className="primary" type="button" onClick={() => edit({action:'confirm',stage:status})}>Xác nhận</button>}{canReopen(status) && <button type="button" className="outline" onClick={()=>edit({action:'reopen',stage:status})}>Mở điều chỉnh</button>}</div>
         </div>
       })}
     </div>
