@@ -283,7 +283,7 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
             {editing.action !== 'report' && <p className="supervision-edit-guidance">{editing.action === 'confirm' ? 'BGH xác nhận đã đối chiếu nội dung báo cáo.' : 'Mục này chuyển sang trạng thái đang điều chỉnh. Bản cũ, lý do, người thực hiện và thời điểm vẫn được giữ trong lịch sử.'}</p>}
             {editing.id === 'ingredient_receipt' && editing.action === 'report' && <fieldset className="supervision-ingredient-fieldset">
               <legend>Nguyên liệu kiểm nhận để sử dụng <span aria-hidden="true">*</span></legend>
-              <p className="sif-intake-help">Tích chọn lô sẽ sử dụng, nhập số lượng thực tế và đánh giá từng lô trước khi lưu.</p>
+              <p className="sif-intake-help">Chọn đủ nguyên liệu theo số suất ăn đã duyệt, nhập lượng sử dụng và kiểm tra từng lô. Hệ thống đối chiếu tồn kho khi lưu; <strong>chưa trừ tồn tại bước này</strong>. Phiếu xuất kho và ghi giảm tồn được thực hiện khi Xuất bếp. Nếu thiếu nguyên liệu, hãy nhập kho bổ sung trước.</p>
               <div className="sif-intake-toolbar">
                 <strong>Chọn lô nguyên liệu</strong>
                 <span>{ingredientRows.filter(row=>row.itemId).length} đã chọn / {ingredientCatalog.length} khả dụng</span>
