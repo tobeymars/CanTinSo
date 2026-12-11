@@ -67,7 +67,7 @@ export function validateFoodSafetyForm(kind:FoodSafetyKind,raw:unknown,approvedD
     if(kind==='before_serving'){
       const platedAt=moment(line.platedAt,'chia món '+dish.name,serviceDate);
       const servedAt=moment(line.servedAt,'bắt đầu ăn '+dish.name,serviceDate);
-      if(platedAt>servedAt||servedAt>checkedAt)fail('Thời gian chia món hoặc bắt đầu ăn không đúng thứ tự: '+dish.name);
+      if(platedAt>checkedAt||checkedAt>servedAt)fail('Thời gian không đúng thứ tự: phải chia món xong → kiểm tra trước khi ăn → bắt đầu ăn. Món: '+dish.name);
       return {dishId:dish.id,dishName:dish.name,servings,platedAt,servedAt,
         utensils:status(line.utensils,'dụng cụ chia/che đậy '+dish.name),sensory:status(line.sensory,'cảm quan '+dish.name),
         disposition:str(line.disposition,'biện pháp xử lý / ghi chú '+dish.name,1000)};
