@@ -89,6 +89,18 @@ const auditQuantity=(metadata:unknown):string => {
   return (meta.action==='EXPIRED_LOT_DISPOSAL'||meta.kind==='ISSUE'||meta.kind==='SUPERVISION_INTAKE'?'-':'+')+fmt(qty)
 }
 
+// Display-only audit quantities: preserve canonical amounts in the stock ledger.
+const readableAuditAmount=(metadata:unknown,baseUnit:string,key?:'beforeQty'|'afterQty'):string=>{
+  const meta=movementMeta(metadata)
+  if(!key && meta.action==='AUTO_STOCK_VOUCHER_CREATED')return '0 (chứng từ)'
+  const raw=key?meta[key]:meta.quantity
+  if(raw===null||raw===undefined||raw===''||!Number.isFinite(Number(raw)))return '—'
+  const quantity=Number(raw)
+  if(!key&&quantity<=0)return '—'
+  const signed=!key&&(meta.action==='EXPIRED_LOT_DISPOSAL'||meta.kind==='ISSUE'||meta.kind==='SUPERVISION_INTAKE')?'-':!key?'+':''
+  if(baseUnit.trim().toLowerCase()==='g')return signed+formatReceiptQuantity(quantity/1000)+' kg'
+  return signed+readableStockQuantity(quantity,baseUnit)
+}
 const date=(value?:string|null)=>value?new Date(value).toLocaleDateString('vi-VN'):'Chưa có'
 const expired=(value?:string|null)=>!!value&&value.slice(0,10)<new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)
 export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'warehouse';role:ViewRole}){
@@ -828,9 +840,9 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
         {visibleMovements.map(item=><tr key={item.id}>
           <td>{new Date(item.occurredAt).toLocaleString('vi-VN',{hour12:false})}</td>
           <td>{item.lot.ingredient.name}</td><td>{item.lot.lotCode}</td><td>{traceEventLabel(item)}</td>
-          <td>{auditQuantity(item.metadata)} {item.lot.unit}</td>
-          <td>{auditBalance(item.metadata,'beforeQty')} {item.lot.unit}</td>
-          <td>{auditBalance(item.metadata,'afterQty')} {item.lot.unit}</td>
+          <td className="supply-audit-amount">{readableAuditAmount(item.metadata,item.lot.unit)}</td>
+          <td className="supply-audit-amount">{readableAuditAmount(item.metadata,item.lot.unit,'beforeQty')}</td>
+          <td className="supply-audit-amount">{readableAuditAmount(item.metadata,item.lot.unit,'afterQty')}</td>
           <td>{item.actorName}</td>
           <td>{auditText(movementMeta(item.metadata).voucherNumber??movementMeta(item.metadata).receiptNumber??movementMeta(item.metadata).number)}</td>
           <td>{item.description}</td>
