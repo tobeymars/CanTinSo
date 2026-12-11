@@ -100,7 +100,6 @@ export default function SupervisionJourneyActions({ school, date, mealType, data
     if(row && !row.revisionRequested)return null;
     return candidate && (candidate==='ARRIVED' ? false : centralDelivery ? role==='central_kitchen' : role==='school_kitchen') ? candidate : null;
   })() : getNextReportableStage(scope, school.mode, role)
-  const pending = serverMode || locked || mealApproved ? [] : saved?.events.filter(event => !event.confirmed && !('revisionRequested' in event && event.revisionRequested) && stages.includes(event.status)) ?? []
   const hasProcessing = ['reported','confirmed'].includes(serverQuery.data?.checks.processing?.status ?? '') && (serverQuery.data?.checks.processing?.inspection as {isPass?:boolean}|undefined)?.isPass === true
   const sampleRecord = serverQuery.data?.checks.food_sample
   const sampleDetails = sampleRecord?.inspection as {notApplicable?:boolean;isPass?:boolean;dishes?:unknown[]}|undefined
@@ -117,8 +116,6 @@ export default function SupervisionJourneyActions({ school, date, mealType, data
     status !== 'ARRIVED' && !!serverQuery.data?.stages[status] &&
     !serverQuery.data.stages[status].revisionRequested &&
     (centralDelivery ? role==='central_kitchen' : role==='school_kitchen');
-  const canUpdate = !!next || (isBoard && pending.length > 0) || canConfirmArrival || canResolveArrival ||
-    stages.some(canReopen)
   const mealLabel = mealType === 'BREAKFAST' ? 'bữa sáng' : mealType === 'LUNCH' ? 'bữa trưa' : 'bữa xế'
   const isArrivalReceipt = (value: Editing) => serverMode && value.stage === 'ARRIVED' &&
     (value.action === 'confirm' || value.action === 'arrival_confirm' || value.action === 'arrival_resolve')
