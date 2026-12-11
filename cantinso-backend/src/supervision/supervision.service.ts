@@ -590,6 +590,7 @@ export class SupervisionService {
           const existing=await tx.stockVoucher.findMany({where:{kitchenId:s.kitchenId,
             kind:'ISSUE',schoolId:s.schoolId,serviceDate:s.serviceDate,mealType:s.mealType}});
           if(existing.length){
+            if(newDebit)throw new ConflictException('Đã có phiếu xuất kho cho bữa ăn này trong khi kiểm thực chưa ghi xuất. Cần đối chiếu chứng từ để tránh ghi giảm tồn hai lần.');
             if(existing.length!==lines.length || existing.some(row=>
               !lines.some((line:any,index:number)=>row.number===prefix+(index+1)&&
                 row.lotId===line.itemId&&Number(row.quantity)===Number(line.quantity))))
