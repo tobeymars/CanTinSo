@@ -19,6 +19,11 @@ const blankLine=(dishId:string,servings:number):InspectionLine=>({
   platedAt:'',servedAt:'',utensils:'',
   foodType:'',amount:'',temperature:'',takenAt:'',container:'',sealCode:'',storedAt:'',sampledBy:'',qualityNote:'',
 })
+/** Recipe quantities are per-serving reference values, not verified actual intake. */
+const recipeIngredientText=(dish:NonNullable<SupervisionContext['menu']>['dishes'][number]):string=>
+  (dish.ingredients??[]).filter(line=>line.name.trim()&&Number.isFinite(line.quantity)).map(line=>
+    line.name.trim()+' ('+line.quantity.toLocaleString('vi-VN',{maximumFractionDigits:3})+' '+line.unit+'/suất)'
+  ).join('; ')
 export function newInspectionDraft(menu:NonNullable<SupervisionContext['menu']>,previous?:unknown):InspectionDraft{
   const original=isDetailedInspection(previous)?previous:undefined
   return {
@@ -28,9 +33,11 @@ export function newInspectionDraft(menu:NonNullable<SupervisionContext['menu']>,
     dishes:menu.dishes.map(dish=>{
       const found=original?.dishes.find(line=>line.dishId===dish.id)
       const base=blankLine(dish.id,menu.servings)
-      if(!found)return base
-      return Object.fromEntries(Object.keys(base).map(key=>[key,key==='dishId'?dish.id:
+      const recommended=recipeIngredientText(dish)
+      if(!found)return {...base,ingredients:recommended}
+      const restored=Object.fromEntries(Object.keys(base).map(key=>[key,key==='dishId'?dish.id:
         found[key]===undefined?'':String(found[key])])) as InspectionLine
+      return {...restored,ingredients:restored.ingredients.trim()||recommended}
     }),
   }
 }
@@ -75,7 +82,12 @@ export function InspectionEditor({kind,menu,value,onChange}:{
         <div className="sif-grid">
           {field(dish.id,'servings','Số suất ăn',{type:'number',min:'1',step:'1'})}
           {kind==='processing'&&<>
-            {field(dish.id,'ingredients','Nguyên liệu chính (tên, số lượng)')}
+            <div className="sif-recipe-field">
+              {field(dish.id,'ingredients','Nguyên liệu chính (tên, số lượng)')}
+              <small>{dish.ingredients?.length
+                ? 'Đã gợi ý từ công thức món được duyệt (định lượng mỗi suất). Kiểm tra và sửa theo nguyên liệu thực tế trước khi lưu.'
+                : 'Chưa có định lượng trong công thức được duyệt. Vui lòng nhập nguyên liệu và số lượng thực tế.'}</small>
+            </div>
             {field(dish.id,'prepFinishedAt','Thời gian sơ chế xong',{type:'datetime-local'})}
             {field(dish.id,'cookedAt','Thời gian chế biến xong',{type:'datetime-local'})}
           </>}
