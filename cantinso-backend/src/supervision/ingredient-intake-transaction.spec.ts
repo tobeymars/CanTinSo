@@ -95,7 +95,7 @@ test('step-1 intake refuses overdraw, expired, quarantined and legacy-issued lot
     [{stock:1},/vượt tồn khả dụng/],
     [{expired:true},/hết hạn/],
     [{status:'QUARANTINED'},/không còn đủ điều kiện/],
-    [{legacyVoucher:true},/quy trình cũ/],
+    [{legacyVoucher:true},/đã có phiếu xuất kho/],
   ] as const){
     const {service,events}=fixture(options);
     await assert.rejects(()=>report(service,2),error);
