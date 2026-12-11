@@ -268,8 +268,9 @@ export class SupervisionService {
     // BGH xem hồ sơ trường của mình, không phê duyệt hồ sơ tác nghiệp của bếp.
     if (['check_confirm','check_revision','stage_confirm','meal_confirm'].includes(action))
       throw new ForbiddenException('BGH không duyệt nghiệp vụ vận hành của bếp. Bếp tự ghi nhận; hồ sơ và lịch sử được lưu để BGH giám sát.');
-    if (['stage_arrival_confirm','stage_arrival_resolve'].includes(action) && user.role !== 'SCHOOL_ADMIN')
-      throw new ForbiddenException('Chỉ BGH trường được xác nhận tiếp nhận tại trường.');
+    if (['stage_arrival_confirm','stage_arrival_resolve'].includes(action) &&
+        (user.role !== 'CENTRAL_KITCHEN' || user.kitchenId !== s.kitchenId))
+      throw new ForbiddenException('Chỉ bếp trung tâm trực tiếp phục vụ trường được xác nhận mốc Đến trường.');
     if (['check_reopen','stage_reopen'].includes(action) &&
       !['CENTRAL_KITCHEN','SCHOOL_KITCHEN'].includes(user.role))
       throw new ForbiddenException('Chỉ đơn vị đã ghi nhận được mở điều chỉnh nghiệp vụ của mình.');
@@ -667,7 +668,7 @@ export class SupervisionService {
         if (kitchenKind === 'CENTRAL' && ['PLATED','READY'].includes(itemId) &&
           (!journey.ARRIVED?.confirmed || !arrivalAllowsService(journey.ARRIVED.arrival) ||
             journey.ARRIVED.revisionRequested))
-          throw new ConflictException('BGH phải xác nhận món đến trường đạt trước khi bếp ghi Ra món hoặc Sẵn sàng phục vụ.');
+          throw new ConflictException('Bếp phải xác nhận món đến trường đạt trước khi ghi Ra món hoặc Sẵn sàng phục vụ.');
         let servingReport;
         if (itemId==='PLATED' || itemId==='READY') {
           const plan=await tx.mealPlan.findUnique({
@@ -704,14 +705,14 @@ export class SupervisionService {
           photos:['READY','DISPATCHED'].includes(itemId)?[body.photo]:[],...(servingReport?{serving:servingReport}:{}),...(dispatchReport?{dispatch:dispatchReport,...(voucherNumbers.length?{stockVoucherNumbers:voucherNumbers,stockVoucherCreated:true}:{stockVoucherCreated:false})}:{}),
           history:[...(previousStage?.history??[]),...(previousStage?[{...previousStage,history:undefined}]:[])]};
       } else if (action === 'stage_arrival_confirm' || action === 'stage_arrival_resolve') {
-        // School administration confirms FINISHED DISHES delivered from the central kitchen.
-        // This is NOT a raw-ingredient receipt or a food-safety certificate.
+        // The assigned producing central kitchen records arrival of finished meals.
+        // This is not a raw-ingredient receipt; school administration has read-only oversight.
         if (itemId !== 'ARRIVED') throw new BadRequestException('Chỉ hỗ trợ xác nhận mốc Đến trường.');
         const kitchen = await tx.kitchen.findUnique({where:{id:s.kitchenId},select:{type:true}});
         if (kitchen?.type !== 'CENTRAL') throw new ConflictException('Bếp tại trường không có mốc Đến trường.');
         if (!journey.DISPATCHED?.confirmed || journey.DISPATCHED.revisionRequested) throw new ConflictException('Bếp trung tâm phải hoàn tất xuất món thành phẩm trước khi trường tiếp nhận.');
         const previous = journey.ARRIVED;
-        if (action === 'stage_arrival_confirm' && previous) throw new ConflictException('Mốc Đến trường đã có hồ sơ. Vui lòng sử dụng quy trình duyệt hoặc điều chỉnh hiện có.');
+        if (action === 'stage_arrival_confirm' && previous) throw new ConflictException('Mốc Đến trường đã có hồ sơ. Vui lòng sử dụng chức năng Kiểm tra lại phiếu giao nhận khi có bất thường.');
         if (action === 'stage_arrival_resolve' && (!previous?.confirmed || arrivalAllowsService(previous.arrival)))
           throw new ConflictException('Chỉ được lập phiếu xử lý lại khi kết quả tiếp nhận trước đó chưa được chấp nhận.');
         const plan = await tx.mealPlan.findUnique({
@@ -738,7 +739,7 @@ export class SupervisionService {
           note,photos:arrival.photo?[arrival.photo]:[],arrival,
           history:previous?[...(previous.history??[]),{...previous,history:undefined}]:[]};
       } else if (action === 'stage_reopen') {
-        if (itemId==='ARRIVED') throw new ForbiddenException('Phiếu tiếp nhận do BGH phụ trách, sử dụng chức năng Kiểm tra lại phiếu giao nhận.');
+        if (itemId==='ARRIVED') throw new ForbiddenException('Phiếu Đến trường do bếp trung tâm xác nhận, sử dụng chức năng Kiểm tra lại phiếu giao nhận.');
         const kitchenKind=(await tx.kitchen.findUnique({where:{id:s.kitchenId},select:{type:true}}))?.type;
         if (!canKitchenRecordStage(user.role,user.kitchenId,s.kitchenId,
           kitchenKind==='CENTRAL'?'CENTRAL':'SCHOOL',itemId))
@@ -801,8 +802,8 @@ export class SupervisionService {
       }
       if(['stage_arrival_confirm','stage_arrival_resolve'].includes(action)){
         await this.notifications.forSchool('arrival:'+result.id,s.schoolId,'ARRIVED',
-          'Trường đã tiếp nhận suất ăn','Ban Giám hiệu đã ghi nhận mốc Đến trường.',
-          '/giam-sat',user.sub,'CENTRAL_KITCHEN');
+          'Suất ăn đã đến trường','Bếp đã xác nhận mốc Đến trường.',
+          '/giam-sat',user.sub,'SCHOOL_ADMIN');
       }
       return result;
     } catch(error) {
