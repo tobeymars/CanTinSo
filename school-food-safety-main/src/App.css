@@ -2244,3 +2244,153 @@ form .feedback-photo-picker.disabled{cursor:not-allowed;opacity:.6}
   .supervision-journey-actions .supervision-stage-row .supervision-check-controls :is(.primary,.outline){width:auto!important}
   .supervision-journey-actions .supervision-stage-footnote{padding:12px 15px!important}
 }
+
+
+/* Journey and 8-step summary share the main dashboard's navy/blue design system. */
+.supervision-journey-actions{
+  background:var(--surface)!important;
+  border-color:var(--border)!important;
+  box-shadow:var(--shadow)!important;
+}
+.supervision-journey-actions>.supervision-checklist-header{
+  background:var(--surface)!important;
+  border-bottom-color:var(--border)!important;
+}
+.supervision-journey-actions>.supervision-checklist-header h2,
+.supervision-journey-actions .supervision-stage-info>strong{
+  color:var(--heading)!important;
+}
+.supervision-journey-meal{color:var(--text)!important}
+.supervision-journey-actions>.supervision-stage-rows{
+  background:var(--surface)!important;
+  grid-auto-rows:1fr!important;
+  align-items:stretch!important;
+}
+.supervision-journey-actions .supervision-stage-row{
+  display:grid!important;
+  grid-template-columns:1fr!important;
+  grid-template-rows:19px 34px minmax(95px,1fr) minmax(82px,auto)!important;
+  align-items:start!important;
+  gap:9px!important;
+  height:100%!important;
+  min-height:255px!important;
+  box-sizing:border-box!important;
+  background:var(--surface)!important;
+  border-color:var(--border)!important;
+}
+.supervision-journey-actions .supervision-stage-row.is-complete{
+  background:var(--surface)!important;
+  border-color:color-mix(in srgb,var(--heading) 21%,var(--border))!important;
+}
+.supervision-journey-actions .supervision-stage-row.is-pending:not(.is-actionable){
+  background:var(--surface-alt)!important;
+}
+.supervision-journey-actions .supervision-stage-row.is-actionable{
+  background:color-mix(in srgb,var(--primary-soft) 30%,var(--surface))!important;
+  border-color:color-mix(in srgb,var(--heading) 38%,var(--border))!important;
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--heading) 7%,transparent)!important;
+}
+.supervision-journey-actions .supervision-stage-row>.supervision-check-icon,
+.supervision-journey-actions .supervision-stage-row.is-complete>.supervision-check-icon{
+  background:var(--primary-soft)!important;
+  color:var(--heading)!important;
+}
+.supervision-journey-actions .supervision-stage-row>.supervision-stage-info{
+  align-self:start!important;
+  flex:none!important;
+  width:100%!important;
+}
+.supervision-journey-actions .supervision-stage-row>.supervision-check-controls{
+  align-self:end!important;
+  display:grid!important;
+  grid-template-columns:1fr!important;
+  grid-auto-flow:row;
+  justify-items:stretch!important;
+  align-items:end!important;
+  align-content:end!important;
+  gap:8px!important;
+  margin:0!important;
+  min-height:82px!important;
+  width:100%!important;
+}
+.supervision-journey-actions .supervision-stage-row .supervision-check-pill{
+  justify-self:start!important;
+  align-self:end!important;
+  color:var(--muted-foreground)!important;
+  background:var(--surface-alt)!important;
+}
+.supervision-journey-actions .supervision-stage-row .supervision-check-pill.confirmed{
+  color:var(--heading)!important;
+  background:var(--primary-soft)!important;
+}
+.supervision-journey-actions .supervision-stage-row .supervision-check-pill.not_reported{
+  background:var(--surface-alt)!important;
+  color:var(--muted-foreground)!important;
+}
+.supervision-journey-actions .supervision-stage-row .supervision-check-controls :is(.primary,.outline){
+  width:100%!important;
+  min-height:36px!important;
+  align-self:end!important;
+  border-radius:8px!important;
+}
+.supervision-journey-actions .supervision-stage-row .supervision-check-controls .outline{
+  color:var(--heading)!important;
+  border-color:var(--border)!important;
+  background:var(--surface)!important;
+}
+.supervision-journey-progress{
+  border-color:var(--border)!important;
+  background:var(--primary-soft)!important;
+}
+.supervision-journey-progress strong{color:var(--heading)!important}
+.supervision-journey-progress small{color:var(--text)!important}
+.supervision-journey-actions .supervision-stage-meta{color:var(--muted-foreground)!important}
+.supervision-journey-actions .supervision-stage-ordinal{color:var(--muted-foreground)!important}
+.supervision-journey-actions .supervision-stage-footnote{background:var(--surface-alt)!important;border-color:var(--border)!important;color:var(--muted-foreground)!important}
+
+/* Keep the complete 8-step dashboard grid aligned and use one shared blue theme. */
+.supervision-meal-approval .supervision-approval-milestones{
+  background:var(--surface-alt)!important;
+  border-color:var(--border)!important;
+}
+.supervision-meal-approval .supervision-approval-milestones__heading strong{
+  color:var(--heading)!important;
+}
+.supervision-meal-approval .supervision-approval-milestones__grid{
+  grid-auto-rows:1fr!important;
+  align-items:stretch!important;
+}
+.supervision-meal-approval .supervision-approval-milestones__grid>li{
+  height:100%!important;
+  min-height:80px!important;
+  align-content:center!important;
+  border-color:var(--border)!important;
+  background:var(--surface)!important;
+}
+.supervision-meal-approval .supervision-approval-milestones__grid>li.is-done{
+  border-color:color-mix(in srgb,var(--heading) 21%,var(--border))!important;
+  background:color-mix(in srgb,var(--primary-soft) 32%,var(--surface))!important;
+}
+.supervision-meal-approval .supervision-approval-milestones__grid>li.is-done .supervision-approval-milestones__icon{
+  color:var(--heading)!important;
+  background:var(--primary-soft)!important;
+}
+.supervision-meal-approval .supervision-approval-milestones__grid>li.is-done .supervision-approval-milestones__name{
+  color:var(--heading)!important;
+}
+.supervision-meal-approval .supervision-approval-milestones__grid>li.is-done small{
+  color:var(--muted-foreground)!important;
+}
+@media(max-width:640px){
+  .supervision-journey-actions .supervision-stage-row{
+    min-height:0!important;
+    grid-template-rows:19px 34px auto auto!important;
+  }
+  .supervision-journey-actions .supervision-stage-row>.supervision-check-controls{
+    min-height:0!important;
+    justify-items:start!important;
+  }
+  .supervision-journey-actions .supervision-stage-row .supervision-check-controls :is(.primary,.outline){
+    width:100%!important;
+  }
+}
