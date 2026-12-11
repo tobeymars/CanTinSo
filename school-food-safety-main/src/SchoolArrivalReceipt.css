@@ -111,3 +111,60 @@
   line-height:1.65;
   overflow-wrap:anywhere;
 }
+
+
+/* Unified acknowledgement rows: checkbox and label stay aligned at every width. */
+.supervision-edit-form .arrival-section label.arrival-attestation{
+  display:grid!important;
+  grid-template-columns:20px minmax(0,1fr)!important;
+  gap:11px!important;
+  align-items:start!important;
+  justify-content:stretch!important;
+  width:100%!important;
+  min-width:0!important;
+  box-sizing:border-box!important;
+  margin:0!important;
+  padding:12px 14px!important;
+  border:1px solid var(--border)!important;
+  border-radius:10px!important;
+  background:var(--surface-alt)!important;
+  color:var(--text)!important;
+  font-size:12px!important;
+  font-weight:600!important;
+  line-height:1.55!important;
+  cursor:pointer;
+}
+.supervision-edit-form .arrival-section label.arrival-attestation:has(input:checked){
+  border-color:color-mix(in srgb,var(--heading) 24%,var(--border))!important;
+  background:color-mix(in srgb,var(--primary-soft) 58%,var(--surface))!important;
+}
+.supervision-edit-form .arrival-section label.arrival-attestation input[type=checkbox]{
+  box-sizing:border-box!important;
+  display:block!important;
+  position:static!important;
+  justify-self:center!important;
+  align-self:start!important;
+  flex:none!important;
+  width:18px!important;
+  height:18px!important;
+  min-width:18px!important;
+  min-height:18px!important;
+  margin:1px 0 0!important;
+  padding:0!important;
+  accent-color:var(--heading)!important;
+  transform:none!important;
+}
+.supervision-edit-form .arrival-section label.arrival-attestation>span{
+  display:block!important;
+  min-width:0!important;
+  overflow-wrap:break-word;
+  line-height:1.55!important;
+  margin:0!important;
+  padding:0!important;
+}
+.supervision-edit-form .arrival-section .dispatch-stock-voucher-toggle{
+  display:block!important;
+  cursor:default!important;
+  background:var(--primary-soft)!important;
+  border-color:color-mix(in srgb,var(--heading) 20%,var(--border))!important;
+}
