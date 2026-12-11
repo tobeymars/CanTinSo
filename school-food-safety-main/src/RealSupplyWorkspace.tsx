@@ -856,17 +856,32 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
         <p className="muted">Nhật ký hiển thị 200 sự kiện mới nhất; dấu “—” nghĩa là dữ liệu lịch sử chưa có số dư tại thời điểm ghi. Phiếu xuất tự động không ghi giảm tồn lần hai.</p>
         <label>Tìm mã lô hoặc nguyên liệu <input value={movementSearch} onChange={e=>{setMovementSearch(e.target.value);setMovementPage(1)}} placeholder="Mã lô / nguyên liệu / diễn giải"/></label>
         {movements.data?.length===0&&<p className="muted">Chưa có nhật ký.</p>}
-        <div className="supply-table-scroll"><table className="supply-table supply-table--events"><thead><tr><th>Thời điểm</th><th>Nguyên liệu</th><th>Mã lô</th><th>Nghiệp vụ</th><th>Thay đổi</th><th>Tồn trước</th><th>Tồn sau</th><th>Người thao tác</th><th>Số phiếu</th><th>Diễn giải</th></tr></thead><tbody>
-        {visibleMovements.map(item=><tr key={item.id}>
-          <td>{new Date(item.occurredAt).toLocaleString('vi-VN',{hour12:false})}</td>
-          <td>{item.lot.ingredient.name}</td><td>{item.lot.lotCode}</td><td>{traceEventLabel(item)}</td>
-          <td className="supply-audit-amount">{readableAuditAmount(item.metadata,item.lot.unit)}</td>
-          <td className="supply-audit-amount">{readableAuditAmount(item.metadata,item.lot.unit,'beforeQty')}</td>
-          <td className="supply-audit-amount">{readableAuditAmount(item.metadata,item.lot.unit,'afterQty')}</td>
-          <td>{item.actorName}</td>
-          <td>{auditText(movementMeta(item.metadata).voucherNumber??movementMeta(item.metadata).receiptNumber??movementMeta(item.metadata).number)}</td>
-          <td>{movementDescription(item)}</td>
-        </tr>)}
+        <div className="supply-table-scroll supply-audit-scroll"><table className="supply-table supply-table--events"><thead><tr><th>Thời điểm</th><th>Nguyên liệu</th><th>Mã lô</th><th>Nghiệp vụ</th><th>Thay đổi</th><th>Tồn trước</th><th>Tồn sau</th><th>Người thao tác</th><th>Số phiếu</th><th>Diễn giải</th></tr></thead><tbody>
+        {visibleMovements.map(item=>{
+          const occurredAt=new Date(item.occurredAt)
+          const movement=readableAuditAmount(item.metadata,item.lot.unit)
+          const kind=movementMeta(item.metadata).kind
+          const isIntake=kind==='SUPERVISION_INTAKE'
+          const description=movementDescription(item)
+          const voucher=auditText(movementMeta(item.metadata).voucherNumber??movementMeta(item.metadata).receiptNumber??movementMeta(item.metadata).number)
+          return <tr key={item.id}>
+            <td className="supply-audit-time">
+              <strong>{occurredAt.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})}</strong>
+              <small>{occurredAt.toLocaleDateString('vi-VN')}</small>
+            </td>
+            <td className="supply-audit-material"><strong>{item.lot.ingredient.name}</strong></td>
+            <td><span className="supply-audit-code" title={item.lot.lotCode}>{item.lot.lotCode}</span></td>
+            <td><span className={'supply-audit-kind '+(isIntake?'is-intake':item.eventType==='RECEIVED'?'is-receipt':item.eventType==='ISSUED'?'is-issue':'')}>{traceEventLabel(item)}</span></td>
+            <td className={'supply-audit-amount '+(movement.startsWith('-')?'is-minus':movement.startsWith('+')?'is-plus':'')}>{movement}</td>
+            <td className="supply-audit-amount">{readableAuditAmount(item.metadata,item.lot.unit,'beforeQty')}</td>
+            <td className="supply-audit-amount is-after">{readableAuditAmount(item.metadata,item.lot.unit,'afterQty')}</td>
+            <td className="supply-audit-actor">{item.actorName}</td>
+            <td><span className="supply-audit-voucher" title={voucher==='—'?'Chưa có số phiếu':voucher}>{voucher}</span></td>
+            <td className="supply-audit-description" title={description}>{isIntake
+              ?description.split(' · ').map((part,index)=><span key={index} className={index===0?'supply-audit-description__main':'supply-audit-description__detail'}>{part}</span>)
+              :<span className="supply-audit-description__main">{description}</span>}</td>
+          </tr>
+        })}
         </tbody></table></div>
         {matchedMovements.length===0&&!!movementSearch.trim()&&<p className="muted" role="status">Không tìm thấy nhật ký phù hợp với từ khóa.</p>}
         {matchedMovements.length>0&&<nav className="supply-list-pagination" aria-label="Phân trang nhật ký truy xuất nguồn gốc">
