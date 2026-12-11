@@ -63,7 +63,7 @@ function traceEventLabel(event:{eventType:string;metadata:unknown}):string{
   }
   if(event.eventType==='ISSUED'&&event.metadata&&typeof event.metadata==='object'&&!Array.isArray(event.metadata)){
     const meta=event.metadata as Record<string,unknown>
-    if(meta.kind==='SUPERVISION_INTAKE')return 'Ghi giảm tồn · Kiểm thực bước 1'
+    if(meta.kind==='SUPERVISION_INTAKE')return meta.action==='DISPATCH_STOCK_VOUCHER_POSTED'?'Ghi giảm tồn · Xuất bếp':'Ghi giảm tồn · Kiểm thực bước 1'
   }
   if(event.eventType==='REJECTED'&&event.metadata&&typeof event.metadata==='object'&&!Array.isArray(event.metadata)){
     const meta=event.metadata as Record<string,unknown>
@@ -871,7 +871,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
             </td>
             <td className="supply-audit-material"><strong>{item.lot.ingredient.name}</strong></td>
             <td><span className="supply-audit-code" title={item.lot.lotCode}>{item.lot.lotCode}</span></td>
-            <td><span className={'supply-audit-kind '+(isIntake?'is-intake':item.eventType==='RECEIVED'?'is-receipt':item.eventType==='ISSUED'?'is-issue':'')}>{isIntake?<><strong>Ghi giảm tồn</strong><small>Kiểm thực bước 1</small></>:traceEventLabel(item)}</span></td>
+            <td><span className={'supply-audit-kind '+(isIntake?'is-intake':item.eventType==='RECEIVED'?'is-receipt':item.eventType==='ISSUED'?'is-issue':'')}>{isIntake?<><strong>Ghi giảm tồn</strong><small>{movementMeta(item.metadata).action==='DISPATCH_STOCK_VOUCHER_POSTED'?'Xuất bếp · Phiếu xuất kho':'Kiểm thực bước 1'}</small></>:traceEventLabel(item)}</span></td>
             <td className={'supply-audit-amount '+(movement.startsWith('-')?'is-minus':movement.startsWith('+')?'is-plus':'')}>{movement}</td>
             <td className="supply-audit-amount">{readableAuditAmount(item.metadata,item.lot.unit,'beforeQty')}</td>
             <td className="supply-audit-amount is-after">{readableAuditAmount(item.metadata,item.lot.unit,'afterQty')}</td>
