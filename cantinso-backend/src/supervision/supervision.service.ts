@@ -574,52 +574,91 @@ export class SupervisionService {
           const intake=asObject(checks.ingredient_receipt);
           if(intake.status!=='confirmed'||intake.ingredientPass!==true)
             throw new ConflictException('Kiểm thực bước 1 chưa đạt. Bếp phải ghi nhận nguyên liệu đạt trước khi xuất bếp.');
-          if(body.createStockVoucher===true){
-            if(intake.inventoryPosted!==true || intake.inventoryWorkflow!=='RECEIPT_DEDUCT')
-              throw new ConflictException('Hồ sơ bước 1 theo quy trình cũ: không thể tự tạo phiếu để tránh xuất kho trùng lần.');
-            const lines=asArray(intake.ingredientReceipts);
-            if(!lines.length)throw new ConflictException('Không tìm thấy nguyên liệu đã ghi nhận ở kiểm thực bước 1.');
-            const reportHistory=asArray(intake.history);
-            const checkEventId=String(reportHistory.filter((r:any)=>r.action==='report').at(-1)?.id??'');
-            if(!/^[0-9a-f-]{36}$/i.test(checkEventId))
-              throw new ConflictException('Hồ sơ kiểm thực chưa có mã tham chiếu để tạo phiếu kho.');
-            const prefix='KTXB-'+checkEventId.slice(0,18)+'-';
-            const existing=await tx.stockVoucher.findMany({where:{kitchenId:s.kitchenId,
-              number:{startsWith:prefix},kind:'ISSUE',schoolId:s.schoolId,
-              serviceDate:s.serviceDate,mealType:s.mealType}});
-            if(existing.length){
-              if(existing.length!==lines.length || existing.some(row=>
-                !lines.some((line:any,index:number)=>row.number===prefix+(index+1)&&
-                  row.lotId===line.itemId&&Number(row.quantity)===Number(line.quantity))))
-                throw new ConflictException('Phiếu xuất kho đã tồn tại nhưng không khớp hồ sơ bước 1. Cần kiểm tra trước khi tiếp tục.');
-              voucherNumbers=existing.map(row=>row.number);
-            }else{
-              for(const [index,line] of lines.entries()){
-                const number=prefix+(index+1);
+          // Dispatch and the stock ISSUE voucher are one atomic posting operation.
+          // Existing RECEIPT_DEDUCT records were already debited: preserve that legacy path.
+          const legacyDebit=intake.inventoryWorkflow==='RECEIPT_DEDUCT'&&intake.inventoryPosted===true;
+          const newDebit=intake.inventoryWorkflow==='VOUCHER_AT_DISPATCH'&&intake.inventoryPosted===false;
+          if(!legacyDebit&&!newDebit)
+            throw new ConflictException('Hồ sơ kiểm thực bước 1 không thuộc quy trình xuất kho hợp lệ. Cần đối chiếu lịch sử kho trước khi xuất bếp.');
+          const lines=asArray(intake.ingredientReceipts);
+          if(!lines.length)throw new ConflictException('Không tìm thấy nguyên liệu đã ghi nhận ở Kiểm thực bước 1.');
+          const reportHistory=asArray(intake.history);
+          const checkEventId=String(reportHistory.filter((r:any)=>r.action==='report').at(-1)?.id??'');
+          if(!/^[0-9a-f-]{36}$/i.test(checkEventId))
+            throw new ConflictException('Hồ sơ kiểm thực chưa có mã tham chiếu để tạo phiếu kho.');
+          const prefix='KTXB-'+checkEventId.slice(0,18)+'-';
+          const existing=await tx.stockVoucher.findMany({where:{kitchenId:s.kitchenId,
+            kind:'ISSUE',schoolId:s.schoolId,serviceDate:s.serviceDate,mealType:s.mealType}});
+          if(existing.length){
+            if(existing.length!==lines.length || existing.some(row=>
+              !lines.some((line:any,index:number)=>row.number===prefix+(index+1)&&
+                row.lotId===line.itemId&&Number(row.quantity)===Number(line.quantity))))
+              throw new ConflictException('Phiếu xuất kho cho bữa ăn đã tồn tại hoặc không khớp Kiểm thực bước 1. Không thể ghi giảm tồn hai lần.');
+            voucherNumbers=existing.map(row=>row.number);
+          }else{
+            const schoolName=typeof intake.schoolName==='string'?intake.schoolName:null;
+            const ageGroupNames=Array.isArray(intake.ageGroupNames)?intake.ageGroupNames.filter((name:unknown)=>typeof name==='string'):[];
+            const mealName=({BREAKFAST:'bữa sáng',LUNCH:'bữa trưa',DINNER:'bữa tối',SNACK:'bữa phụ'} as Record<string,string>)[mealType]??'bữa ăn';
+            for(const [index,line] of lines.entries()){
+              const number=prefix+(index+1);
+              if(newDebit){
+                const lot=await tx.inventoryLot.findFirst({where:{id:line.itemId,kitchenId:s.kitchenId},
+                  select:{remainingQty:true,status:true,expiryDate:true}});
+                const quantity=Number(line.quantity);
+                if(!lot||lot.status!=='AVAILABLE'||!Number.isFinite(quantity)||quantity<=0||
+                    Number(lot.remainingQty)+0.0000001<quantity||
+                    (lot.expiryDate&&lot.expiryDate.toISOString().slice(0,10)<date))
+                  throw new ConflictException('Tồn nguyên liệu đã thay đổi hoặc lô không còn đủ điều kiện. Hãy nhập kho bổ sung, kiểm tra lại trước khi xuất bếp.');
+                const changed=await tx.inventoryLot.updateMany({
+                  where:{id:line.itemId,kitchenId:s.kitchenId,status:'AVAILABLE',remainingQty:{gte:quantity}},
+                  data:{remainingQty:{decrement:quantity},...(Number(lot.remainingQty)===quantity?{status:'DEPLETED' as const}:{})},
+                });
+                if(changed.count!==1)
+                  throw new ConflictException('Tồn kho không đủ khi lập phiếu xuất; giao dịch đã được hủy. Vui lòng kiểm tra và nhập kho bổ sung.');
+                const posted=await tx.stockVoucher.create({data:{
+                  kitchenId:s.kitchenId,number,kind:'ISSUE',lotId:line.itemId,
+                  schoolId:s.schoolId,serviceDate:s.serviceDate,mealType:s.mealType,
+                  quantity:new Prisma.Decimal(quantity),unit:line.unit,postedById:user.sub,
+                  inspection:{origin:'SUPERVISION_INTAKE',source:'KIEM_THUC_BUOC_1',checkEventId,
+                    supervisionMealId:current.id,dispatchEventId:eventId,evidenceRef:intake.evidenceRef,
+                    documentsStatus:line.documentsStatus,sensoryStatus:line.sensoryStatus,
+                    stockDeductedAtStep1:false},
+                }});
+                await tx.traceEvent.create({data:{
+                  lotId:line.itemId,eventType:'ISSUED',actorId:user.sub,
+                  description:'Ghi nhận nguyên liệu sử dụng cho '+mealName+' ngày '+date.slice(8,10)+'/'+date.slice(5,7)+'/'+date.slice(0,4),
+                  metadata:{kind:'SUPERVISION_INTAKE',action:'DISPATCH_STOCK_VOUCHER_POSTED',
+                    voucherId:posted.id,voucherNumber:number,checkEventId,supervisionMealId:current.id,
+                    dispatchEventId:eventId,schoolId:s.schoolId,schoolName,ageGroupNames,
+                    serviceDate:date,mealType,quantity,unit:line.unit,
+                    beforeQty:Number(lot.remainingQty),afterQty:Math.round((Number(lot.remainingQty)-quantity)*1000)/1000,
+                    stockDeductedAtStep1:false},
+                }});
+                voucherNumbers.push(number);
+              }else{
                 const posted=await tx.stockVoucher.create({data:{
                   kitchenId:s.kitchenId,number,kind:'ISSUE',lotId:line.itemId,
                   schoolId:s.schoolId,serviceDate:s.serviceDate,mealType:s.mealType,
                   quantity:new Prisma.Decimal(line.quantity),unit:line.unit,postedById:user.sub,
                   inspection:{origin:'SUPERVISION_INTAKE',source:'KIEM_THUC_BUOC_1',checkEventId,
                     supervisionMealId:current.id,dispatchEventId:eventId,evidenceRef:intake.evidenceRef,
-                    documentsStatus:line.documentsStatus,sensoryStatus:line.sensoryStatus,
-                    stockDeductedAtStep1:true},
+                    documentsStatus:line.documentsStatus,sensoryStatus:line.sensoryStatus,stockDeductedAtStep1:true},
                 }});
-                // A document-only audit event: never emit another ISSUED movement here.
                 await tx.traceEvent.create({data:{
                   lotId:line.itemId,eventType:'INSPECTED',actorId:user.sub,
-                  description:'Tự tạo phiếu xuất kho từ kiểm thực bước 1: '+posted.number,
+                  description:'Tạo chứng từ xuất kho cho nguyên liệu đã trừ tồn tại Kiểm thực bước 1: '+number,
                   metadata:{action:'AUTO_STOCK_VOUCHER_CREATED',kind:'DOCUMENT_ONLY',
-                    voucherId:posted.id,voucherNumber:posted.number,checkEventId,
+                    voucherId:posted.id,voucherNumber:number,checkEventId,
                     supervisionMealId:current.id,dispatchEventId:eventId,
                     schoolId:s.schoolId,serviceDate:date,mealType,
-                    quantity:Number(line.quantity),unit:line.unit,stockDelta:0,
-                    stockDeductedAtStep1:true},
+                    quantity:Number(line.quantity),unit:line.unit,stockDelta:0,stockDeductedAtStep1:true},
                 }});
-                voucherNumbers.push(posted.number);
+                voucherNumbers.push(number);
               }
             }
           }
+          if(newDebit){checks.ingredient_receipt.inventoryPosted=true;checks.ingredient_receipt.inventoryPostedAt=entry.at;}
+
         }
         // For centrally delivered meals the school confirms arrival first;
         // the producing kitchen then records portioning and readiness.
