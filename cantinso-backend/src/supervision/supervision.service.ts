@@ -451,7 +451,7 @@ export class SupervisionService {
             });
             if(changed.count!==1)throw new ConflictException('Tồn kho vừa thay đổi. Vui lòng tải lại để kiểm nhận.');
             await tx.traceEvent.create({data:{lotId:line.itemId,eventType:'ISSUED',actorId:user.sub,
-              description:'Kiểm thực bước 1: ghi nhận nguyên liệu sử dụng cho bữa ăn',
+              description:`Ghi nhận nguyên liệu sử dụng cho ${({BREAKFAST:'bữa sáng',LUNCH:'bữa trưa',DINNER:'bữa tối',SNACK:'bữa phụ'} as Record<string,string>)[String(mealType)]??'bữa ăn'} ngày ${date.slice(8,10)}/${date.slice(5,7)}/${date.slice(0,4)}`,
               metadata:{kind:'SUPERVISION_INTAKE',schoolId:s.schoolId,serviceDate:date,
                 mealType,quantity:line.quantity,unit:line.unit,
                 beforeQty:Number(lot.remainingQty),afterQty:Math.round((Number(lot.remainingQty)-line.quantity)*1000)/1000,
