@@ -34,7 +34,7 @@
 .arrival-receipt-summary>div{padding:16px;background:var(--surface-alt);border:1px solid var(--border);border-radius:12px;display:grid;gap:7px;align-content:start}
 .arrival-receipt-summary small{color:var(--muted);font-size:10px;font-weight:750;letter-spacing:.5px}
 .arrival-receipt-summary strong{font-size:18px;line-height:1.35}
-.arrival-receipt-summary .arrival-result-accepted{color:#167143}
+.arrival-receipt-summary .arrival-result-accepted{color:var(--heading)}
 .arrival-receipt-summary .arrival-result-pending{color:#9c6717}
 .arrival-receipt-summary .arrival-result-rejected{color:#b42318}
 .arrival-receipt-section{min-width:0;display:grid;gap:12px}
