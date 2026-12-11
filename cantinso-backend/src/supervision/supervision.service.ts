@@ -6,6 +6,7 @@ import { AuthUser } from '../common/current-user.decorator';
 import { validateSupervisionWriteDate, vietnamServiceDate } from './supervision-date-policy';
 import { validateFoodSafetyForm } from './food-safety-forms';
 import { verifySamplesBeforeDispatch } from './dispatch-sample-policy';
+import { canonicalQuantity } from '../supply/quantity-units';
 import { validateDispatchStageReport } from './dispatch-stage-form';
 import { validateArrivalReceipt, arrivalAllowsService } from './arrival-receipt';
 import { validateServingStageReport } from './serving-stage-form';
@@ -338,8 +339,8 @@ export class SupervisionService {
           const previousReceipt=checks[itemId];
           if(previousReceipt?.inventoryPosted)
             throw new ConflictException('Nguyên liệu đã ghi giảm tồn ở hồ sơ trước. Không được trừ kho lần hai; cần lập chứng từ điều chỉnh riêng.');
-          if(previousReceipt?.status==='revision_requested' && previousReceipt.inventoryWorkflow!=='RECEIPT_DEDUCT')
-            throw new ConflictException('Đây là hồ sơ kiểm thực theo quy trình xuất kho cũ. Cần đối chiếu phiếu xuất kho trước khi sửa để tránh trừ tồn hai lần.');
+          if(previousReceipt?.status==='revision_requested' && previousReceipt.inventoryWorkflow!=='VOUCHER_AT_DISPATCH')
+            throw new ConflictException('Hồ sơ đã xuất tồn theo quy trình cũ; cần đối chiếu và điều chỉnh bằng chứng từ riêng.');
           const normalized = body.ingredientReceipts.map((line:any)=>{
             const lot=lots.find(item=>item.id===line.itemId)!;
             const displayQuantity=Number(line.quantity);
@@ -430,48 +431,88 @@ export class SupervisionService {
         const ingredientPass=itemId==='ingredient_receipt' && Array.isArray(body.ingredientReceipts)
           ? body.ingredientReceipts.every((line:any)=>line.documentsStatus==='pass' && line.sensoryStatus==='pass')
           : undefined;
-        // Step 1 is the ONLY moment stock is decremented. Later auto-generated
-        // dispatch vouchers document this consumption without another decrement.
+        // Stage 1 validates the approved per-serving recipe and available warehouse inventory.
+        // No stock movement is posted until the ISSUE voucher is created at dispatch.
+        let intakeContext:{schoolName:string|null;ageGroupNames:string[]}={schoolName:null,ageGroupNames:[]};
         if(itemId==='ingredient_receipt' && ingredientPass===true){
-          // Never debit again if an operator already issued stock under the old workflow.
           const oldIssue=await tx.stockVoucher.findFirst({where:{
             kitchenId:s.kitchenId,schoolId:s.schoolId,serviceDate:s.serviceDate,
             mealType:s.mealType,kind:'ISSUE',
           },select:{id:true}});
-          if(oldIssue)throw new ConflictException('Bữa này đã có phiếu xuất kho theo quy trình cũ. Hãy đối chiếu và xử lý chuyển tiếp, không được trừ kho lần hai.');
-          // Snapshot the approved menu's age-group context at the moment stock is used.
-          // These groups are not an allocation to individual classrooms.
-          const [intakeSchool,intakePlan]=await Promise.all([
+          if(oldIssue)throw new ConflictException('Bữa này đã có phiếu xuất kho. Hãy đối chiếu chứng từ, không kiểm nhận lại để trừ tồn hai lần.');
+          const [school,plan]=await Promise.all([
             tx.school.findUnique({where:{id:s.schoolId},select:{name:true}}),
             tx.mealPlan.findUnique({
               where:{schoolId_serviceDate_mealType:{schoolId:s.schoolId,serviceDate:s.serviceDate,mealType:s.mealType as MealType}},
-              select:{revisions:{where:{status:'APPROVED'},orderBy:{revisionNo:'desc'},take:1,
-                select:{ageGroups:{select:{ageGroup:{select:{name:true}}}}}}},
+              select:{revisions:{where:{status:'APPROVED'},orderBy:{revisionNo:'desc'},take:1,select:{
+                ageGroups:{select:{ageGroupId:true,plannedServings:true,ageGroup:{select:{name:true}}}},
+                items:{where:{isDefault:true},select:{
+                  portions:{select:{ageGroupId:true,portionFactor:true}},
+                  dishVersion:{select:{dish:{select:{name:true}},ingredients:{select:{
+                    ingredientId:true,quantity:true,unitCode:true,ingredient:{select:{name:true,unit:true}},
+                  }}}},
+                }},
+              }}},
             }),
           ]);
-          const intakeAgeGroupNames=intakePlan?.revisions[0]?.ageGroups.map(row=>row.ageGroup.name)??[];
-          for(const line of body.ingredientReceipts as {itemId:string;quantity:number;unit:string}[]){
-            const lot=await tx.inventoryLot.findFirst({where:{id:line.itemId,kitchenId:s.kitchenId},
-              select:{remainingQty:true,status:true,expiryDate:true}});
-            if(!lot||lot.status!=='AVAILABLE'||Number(lot.remainingQty)<line.quantity)
-              throw new ConflictException('Tồn kho vừa thay đổi hoặc lô đã bị cách ly. Hãy tải lại.');
-            const changed=await tx.inventoryLot.updateMany({
-              where:{id:line.itemId,kitchenId:s.kitchenId,status:'AVAILABLE',remainingQty:{gte:line.quantity}},
-              data:{remainingQty:{decrement:line.quantity},
-                ...(Number(lot.remainingQty)===line.quantity?{status:'DEPLETED' as const}:{})},
-            });
-            if(changed.count!==1)throw new ConflictException('Tồn kho vừa thay đổi. Vui lòng tải lại để kiểm nhận.');
-            await tx.traceEvent.create({data:{lotId:line.itemId,eventType:'ISSUED',actorId:user.sub,
-              description:`Ghi nhận nguyên liệu sử dụng cho ${({BREAKFAST:'bữa sáng',LUNCH:'bữa trưa',DINNER:'bữa tối',SNACK:'bữa phụ'} as Record<string,string>)[String(mealType)]??'bữa ăn'} ngày ${date.slice(8,10)}/${date.slice(5,7)}/${date.slice(0,4)}`,
-              metadata:{kind:'SUPERVISION_INTAKE',schoolId:s.schoolId,schoolName:intakeSchool?.name??null,ageGroupNames:intakeAgeGroupNames,serviceDate:date,
-                mealType,quantity:line.quantity,unit:line.unit,
-                beforeQty:Number(lot.remainingQty),afterQty:Math.round((Number(lot.remainingQty)-line.quantity)*1000)/1000,
-                supervisionMealId:current.id,checkEventId:eventId},
-            }});
+          const revision=plan?.revisions[0];
+          if(!revision || !revision.items.length || !revision.ageGroups.some(g=>g.plannedServings>0))
+            throw new ConflictException('Chưa có thực đơn được duyệt với số suất và công thức đầy đủ. Hãy hoàn thiện thực đơn trước khi tiếp nhận nguyên liệu.');
+          intakeContext={schoolName:school?.name??null,ageGroupNames:revision.ageGroups.filter(g=>g.plannedServings>0).map(g=>g.ageGroup.name)};
+          const required=new Map<string,{name:string;unit:string;quantity:number}>();
+          for(const item of revision.items){
+            let portions=0;
+            for(const age of revision.ageGroups.filter(g=>g.plannedServings>0)){
+              const portion=item.portions.find(p=>p.ageGroupId===age.ageGroupId);
+              const factor=Number(portion?.portionFactor??1);
+              if(!Number.isFinite(factor)||factor<=0)
+                throw new ConflictException('Hệ số khẩu phần trong thực đơn không hợp lệ. Cần kiểm tra định lượng trước khi kiểm nhận.');
+              portions+=age.plannedServings*factor;
+            }
+            if(!item.dishVersion.ingredients.length)
+              throw new ConflictException('Món '+item.dishVersion.dish.name+' chưa có công thức định lượng. Hãy hoàn thiện công thức trước khi kiểm nhận.');
+            for(const ingredient of item.dishVersion.ingredients){
+              let quantity:number;
+              try{quantity=canonicalQuantity(Number(ingredient.quantity)*portions,ingredient.unitCode,ingredient.ingredient.unit).quantity;}
+              catch{throw new ConflictException('Không quy đổi được định lượng '+ingredient.ingredient.name+'. Hãy kiểm tra đơn vị trong công thức.');}
+              if(!Number.isFinite(quantity)||quantity<=0)
+                throw new ConflictException('Định lượng '+ingredient.ingredient.name+' trong công thức không hợp lệ.');
+              const row=required.get(ingredient.ingredientId);
+              required.set(ingredient.ingredientId,{name:ingredient.ingredient.name,unit:ingredient.ingredient.unit,quantity:(row?.quantity??0)+quantity});
+            }
+          }
+          const ingredientIds=[...required.keys()];
+          const eligibleLots=await tx.inventoryLot.findMany({
+            where:{kitchenId:s.kitchenId,ingredientId:{in:ingredientIds},status:'AVAILABLE',remainingQty:{gt:0},
+              receivedAt:{lte:new Date(date+'T23:59:59.999Z')}},
+            select:{ingredientId:true,remainingQty:true,expiryDate:true},
+          });
+          const today=vietnamServiceDate();
+          const normalized=body.ingredientReceipts as Array<{itemId:string;quantity:number}>;
+          const selectedLots=await tx.inventoryLot.findMany({
+            where:{id:{in:normalized.map(l=>l.itemId)},kitchenId:s.kitchenId},
+            select:{id:true,ingredientId:true},
+          });
+          const selectedIngredientByLot=new Map(selectedLots.map(l=>[l.id,l.ingredientId]));
+          for(const [ingredientId,requirement] of required){
+            const needed=Math.ceil((requirement.quantity-0.000000001)*1000)/1000;
+            const available=eligibleLots.filter(l=>l.ingredientId===ingredientId&&
+              (!l.expiryDate||(l.expiryDate.toISOString().slice(0,10)>=date&&l.expiryDate.toISOString().slice(0,10)>=today)))
+              .reduce((sum,l)=>sum+Number(l.remainingQty),0);
+            const chosen=normalized.filter(l=>selectedIngredientByLot.get(l.itemId)===ingredientId)
+              .reduce((sum,l)=>sum+l.quantity,0);
+            if(available+0.000001<needed)
+              throw new ConflictException('Kho không đủ '+requirement.name+': cần '+needed+' '+requirement.unit+
+                ', còn '+Math.round(available*1000)/1000+' '+requirement.unit+
+                '. Vui lòng nhập kho bổ sung trước khi kiểm nhận nguyên liệu.');
+            if(chosen+0.000001<needed)
+              throw new BadRequestException('Chưa chọn đủ '+requirement.name+' cho số suất ăn đã duyệt: cần '+needed+
+                ' '+requirement.unit+', đã chọn '+Math.round(chosen*1000)/1000+' '+requirement.unit+
+                '. Hãy chọn thêm lô hoặc nhập kho nếu không đủ.');
           }
         }
         const inventoryReceiptFlags=itemId==='ingredient_receipt'
-          ? {inventoryWorkflow:'RECEIPT_DEDUCT',inventoryPosted:ingredientPass===true}
+          ? {inventoryWorkflow:'VOUCHER_AT_DISPATCH',inventoryPosted:false,...intakeContext}
           : {};
         const evidence={evidenceRef:body.evidenceRef.trim(),ingredientReceipts:body.ingredientReceipts??[],...(inspection?{inspection}:{}),...(ingredientPass!==undefined?{ingredientPass}:{}),...inventoryReceiptFlags};
         if (checks[itemId] && checks[itemId].status !== 'revision_requested')
