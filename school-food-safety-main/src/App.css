@@ -1695,3 +1695,68 @@ form .feedback-photo-picker.disabled{cursor:not-allowed;opacity:.6}
   .supervision-meal-approval .supervision-approval-milestones__grid{grid-template-columns:1fr}
   .supervision-approval-milestones__grid>li{min-height:62px}
 }
+
+
+/* Search within eligible ingredient lots in step-one inspection. */
+.supervision-intake-modal .sif-intake-search{
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  gap:9px!important;
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  min-height:40px;
+  padding:0 11px!important;
+  border:1px solid #cfdae8;
+  border-radius:9px;
+  background:#fff;
+  color:#71839a;
+}
+.supervision-intake-modal .sif-intake-search:focus-within{
+  border-color:#7ba6d8;
+  box-shadow:0 0 0 3px rgba(54,119,190,.11);
+}
+.supervision-intake-modal .sif-intake-search>svg{
+  position:static!important;
+  transform:none!important;
+  flex:0 0 17px;
+  width:17px;
+  height:17px;
+}
+.supervision-intake-modal .sif-intake-search>input[type="search"]{
+  box-sizing:border-box;
+  display:block!important;
+  flex:1 1 0%;
+  width:0!important;
+  min-width:0!important;
+  min-height:38px!important;
+  height:38px!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+  background:transparent!important;
+  font-size:12px!important;
+  color:#263e58;
+}
+.supervision-intake-modal .sif-intake-search>button{
+  display:grid!important;
+  place-items:center;
+  flex:0 0 25px;
+  width:25px;
+  height:25px;
+  padding:0!important;
+  border:0!important;
+  border-radius:6px;
+  background:#f0f4f8;
+  color:#657990;
+  cursor:pointer;
+}
+.supervision-intake-modal .sif-intake-search-count{
+  margin-top:-5px;
+  color:#657990;
+  font-size:11px;
+}
