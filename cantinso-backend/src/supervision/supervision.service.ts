@@ -608,7 +608,7 @@ export class SupervisionService {
                 const quantity=Number(line.quantity);
                 if(!lot||lot.status!=='AVAILABLE'||!Number.isFinite(quantity)||quantity<=0||
                     Number(lot.remainingQty)+0.0000001<quantity||
-                    (lot.expiryDate&&lot.expiryDate.toISOString().slice(0,10)<date))
+                    (lot.expiryDate&&(lot.expiryDate.toISOString().slice(0,10)<date || lot.expiryDate.toISOString().slice(0,10)<vietnamServiceDate())))
                   throw new ConflictException('Tồn nguyên liệu đã thay đổi hoặc lô không còn đủ điều kiện. Hãy nhập kho bổ sung, kiểm tra lại trước khi xuất bếp.');
                 const changed=await tx.inventoryLot.updateMany({
                   where:{id:line.itemId,kitchenId:s.kitchenId,status:'AVAILABLE',remainingQty:{gte:quantity}},
