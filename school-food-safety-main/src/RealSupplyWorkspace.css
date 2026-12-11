@@ -3074,3 +3074,134 @@ dialog.supply-receipt-modal.supply-receipt-modal--wide:not([open]){
   font-variant-numeric:tabular-nums;
   font-weight:700;
 }
+
+
+/* Warehouse stock event journal: deliberate column widths and scan-friendly rows. */
+.supply-workspace .supply-audit-scroll{
+  border:1px solid #dce5f0;
+  border-radius:13px;
+  background:#fff;
+  overflow-x:auto;
+}
+.supply-workspace .supply-table--events{
+  min-width:1370px!important;
+  width:100%!important;
+  table-layout:fixed!important;
+  border-collapse:separate;
+  border-spacing:0;
+  font-size:12px!important;
+  color:#263b55;
+}
+.supply-workspace .supply-table--events th{
+  position:sticky;
+  top:0;
+  z-index:1;
+  background:#f1f5fb!important;
+  padding:12px 10px!important;
+  line-height:1.35!important;
+  color:#385373!important;
+  font-size:11px!important;
+  font-weight:750!important;
+  white-space:nowrap!important;
+  border-bottom:1px solid #dce5f0!important;
+}
+.supply-workspace .supply-table--events td{
+  padding:13px 10px!important;
+  vertical-align:middle!important;
+  line-height:1.5!important;
+  border-bottom:1px solid #e8eef5!important;
+  overflow-wrap:normal!important;
+  word-break:normal!important;
+  white-space:normal!important;
+}
+.supply-workspace .supply-table--events tbody tr:nth-child(even){background:#fbfcff}
+.supply-workspace .supply-table--events tbody tr:hover{background:#f2f7fe}
+.supply-workspace .supply-table--events :is(th,td):nth-child(1){width:104px}
+.supply-workspace .supply-table--events :is(th,td):nth-child(2){width:112px}
+.supply-workspace .supply-table--events :is(th,td):nth-child(3){width:158px}
+.supply-workspace .supply-table--events :is(th,td):nth-child(4){width:150px}
+.supply-workspace .supply-table--events :is(th,td):nth-child(5){width:88px}
+.supply-workspace .supply-table--events :is(th,td):nth-child(6){width:88px}
+.supply-workspace .supply-table--events :is(th,td):nth-child(7){width:88px}
+.supply-workspace .supply-table--events :is(th,td):nth-child(8){width:120px}
+.supply-workspace .supply-table--events :is(th,td):nth-child(9){width:100px}
+.supply-workspace .supply-table--events :is(th,td):nth-child(10){width:350px}
+.supply-workspace .supply-table--events td.supply-audit-time strong{
+  display:block;
+  font-size:12px;
+  font-weight:750;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap!important;
+}
+.supply-workspace .supply-table--events td.supply-audit-time small{
+  display:block;
+  margin-top:2px;
+  color:#78899d;
+  font-size:11px;
+  white-space:nowrap!important;
+}
+.supply-workspace .supply-table--events td.supply-audit-material strong{
+  font-size:12px;
+  font-weight:700;
+  overflow-wrap:break-word;
+}
+.supply-workspace .supply-audit-code{
+  display:block;
+  max-width:100%;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
+  font-size:10.5px;
+  color:#506780;
+  cursor:help;
+}
+.supply-workspace .supply-audit-kind{
+  display:inline-block;
+  max-width:100%;
+  border:1px solid #dce5ed;
+  background:#f3f6fa;
+  padding:5px 8px;
+  border-radius:7px;
+  color:#53647b;
+  font-size:10.5px;
+  font-weight:700;
+  line-height:1.4;
+}
+.supply-workspace .supply-audit-kind.is-intake{background:#edf5ff;border-color:#d4e4fa;color:#245b9e}
+.supply-workspace .supply-audit-kind.is-receipt{background:#eaf8f2;border-color:#cfe9db;color:#20734f}
+.supply-workspace .supply-audit-kind.is-issue{background:#fff5eb;border-color:#f1dfca;color:#98622d}
+.supply-workspace .supply-table--events td.supply-audit-amount{
+  white-space:nowrap!important;
+  font-variant-numeric:tabular-nums;
+  font-weight:700;
+  color:#47566c;
+}
+.supply-workspace .supply-table--events td.supply-audit-amount.is-minus{color:#c34b4b}
+.supply-workspace .supply-table--events td.supply-audit-amount.is-plus{color:#19805a}
+.supply-workspace .supply-table--events td.supply-audit-amount.is-after{color:#1e385a}
+.supply-workspace .supply-audit-actor{font-weight:600;font-size:11px}
+.supply-workspace .supply-audit-voucher{
+  display:block;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  color:#445b75;
+  font-variant-numeric:tabular-nums;
+}
+.supply-workspace .supply-table--events td.supply-audit-description{
+  min-width:0!important;
+  white-space:normal!important;
+  line-height:1.5!important;
+}
+.supply-workspace .supply-audit-description__main{
+  display:block;
+  font-weight:650;
+  color:#2b4262;
+}
+.supply-workspace .supply-audit-description__detail{
+  display:block;
+  margin-top:4px;
+  font-size:11px;
+  color:#60738b;
+}
