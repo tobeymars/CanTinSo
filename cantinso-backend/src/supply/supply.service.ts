@@ -423,7 +423,7 @@ export class SupplyService {
         revisions:{where:{status:'APPROVED'},orderBy:{revisionNo:'desc'},take:1,
           select:{ageGroups:{select:{ageGroup:{select:{name:true}}}}},
         },
-      }},
+      },
     }):[];
     const groupByMeal=new Map(plans.map(plan=>[
       plan.schoolId+'|'+plan.serviceDate.toISOString().slice(0,10)+'|'+plan.mealType,
