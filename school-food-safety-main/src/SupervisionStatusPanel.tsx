@@ -81,6 +81,7 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
   const [evidenceRef, setEvidenceRef] = useState('')
   const [ingredientRows, setIngredientRows] = useState<IngredientDraftRow[]>([])
   const [lotSearch,setLotSearch]=useState('')
+  const [lotPage,setLotPage]=useState(1)
   const [intakeStorage,setIntakeStorage]=useState('')
   const [intakeHandling,setIntakeHandling]=useState('')
   const [expandedLotId,setExpandedLotId]=useState<string|null>(null)
@@ -117,6 +118,10 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
     const query=lotSearch.trim().toLocaleLowerCase('vi')
     return !query || [lot.ingredientName,lot.lotCode,lot.supplierName].some(value=>String(value??'').toLocaleLowerCase('vi').includes(query))
   })
+  const lotPageSize=20
+  const lotTotalPages=Math.max(1,Math.ceil(filteredIngredientCatalog.length/lotPageSize))
+  const currentLotPage=Math.min(lotPage,lotTotalPages)
+  const pagedIngredientCatalog=filteredIngredientCatalog.slice((currentLotPage-1)*lotPageSize,currentLotPage*lotPageSize)
   const evidenceOptions = editing && !serverMode ? supervisionEvidenceCatalog(scope, editing.id) : []
   const dateKind=serverMode?supervisionDateKind(date):'today'
   const dateLocked=dateKind==='future'
@@ -135,6 +140,7 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
     setLateReason('')
     setEvidenceRef('')
     setLotSearch('')
+    setLotPage(1)
     setIntakeStorage('');setIntakeHandling('');setExpandedLotId(null)
     const previousIngredients = checks.find(item => item.id === id)?.history.filter(item => item.action === 'report').at(-1)?.ingredientReceipts
     const inspectionKind=['processing','before_serving','food_sample'].includes(id) ? id as InspectionKind : null
@@ -284,10 +290,10 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
               </div>
               <label className="sif-intake-search">
                 <Search size={17} aria-hidden="true"/>
-                <input type="search" value={lotSearch} onChange={event=>setLotSearch(event.target.value)}
+                <input type="search" value={lotSearch} onChange={event=>{setLotSearch(event.target.value);setLotPage(1)}}
                   placeholder="Tìm tên nguyên liệu, mã lô hoặc nhà cung cấp…"
                   aria-label="Tìm lô nguyên liệu"/>
-                {lotSearch&&<button type="button" onClick={()=>setLotSearch('')} aria-label="Xóa từ khóa tìm kiếm"><X size={15}/></button>}
+                {lotSearch&&<button type="button" onClick={()=>{setLotSearch('');setLotPage(1)}} aria-label="Xóa từ khóa tìm kiếm"><X size={15}/></button>}
               </label>
               {lotSearch.trim()&&<small className="sif-intake-search-count">{filteredIngredientCatalog.length} / {ingredientCatalog.length} lô phù hợp</small>}
               {ingredientCatalog.length===0
@@ -295,7 +301,7 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
                 :filteredIngredientCatalog.length===0
                   ?<div className="supervision-ingredient-empty">Không tìm thấy nguyên liệu phù hợp. Hãy thử từ khóa khác hoặc xóa bộ lọc.</div>
                 :<div className="sif-intake-catalog" role="group" aria-label="Chọn các lô nguyên liệu sẽ kiểm nhận">
-                  {filteredIngredientCatalog.map(lot=>{
+                  {pagedIngredientCatalog.map(lot=>{
                     const selectedRow=ingredientRows.find(row=>row.itemId===lot.itemId)
                     return <label key={lot.itemId} className={'sif-intake-catalog-item'+(selectedRow?' is-selected':'')}>
                       <input type="checkbox" checked={Boolean(selectedRow)} onChange={event=>setIngredientRows(current=>event.target.checked
@@ -306,6 +312,14 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
                     </label>
                   })}
                 </div>}
+              {filteredIngredientCatalog.length>0&&<nav className="sif-intake-pagination" aria-label="Phân trang lô nguyên liệu">
+                <span>Hiển thị {(currentLotPage-1)*lotPageSize+1}–{Math.min(currentLotPage*lotPageSize,filteredIngredientCatalog.length)} / {filteredIngredientCatalog.length} lô</span>
+                {lotTotalPages>1&&<div>
+                  <button type="button" disabled={currentLotPage===1} onClick={()=>setLotPage(page=>Math.max(1,page-1))}>Trước</button>
+                  <strong>Trang {currentLotPage}/{lotTotalPages}</strong>
+                  <button type="button" disabled={currentLotPage===lotTotalPages} onClick={()=>setLotPage(page=>Math.min(lotTotalPages,page+1))}>Sau</button>
+                </div>}
+              </nav>}
               {ingredientRows.length>0&&<div className="sif-intake-compact">
                 <div className="sif-intake-selected-heading"><strong>Kiểm nhận {ingredientRows.length} lô đã chọn</strong><span>Điền từng dòng, không cần mở nhiều biểu mẫu</span></div>
                 {serverMode&&<div className="sif-intake-shared">
