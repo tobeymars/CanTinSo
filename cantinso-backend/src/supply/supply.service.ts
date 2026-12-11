@@ -405,7 +405,48 @@ export class SupplyService {
       where:{id:{in:actorIds}},select:{id:true,fullName:true},
     });
     const byId=new Map(actors.map(actor=>[actor.id,actor.fullName]));
-    return rows.map(row=>({...row,actorName:row.actorId
-      ? byId.get(row.actorId)??'Tài khoản không còn tồn tại':'Hệ thống'}));
+    // Resolve context for legacy supervision movements without rewriting historical rows.
+    // A meal plan can serve multiple age groups: these are NOT individual classroom allocations.
+    const intakeRows=rows.filter(row=>{
+      const metadata=row.metadata;
+      return metadata!==null && typeof metadata==='object' && !Array.isArray(metadata)
+        && (metadata as Record<string,unknown>).kind==='SUPERVISION_INTAKE';
+    });
+    const schoolIds=[...new Set(intakeRows.map(row=>(row.metadata as Record<string,unknown>).schoolId).filter((id):id is string=>typeof id==='string'))];
+    const schools=schoolIds.length?await this.prisma.school.findMany({
+      where:{id:{in:schoolIds}},select:{id:true,name:true},
+    }):[];
+    const schoolById=new Map(schools.map(school=>[school.id,school.name]));
+    const plans=schoolIds.length?await this.prisma.mealPlan.findMany({
+      where:{schoolId:{in:schoolIds},kitchenId},
+      select:{schoolId:true,serviceDate:true,mealType:true,
+        revisions:{where:{status:'APPROVED'},orderBy:{revisionNo:'desc'},take:1,
+          select:{ageGroups:{select:{ageGroup:{select:{name:true}}}}},
+        },
+      }},
+    }):[];
+    const groupByMeal=new Map(plans.map(plan=>[
+      plan.schoolId+'|'+plan.serviceDate.toISOString().slice(0,10)+'|'+plan.mealType,
+      plan.revisions[0]?.ageGroups.map(row=>row.ageGroup.name)??[],
+    ]));
+    return rows.map(row=>{
+      const raw=row.metadata;
+      const metadata=raw!==null&&typeof raw==='object'&&!Array.isArray(raw)?raw as Record<string,unknown>:null;
+      const schoolId=typeof metadata?.schoolId==='string'?metadata.schoolId:'';
+      const serviceDate=typeof metadata?.serviceDate==='string'?metadata.serviceDate.slice(0,10):'';
+      const mealType=typeof metadata?.mealType==='string'?metadata.mealType:'';
+      const mealKey=schoolId+'|'+serviceDate+'|'+mealType;
+      return {...row,actorName:row.actorId
+        ? byId.get(row.actorId)??'Tài khoản không còn tồn tại':'Hệ thống',
+        ...(metadata?.kind==='SUPERVISION_INTAKE'?{
+          mealContext:{
+            schoolName:schoolById.get(schoolId)??null,
+            // Historical group context comes from the current approved menu revision,
+            // not proof of per-class material consumption.
+            ageGroupNames:groupByMeal.get(mealKey)??[],
+          },
+        }:{}),
+      };
+    });
   }
 }
