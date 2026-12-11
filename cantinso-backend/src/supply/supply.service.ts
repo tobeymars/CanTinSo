@@ -428,7 +428,7 @@ export class SupplyService {
     const groupByMeal=new Map(plans.map(plan=>[
       plan.schoolId+'|'+plan.serviceDate.toISOString().slice(0,10)+'|'+plan.mealType,
       plan.revisions[0]?.ageGroups.map(row=>row.ageGroup.name)??[],
-    ]));
+    ] as const));
     return rows.map(row=>{
       const raw=row.metadata;
       const metadata=raw!==null&&typeof raw==='object'&&!Array.isArray(raw)?raw as Record<string,unknown>:null;
