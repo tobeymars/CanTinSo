@@ -439,6 +439,17 @@ export class SupervisionService {
             mealType:s.mealType,kind:'ISSUE',
           },select:{id:true}});
           if(oldIssue)throw new ConflictException('Bữa này đã có phiếu xuất kho theo quy trình cũ. Hãy đối chiếu và xử lý chuyển tiếp, không được trừ kho lần hai.');
+          // Snapshot the approved menu's age-group context at the moment stock is used.
+          // These groups are not an allocation to individual classrooms.
+          const [intakeSchool,intakePlan]=await Promise.all([
+            tx.school.findUnique({where:{id:s.schoolId},select:{name:true}}),
+            tx.mealPlan.findUnique({
+              where:{schoolId_serviceDate_mealType:{schoolId:s.schoolId,serviceDate:s.serviceDate,mealType:s.mealType}},
+              select:{revisions:{where:{status:'APPROVED'},orderBy:{revisionNo:'desc'},take:1,
+                select:{ageGroups:{select:{ageGroup:{select:{name:true}}}}}}},
+            }),
+          ]);
+          const intakeAgeGroupNames=intakePlan?.revisions[0]?.ageGroups.map(row=>row.ageGroup.name)??[];
           for(const line of body.ingredientReceipts as {itemId:string;quantity:number;unit:string}[]){
             const lot=await tx.inventoryLot.findFirst({where:{id:line.itemId,kitchenId:s.kitchenId},
               select:{remainingQty:true,status:true,expiryDate:true}});
@@ -452,7 +463,7 @@ export class SupervisionService {
             if(changed.count!==1)throw new ConflictException('Tồn kho vừa thay đổi. Vui lòng tải lại để kiểm nhận.');
             await tx.traceEvent.create({data:{lotId:line.itemId,eventType:'ISSUED',actorId:user.sub,
               description:`Ghi nhận nguyên liệu sử dụng cho ${({BREAKFAST:'bữa sáng',LUNCH:'bữa trưa',DINNER:'bữa tối',SNACK:'bữa phụ'} as Record<string,string>)[String(mealType)]??'bữa ăn'} ngày ${date.slice(8,10)}/${date.slice(5,7)}/${date.slice(0,4)}`,
-              metadata:{kind:'SUPERVISION_INTAKE',schoolId:s.schoolId,serviceDate:date,
+              metadata:{kind:'SUPERVISION_INTAKE',schoolId:s.schoolId,schoolName:intakeSchool?.name??null,ageGroupNames:intakeAgeGroupNames,serviceDate:date,
                 mealType,quantity:line.quantity,unit:line.unit,
                 beforeQty:Number(lot.remainingQty),afterQty:Math.round((Number(lot.remainingQty)-line.quantity)*1000)/1000,
                 supervisionMealId:current.id,checkEventId:eventId},
