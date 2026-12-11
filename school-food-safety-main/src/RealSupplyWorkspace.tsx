@@ -101,6 +101,17 @@ const readableAuditAmount=(metadata:unknown,baseUnit:string,key?:'beforeQty'|'af
   if(baseUnit.trim().toLowerCase()==='g')return signed+formatReceiptQuantity(quantity/1000)+' kg'
   return signed+readableStockQuantity(quantity,baseUnit)
 }
+// Describe supervision deductions using their recorded meal context, including old events.
+const movementDescription=(item:{description?:string|null;metadata:unknown}):string=>{
+  const meta=movementMeta(item.metadata)
+  if(meta.kind!=='SUPERVISION_INTAKE')return item.description??'—'
+  const mealNames:Record<string,string>={BREAKFAST:'bữa sáng',LUNCH:'bữa trưa',DINNER:'bữa tối',SNACK:'bữa phụ'}
+  const meal=typeof meta.mealType==='string'?mealNames[meta.mealType]:undefined
+  const rawDate=typeof meta.serviceDate==='string'?meta.serviceDate.slice(0,10):''
+  const readableDate=/^\d{4}-\d{2}-\d{2}$/.test(rawDate)
+    ? rawDate.slice(8,10)+'/'+rawDate.slice(5,7)+'/'+rawDate.slice(0,4):''
+  return 'Ghi nhận nguyên liệu sử dụng'+(meal?' cho '+meal:' cho bữa ăn')+(readableDate?' ngày '+readableDate:'')
+}
 const date=(value?:string|null)=>value?new Date(value).toLocaleDateString('vi-VN'):'Chưa có'
 const expired=(value?:string|null)=>!!value&&value.slice(0,10)<new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)
 export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'warehouse';role:ViewRole}){
@@ -845,7 +856,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
           <td className="supply-audit-amount">{readableAuditAmount(item.metadata,item.lot.unit,'afterQty')}</td>
           <td>{item.actorName}</td>
           <td>{auditText(movementMeta(item.metadata).voucherNumber??movementMeta(item.metadata).receiptNumber??movementMeta(item.metadata).number)}</td>
-          <td>{item.description}</td>
+          <td>{movementDescription(item)}</td>
         </tr>)}
         </tbody></table></div>
         {matchedMovements.length===0&&!!movementSearch.trim()&&<p className="muted" role="status">Không tìm thấy nhật ký phù hợp với từ khóa.</p>}
