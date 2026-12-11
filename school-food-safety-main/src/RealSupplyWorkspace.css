@@ -3205,3 +3205,39 @@ dialog.supply-receipt-modal.supply-receipt-modal--wide:not([open]){
   font-size:11px;
   color:#60738b;
 }
+
+
+/* Make the stock intake operation badge a deliberate, readable two-line label. */
+.supply-workspace .supply-table--events :is(th,td):nth-child(4){
+  width:178px!important;
+  min-width:178px!important;
+}
+.supply-workspace .supply-table--events .supply-audit-kind.is-intake{
+  display:inline-flex!important;
+  flex-direction:column!important;
+  align-items:flex-start!important;
+  gap:2px!important;
+  width:max-content!important;
+  max-width:100%!important;
+  padding:6px 9px!important;
+  line-height:1.35!important;
+  white-space:nowrap!important;
+  overflow-wrap:normal!important;
+  word-break:normal!important;
+}
+.supply-workspace .supply-table--events .supply-audit-kind.is-intake strong{
+  display:block;
+  font-size:11px;
+  line-height:1.3;
+  font-weight:750;
+  white-space:nowrap!important;
+}
+.supply-workspace .supply-table--events .supply-audit-kind.is-intake small{
+  display:block;
+  margin:0!important;
+  font-size:10.5px!important;
+  font-weight:550;
+  color:inherit;
+  line-height:1.35;
+  white-space:nowrap!important;
+}
