@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
-import { CheckCircle2, ClipboardCheck, Clock3, FileClock, Pencil, ShieldAlert, ShieldCheck, X } from 'lucide-react'
+import { CheckCircle2, ClipboardCheck, Clock3, FileClock, Pencil, Search, ShieldAlert, ShieldCheck, X } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { isServerSupervisionScope, readServerSupervision, readSupervisionContext, writeServerSupervision } from './lib/supervisionApi'
@@ -80,6 +80,7 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
   const [lateReason,setLateReason] = useState('')
   const [evidenceRef, setEvidenceRef] = useState('')
   const [ingredientRows, setIngredientRows] = useState<IngredientDraftRow[]>([])
+  const [lotSearch,setLotSearch]=useState('')
   const [intakeStorage,setIntakeStorage]=useState('')
   const [intakeHandling,setIntakeHandling]=useState('')
   const [expandedLotId,setExpandedLotId]=useState<string|null>(null)
@@ -112,6 +113,10 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
     supplierName:lot.supplierName,supplierContact:lot.supplierContact,supplierId:'',
     expiresAt:lot.expiresAt ?? '9999-12-31',unit:lot.unit,quantityAvailable:lot.quantityAvailable,
   })) : demoIngredientCatalog
+  const filteredIngredientCatalog = ingredientCatalog.filter(lot => {
+    const query=lotSearch.trim().toLocaleLowerCase('vi')
+    return !query || [lot.ingredientName,lot.lotCode,lot.supplierName].some(value=>String(value??'').toLocaleLowerCase('vi').includes(query))
+  })
   const evidenceOptions = editing && !serverMode ? supervisionEvidenceCatalog(scope, editing.id) : []
   const dateKind=serverMode?supervisionDateKind(date):'today'
   const dateLocked=dateKind==='future'
@@ -129,6 +134,7 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
     setNote('')
     setLateReason('')
     setEvidenceRef('')
+    setLotSearch('')
     setIntakeStorage('');setIntakeHandling('');setExpandedLotId(null)
     const previousIngredients = checks.find(item => item.id === id)?.history.filter(item => item.action === 'report').at(-1)?.ingredientReceipts
     const inspectionKind=['processing','before_serving','food_sample'].includes(id) ? id as InspectionKind : null
@@ -276,10 +282,20 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
                 <strong>Chọn lô nguyên liệu</strong>
                 <span>{ingredientRows.filter(row=>row.itemId).length} đã chọn / {ingredientCatalog.length} khả dụng</span>
               </div>
+              <label className="sif-intake-search">
+                <Search size={17} aria-hidden="true"/>
+                <input type="search" value={lotSearch} onChange={event=>setLotSearch(event.target.value)}
+                  placeholder="Tìm tên nguyên liệu, mã lô hoặc nhà cung cấp…"
+                  aria-label="Tìm lô nguyên liệu"/>
+                {lotSearch&&<button type="button" onClick={()=>setLotSearch('')} aria-label="Xóa từ khóa tìm kiếm"><X size={15}/></button>}
+              </label>
+              {lotSearch.trim()&&<small className="sif-intake-search-count">{filteredIngredientCatalog.length} / {ingredientCatalog.length} lô phù hợp</small>}
               {ingredientCatalog.length===0
                 ?<div className="supervision-ingredient-empty">Chưa có lô nguyên liệu đủ điều kiện trong kho. Hãy kiểm tra hạn dùng và tồn kho trước khi kiểm thực.</div>
+                :filteredIngredientCatalog.length===0
+                  ?<div className="supervision-ingredient-empty">Không tìm thấy nguyên liệu phù hợp. Hãy thử từ khóa khác hoặc xóa bộ lọc.</div>
                 :<div className="sif-intake-catalog" role="group" aria-label="Chọn các lô nguyên liệu sẽ kiểm nhận">
-                  {ingredientCatalog.map(lot=>{
+                  {filteredIngredientCatalog.map(lot=>{
                     const selectedRow=ingredientRows.find(row=>row.itemId===lot.itemId)
                     return <label key={lot.itemId} className={'sif-intake-catalog-item'+(selectedRow?' is-selected':'')}>
                       <input type="checkbox" checked={Boolean(selectedRow)} onChange={event=>setIngredientRows(current=>event.target.checked
