@@ -444,7 +444,7 @@ export class SupervisionService {
           const [intakeSchool,intakePlan]=await Promise.all([
             tx.school.findUnique({where:{id:s.schoolId},select:{name:true}}),
             tx.mealPlan.findUnique({
-              where:{schoolId_serviceDate_mealType:{schoolId:s.schoolId,serviceDate:s.serviceDate,mealType:s.mealType}},
+              where:{schoolId_serviceDate_mealType:{schoolId:s.schoolId,serviceDate:s.serviceDate,mealType:s.mealType as MealType}},
               select:{revisions:{where:{status:'APPROVED'},orderBy:{revisionNo:'desc'},take:1,
                 select:{ageGroups:{select:{ageGroup:{select:{name:true}}}}}}},
             }),
