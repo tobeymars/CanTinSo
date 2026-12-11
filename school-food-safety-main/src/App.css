@@ -1760,3 +1760,42 @@ form .feedback-photo-picker.disabled{cursor:not-allowed;opacity:.6}
   color:#657990;
   font-size:11px;
 }
+
+
+/* Inspection lot list: compact pagination for large catalogs. */
+.supervision-intake-modal .sif-intake-pagination{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ flex-wrap:wrap;
+ gap:8px 12px;
+ padding:8px 2px 0;
+ color:#61758c;
+ font-size:11px;
+}
+.supervision-intake-modal .sif-intake-pagination>div{
+ display:flex;
+ align-items:center;
+ gap:10px;
+}
+.supervision-intake-modal .sif-intake-pagination strong{
+ white-space:nowrap;
+ color:#344e68;
+ font-size:11px;
+ font-variant-numeric:tabular-nums;
+}
+.supervision-intake-modal .sif-intake-pagination button{
+ min-height:30px;
+ padding:5px 10px;
+ background:#fff;
+ color:#315d88;
+ border:1px solid #d2dfe9;
+ border-radius:7px;
+ font-size:11px;
+ font-weight:700;
+ cursor:pointer;
+}
+.supervision-intake-modal .sif-intake-pagination button:disabled{
+ opacity:.45;
+ cursor:not-allowed;
+}
