@@ -102,7 +102,7 @@ const readableAuditAmount=(metadata:unknown,baseUnit:string,key?:'beforeQty'|'af
   return signed+readableStockQuantity(quantity,baseUnit)
 }
 // Describe supervision deductions using their recorded meal context, including old events.
-const movementDescription=(item:{description?:string|null;metadata:unknown}):string=>{
+const movementDescription=(item:{description?:string|null;metadata:unknown;mealContext?:{schoolName:string|null;ageGroupNames:string[]}}):string=>{
   const meta=movementMeta(item.metadata)
   if(meta.kind!=='SUPERVISION_INTAKE')return item.description??'—'
   const mealNames:Record<string,string>={BREAKFAST:'bữa sáng',LUNCH:'bữa trưa',DINNER:'bữa tối',SNACK:'bữa phụ'}
@@ -110,7 +110,16 @@ const movementDescription=(item:{description?:string|null;metadata:unknown}):str
   const rawDate=typeof meta.serviceDate==='string'?meta.serviceDate.slice(0,10):''
   const readableDate=/^\d{4}-\d{2}-\d{2}$/.test(rawDate)
     ? rawDate.slice(8,10)+'/'+rawDate.slice(5,7)+'/'+rawDate.slice(0,4):''
-  return 'Ghi nhận nguyên liệu sử dụng'+(meal?' cho '+meal:' cho bữa ăn')+(readableDate?' ngày '+readableDate:'')
+  const schoolName=typeof meta.schoolName==='string'&&meta.schoolName.trim()
+    ? meta.schoolName.trim():item.mealContext?.schoolName?.trim()??''
+  const ageGroupNames=Array.isArray(meta.ageGroupNames)
+    ? meta.ageGroupNames.filter((value):value is string=>typeof value==='string'&&!!value.trim())
+    :item.mealContext?.ageGroupNames??[]
+  const groups=[...new Set(ageGroupNames)]
+  return 'Ghi nhận nguyên liệu sử dụng'+(meal?' cho '+meal:' cho bữa ăn')
+    +(readableDate?' ngày '+readableDate:'')
+    +(schoolName?' · Trường '+schoolName:'')
+    +(groups.length?' · Nhóm lớp theo thực đơn: '+groups.join(', '):' · Nhóm lớp: chưa ghi nhận')
 }
 const date=(value?:string|null)=>value?new Date(value).toLocaleDateString('vi-VN'):'Chưa có'
 const expired=(value?:string|null)=>!!value&&value.slice(0,10)<new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)
