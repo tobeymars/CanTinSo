@@ -62,6 +62,7 @@ export function InspectionEditor({kind,menu,value,onChange}:{
   return <fieldset className="sif-form">
     <legend>{kind==='processing'?'Mẫu số 2 · Kiểm tra khi chế biến':kind==='before_serving'?'Mẫu số 3 · Kiểm tra trước khi ăn':'Lưu mẫu thức ăn · Nhãn và sổ theo dõi mẫu'}</legend>
     <p className="muted">Món ăn lấy từ thực đơn đã duyệt. Vui lòng ghi nhận kết quả kiểm tra thực tế, không điền trước hoặc mặc định là Đạt.</p>
+    {kind==='before_serving'&&<p className="sif-chronology-tip"><strong>Thứ tự thời gian:</strong> Chia món xong → Kiểm tra thực tế → Bắt đầu ăn. Thời gian kiểm tra phải nằm giữa hai mốc còn lại.</p>}
     <div className="sif-grid">
       <label>Người thực hiện kiểm tra / lưu mẫu *<input required maxLength={300} value={value.inspector} onChange={e=>update('inspector',e.target.value)} placeholder="Họ và tên"/></label>
       <label>Địa điểm kiểm tra / lưu mẫu *<input required maxLength={300} value={value.location} onChange={e=>update('location',e.target.value)} placeholder="Bếp / trường và khu vực"/></label>
