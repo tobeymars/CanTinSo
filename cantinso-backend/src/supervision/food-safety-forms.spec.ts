@@ -13,7 +13,7 @@ const processing={
     workerHygiene:'pass',toolsHygiene:'pass',areaHygiene:'pass',sensory:'pass',disposition:'Không có'})),
 };
 const before={
-  ...base,
+  ...base,checkedAt:at('10:30'),
   dishes:dishes.map(dish=>({dishId:dish.id,servings:100,platedAt:at('10:00'),
     servedAt:at('11:00'),utensils:'pass',sensory:'pass',disposition:'Không có'})),
 };
@@ -42,6 +42,8 @@ test('step 2 timestamps must be ordered and processing hygiene declared',()=>{
 test('step 3 requires serving checks and correct order of preparation and eating',()=>{
   assert.equal(validateFoodSafetyForm('before_serving',before,dishes,date).isPass,true);
   assert.throws(()=>validateFoodSafetyForm('before_serving',{...before,dishes:[{...before.dishes[0],platedAt:at('11:30'),servedAt:at('11:00')},before.dishes[1]]},dishes,date),/thứ tự/);
+  assert.throws(()=>validateFoodSafetyForm('before_serving',{...before,checkedAt:at('09:40')},dishes,date),/chia món xong/);
+  assert.throws(()=>validateFoodSafetyForm('before_serving',{...before,checkedAt:at('11:30')},dishes,date),/bắt đầu ăn/);
 });
 test('sample requires sealed item per dish, correct quantity and 2–8C refrigeration',()=>{
   assert.equal(validateFoodSafetyForm('food_sample',samples,dishes,date).dishes.length,2);
