@@ -1871,3 +1871,130 @@ form .feedback-photo-picker.disabled{cursor:not-allowed;opacity:.6}
     width:100%!important;
   }
 }
+
+
+/* Step 2/3 inspection dialog: compact workspace, no oversized blank areas. */
+.supervision-edit-dialog.supervision-inspection-modal{
+  width:min(1060px,calc(100vw - 32px))!important;
+  max-width:1060px!important;
+  max-height:calc(100dvh - 36px)!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain;
+  box-sizing:border-box!important;
+  padding:22px 26px 0!important;
+  border:1px solid #dbe4ee!important;
+  border-radius:18px!important;
+  background:#fff!important;
+  box-shadow:0 20px 65px rgba(11,34,66,.22)!important;
+}
+.supervision-inspection-modal>.dialog-head{
+  position:relative;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:16px!important;
+  padding:0 0 14px!important;
+  margin:0!important;
+  border-bottom:1px solid #edf1f6;
+}
+.supervision-inspection-modal>.dialog-head h2{
+  margin:0!important;
+  font-size:20px!important;
+  font-weight:800!important;
+  line-height:1.35!important;
+  letter-spacing:-.025em;
+}
+.supervision-inspection-modal>.supervision-edit-context{
+  margin:14px 0 0!important;
+  padding:10px 13px!important;
+  border:1px solid #e1eaf3!important;
+  border-radius:9px!important;
+  background:#f5f8fc!important;
+  color:#60758c!important;
+  line-height:1.5!important;
+  font-size:11.5px!important;
+  font-weight:550!important;
+}
+.supervision-inspection-modal>.supervision-edit-form{
+  display:grid!important;
+  gap:16px!important;
+  margin:0!important;
+  padding:17px 0 0!important;
+}
+.supervision-inspection-modal .supervision-reference-field{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  align-items:start!important;
+  gap:7px!important;
+  margin:0!important;
+  font-size:12px!important;
+  font-weight:700!important;
+}
+.supervision-inspection-modal .supervision-reference-field>.supervision-field-caption{
+  display:inline-flex!important;
+  align-items:center!important;
+  flex-wrap:wrap!important;
+  gap:4px!important;
+  line-height:1.4!important;
+  font-size:11.5px!important;
+  font-weight:700!important;
+}
+.supervision-inspection-modal .supervision-reference-field>input{
+  box-sizing:border-box!important;
+  display:block!important;
+  width:100%!important;
+  min-height:40px!important;
+  height:40px!important;
+  margin:0!important;
+  padding:8px 11px!important;
+  border:1px solid #d2dce8!important;
+  border-radius:8px!important;
+  color:#213950!important;
+  font-size:12px!important;
+  background:#fff!important;
+}
+.supervision-inspection-modal .supervision-edit-form>label:not(.supervision-reference-field){
+  display:grid!important;
+  gap:6px!important;
+  margin:0!important;
+}
+.supervision-inspection-modal .supervision-edit-form>label>textarea{
+  min-height:74px!important;
+  padding:10px 12px!important;
+  font-size:12px!important;
+}
+.supervision-inspection-modal .supervision-edit-buttons{
+  position:sticky;
+  bottom:0;
+  z-index:4;
+  display:flex!important;
+  justify-content:flex-end!important;
+  align-items:center!important;
+  gap:10px!important;
+  margin:3px -26px 0!important;
+  padding:13px 26px!important;
+  background:#fff!important;
+  border-top:1px solid #e5ebf3;
+  box-shadow:0 -5px 15px rgba(18,45,78,.035);
+}
+.supervision-inspection-modal .supervision-edit-buttons button{
+  min-height:39px!important;
+  padding:9px 16px!important;
+  border-radius:9px!important;
+  font-size:12px!important;
+  font-weight:750!important;
+}
+@media(max-width:680px){
+  .supervision-edit-dialog.supervision-inspection-modal{
+    width:calc(100vw - 16px)!important;
+    max-height:calc(100dvh - 16px)!important;
+    padding:16px 14px 0!important;
+    border-radius:13px!important;
+  }
+  .supervision-inspection-modal>.dialog-head h2{font-size:18px!important}
+  .supervision-inspection-modal .supervision-edit-buttons{
+    margin-right:-14px!important;
+    margin-left:-14px!important;
+    padding:11px 14px!important;
+  }
+}
