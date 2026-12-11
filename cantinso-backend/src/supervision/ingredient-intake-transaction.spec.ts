@@ -11,15 +11,16 @@ const schoolId='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const kitchenId='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const lotId='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const actorId='dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+const ingredientId='eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
 const actor={sub:actorId,email:'kitchen@example.test',role:'CENTRAL_KITCHEN',
   kitchenId,schoolId:null,wardId:null} as AuthUser;
 const day=vietnamServiceDate();
 
-function fixture(options:{stock?:number;expired?:boolean;legacyVoucher?:boolean;status?:'AVAILABLE'|'QUARANTINED'}={}){
+function fixture(options:{stock?:number;expired?:boolean;legacyVoucher?:boolean;status?:'AVAILABLE'|'QUARANTINED';needed?:number}={}){
   let balance=new Prisma.Decimal(options.stock??5);
   let recordedChecks: Record<string,unknown>={};
   const events:{name:string;data:any}[]=[];
-  const lot=()=>({id:lotId,kitchenId,lotCode:'LO-01',status:options.status??'AVAILABLE',
+  const lot=()=>({id:lotId,kitchenId,ingredientId,lotCode:'LO-01',status:options.status??'AVAILABLE',
     unit:'kg',remainingQty:balance,
     expiryDate:options.expired?new Date('2020-01-01T00:00:00Z'):new Date('2035-01-01T00:00:00Z'),
     receivedAt:new Date('2020-01-01T00:00:00Z'),
@@ -31,6 +32,14 @@ function fixture(options:{stock?:number;expired?:boolean;legacyVoucher?:boolean;
       update:async({data}:any)=>{recordedChecks=data.checks;return {id:'meal-1'}},
     },
     stockVoucher:{findFirst:async()=>options.legacyVoucher?{id:'voucher-1'}:null},
+    school:{findUnique:async()=>({name:'Trường thực hành'})},
+    mealPlan:{findUnique:async()=>({revisions:[{
+      ageGroups:[{ageGroupId:'group-1',plannedServings:100,ageGroup:{name:'Lớp 1–2'}}],
+      items:[{portions:[],dishVersion:{dish:{name:'Cơm gà'},ingredients:[{
+        ingredientId,quantity:new Prisma.Decimal((options.needed??2)/100),unitCode:'kg',
+        ingredient:{name:'Thịt gà',unit:'kg'},
+      }]}}],
+    }]})},
     inventoryLot:{
       findMany:async()=>[lot()],
       findFirst:async()=>lot(),
@@ -62,19 +71,23 @@ const input=(quantity:number)=>({
 });
 const report=(service:SupervisionService,qty:number)=>service.act(actor,schoolId,day,'LUNCH',input(qty));
 
-test('passing step-1 intake reduces stock exactly once and writes a trace',async()=>{
+test('step-one intake validates ingredients without debiting warehouse stock',async()=>{
   const {service,events,balance}=fixture();
   await report(service,2);
-  assert.equal(balance(),3);
-  assert.deepEqual(events.map(e=>e.name),
-    ['lot.updateMany','traceEvent.create','supervisionEvent.create']);
-  assert.equal(events[1].data.metadata.kind,'SUPERVISION_INTAKE');
-  assert.equal(events[1].data.metadata.schoolId,schoolId);
-  assert.equal(events[1].data.metadata.beforeQty,5);
-  assert.equal(events[1].data.metadata.afterQty,3);
+  assert.equal(balance(),5);
+  assert.deepEqual(events.map(e=>e.name),['supervisionEvent.create']);
   await assert.rejects(()=>report(service,2),/Hồ sơ đã được lưu|Mục đã báo cáo/);
-  assert.equal(balance(),3);
-  assert.equal(events.filter(e=>e.name==='lot.updateMany').length,1);
+  assert.equal(balance(),5);
+  assert.equal(events.filter(e=>e.name==='lot.updateMany').length,0);
+});
+
+test('insufficient recipe ingredients block intake until warehouse stock is replenished',async()=>{
+  const missingFromSelection=fixture({needed:3});
+  await assert.rejects(()=>report(missingFromSelection.service,2),/Chưa chọn đủ/);
+  const insufficientWarehouse=fixture({needed:6});
+  await assert.rejects(()=>report(insufficientWarehouse.service,5),/nhập kho bổ sung/);
+  assert.equal(missingFromSelection.balance(),5);
+  assert.equal(insufficientWarehouse.balance(),5);
 });
 
 test('step-1 intake refuses overdraw, expired, quarantined and legacy-issued lots',async()=>{
