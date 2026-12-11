@@ -185,7 +185,7 @@ export class SupervisionService {
               items: {
                 include: {
                   dishVersion: {
-                    include: { dish: true, ingredients: { include: { ingredient: { select: { name: true } } } } },
+                    include: { dish: true },
                   },
                 },
               },
@@ -215,7 +215,7 @@ export class SupervisionService {
       schoolId:scope.schoolId,serviceDate:date,mealType,kitchen,transportDistanceKm,
       legalDocuments:legalDocuments.map(doc=>({...doc,expiresAt:doc.expiresAt?.toISOString().slice(0,10)??null})),
       menu:plan?.revisions[0] ? {id:plan.id,servings:plan.revisions[0].ageGroups.reduce((total,item)=>total+item.plannedServings,0),status:plan.revisions[0].status,
-        dishes:plan.revisions[0]?.items.map(item=>({id:item.id,name:item.dishVersion.dish.name,ingredients:item.dishVersion.ingredients.map(line=>({name:line.ingredient.name,quantity:Number(line.quantity),unit:line.unitCode}))})) ?? []} : null,
+        dishes:plan.revisions[0]?.items.map(item=>({id:item.id,name:item.dishVersion.dish.name})) ?? []} : null,
       lots:lots.filter(lot=>!lot.expiryDate || (lot.expiryDate.toISOString().slice(0,10)>=date && lot.expiryDate.toISOString().slice(0,10)>=today)).map(lot=>({
         itemId:lot.id,ingredientName:lot.ingredient.name,lotCode:lot.lotCode,
         supplierName:lot.supplier.name,supplierContact:lot.supplier.contactName || lot.supplier.phone || '',
