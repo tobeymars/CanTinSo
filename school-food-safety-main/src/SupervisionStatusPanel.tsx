@@ -134,6 +134,8 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
   const mealLabel = mealType === 'BREAKFAST' ? 'bữa sáng' : mealType === 'LUNCH' ? 'bữa trưa' : 'bữa xế'
   const selected = editing && CHECK_DEFINITIONS.find(item => item.id === editing.id)
   const start = (id: CheckId, action: CheckAction | 'reopen') => {
+    if(serverMode && id==='ingredient_receipt' && action==='report')
+      void contextQuery.refetch()
     setEditing({ id, action })
     setError('')
     setNote('')
