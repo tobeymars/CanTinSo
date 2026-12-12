@@ -2394,3 +2394,113 @@ form .feedback-photo-picker.disabled{cursor:not-allowed;opacity:.6}
     width:100%!important;
   }
 }
+
+
+/* Live recipe-versus-warehouse coverage for first-step ingredient inspection. */
+.supervision-intake-modal .sif-intake-demand{
+  display:grid!important;
+  gap:10px!important;
+  padding:13px 14px!important;
+  margin:0 0 13px!important;
+  border:1px solid var(--border)!important;
+  border-radius:11px!important;
+  background:var(--surface-alt)!important;
+  font-size:12px;
+}
+.supervision-intake-modal .sif-intake-demand.is-short{
+  border-color:#ebd7b5!important;
+  background:#fffbf3!important;
+}
+.supervision-intake-modal .sif-intake-demand-heading{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:9px;
+}
+.supervision-intake-modal .sif-intake-demand-heading>div{display:grid;gap:4px;min-width:0;flex:1}
+.supervision-intake-modal .sif-intake-demand-heading strong{font-size:12px;color:var(--heading);font-weight:800}
+.supervision-intake-modal .sif-intake-demand-heading small{
+  color:#72849a;
+  font-size:11px;
+  line-height:1.5;
+  overflow-wrap:break-word;
+}
+.supervision-intake-modal .sif-intake-demand-heading button{
+  flex:none;
+  padding:6px 10px!important;
+  min-height:32px!important;
+  border-radius:7px!important;
+  font-size:11px!important;
+  white-space:nowrap;
+}
+.supervision-intake-modal .sif-intake-demand-alert,
+.supervision-intake-modal .sif-intake-demand-ok{
+  display:flex;
+  align-items:flex-start;
+  gap:8px;
+  margin:0!important;
+  padding:10px 12px!important;
+  border-radius:8px;
+  font-size:11.5px;
+  font-weight:550;
+  line-height:1.55;
+}
+.supervision-intake-modal .sif-intake-demand-alert{background:#fff1e2;color:#96500c}
+.supervision-intake-modal .sif-intake-demand-alert svg,
+.supervision-intake-modal .sif-intake-demand-ok svg{flex:none;margin-top:1px}
+.supervision-intake-modal .sif-intake-demand-ok{background:var(--primary-soft);color:var(--heading)}
+.supervision-intake-modal .sif-intake-demand-list{
+  display:grid;
+  overflow:hidden;
+  border:1px solid #e5d7c6;
+  border-radius:8px;
+  background:var(--surface);
+}
+.supervision-intake-modal .sif-intake-demand-list-head,
+.supervision-intake-modal .sif-intake-demand-line{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(185px,auto);
+  align-items:center;
+  gap:8px 14px;
+  padding:9px 11px;
+}
+.supervision-intake-modal .sif-intake-demand-list-head{
+  background:#fff7ed;
+  color:#826548;
+  font-size:10px;
+  font-weight:750;
+}
+.supervision-intake-modal .sif-intake-demand-line{border-top:1px solid var(--border);font-size:11.5px}
+.supervision-intake-modal .sif-intake-demand-line>strong{min-width:0;overflow-wrap:break-word;color:var(--text)}
+.supervision-intake-modal .sif-intake-demand-line>span{
+  white-space:nowrap;
+  text-align:right;
+  font-variant-numeric:tabular-nums;
+  color:#61758e;
+}
+.supervision-intake-modal .sif-intake-demand-line b{color:#a34c13}
+.supervision-intake-modal .sif-intake-demand-warnings{
+  padding:0 0 0 19px!important;
+  margin:0!important;
+  color:#896019;
+  font-size:11px;
+  line-height:1.5;
+}
+.supervision-intake-modal .sif-intake-demand-link{
+  justify-self:start;
+  font-size:11px;
+  font-weight:750;
+  color:var(--heading);
+  text-decoration:underline;
+  text-underline-offset:3px;
+}
+.supervision-intake-modal .sif-intake-demand-note{font-size:11px;color:var(--muted);margin:0}
+@media(max-width:570px){
+  .supervision-intake-modal .sif-intake-demand-list-head,
+  .supervision-intake-modal .sif-intake-demand-line{grid-template-columns:1fr;gap:3px}
+  .supervision-intake-modal .sif-intake-demand-line>span{text-align:left;white-space:normal}
+}
+[data-theme=dark] .supervision-intake-modal .sif-intake-demand.is-short{background:#30291d!important;border-color:#655135!important}
+[data-theme=dark] .supervision-intake-modal .sif-intake-demand-alert{background:#49341f;color:#ffe1ae}
+[data-theme=dark] .supervision-intake-modal .sif-intake-demand-list-head{background:#403224;color:#ffe1ae}
