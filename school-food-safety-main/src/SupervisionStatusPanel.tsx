@@ -37,6 +37,15 @@ const actionLabels: Record<CheckAction | 'reopen', string> = {
 }
 
 const formatDate = (value: string) => new Date(`${value}T12:00:00`).toLocaleDateString('vi-VN')
+const formatDemandAmount=(amount:number,unit:string)=>{
+  const normalized=unit.trim().toLocaleLowerCase('vi')
+  if(normalized==='g' && Math.abs(amount)>=1000)
+    return formatReceiptQuantity(amount/1000)+' kg'
+  if(normalized==='ml' && Math.abs(amount)>=1000)
+    return formatReceiptQuantity(amount/1000)+' lít'
+  return formatReceiptQuantity(amount)+' '+unit
+}
+
 
 function IngredientReceiptDetails({ lines, serviceDate }: { lines: readonly IngredientReceiptLine[]; serviceDate: string }) {
   return <div className="supervision-ingredient-snapshots" aria-label="Nguyên liệu đã ghi nhận">
@@ -291,38 +300,52 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
               <p className="sif-intake-help">Hệ thống đối chiếu nguyên liệu theo công thức và số suất đã duyệt. Kiểm thực bước 1 <strong>chưa trừ tồn kho</strong>; chỉ ghi giảm khi lập phiếu xuất ở mốc Xuất bếp.</p>
               {serverMode && <section className={'sif-intake-demand '+(contextQuery.data?.ingredientDemand?.ready?'is-ready':'is-short')} aria-label="Đối chiếu nguyên liệu theo thực đơn">
                 <div className="sif-intake-demand-heading">
-                  <div><strong>Kiểm tra nguyên liệu cho bữa ăn</strong>
-                    <small>{contextQuery.data?.menu
-                      ? `${contextQuery.data.ingredientDemand?.servings??contextQuery.data.menu.servings} suất · ${contextQuery.data.menu.dishes.map(d=>d.name).join(', ')}`
-                      :'Chưa có thực đơn được duyệt để đối chiếu'}</small></div>
-                  <button type="button" className="outline" onClick={()=>void contextQuery.refetch()} disabled={contextQuery.isFetching}>
-                    {contextQuery.isFetching?'Đang kiểm tra…':'Kiểm tra lại tồn kho'}
-                  </button>
+                <div className="sif-intake-demand-heading-copy">
+                  <span className="sif-intake-demand-eyebrow">ĐỐI CHIẾU TỒN KHO · THEO THỰC ĐƠN</span>
+                  <strong>Nguyên liệu cho bữa ăn</strong>
+                  <small>{contextQuery.data?.menu
+                    ? `${contextQuery.data.ingredientDemand?.servings??contextQuery.data.menu.servings} suất · ${contextQuery.data.menu.dishes.map(d=>d.name).join(', ')}`
+                    :'Chưa có thực đơn được duyệt để đối chiếu'}</small>
                 </div>
-                {contextQuery.isFetching && !contextQuery.data?.ingredientDemand
-                  ?<p className="sif-intake-demand-note">Đang đối chiếu nguyên liệu và tồn kho thực tế…</p>
-                  :contextQuery.data?.ingredientDemand ? <>
-                    {contextQuery.data.ingredientDemand.items.some(item=>item.shortage>0)
-                      ?<p className="sif-intake-demand-alert" role="alert"><ShieldAlert size={17}/>
-                        <span><strong>Không đủ nguyên liệu cho bữa ăn.</strong> Đề nghị Bếp trung tâm nhập kho bổ sung nguyên liệu còn thiếu trước khi tiếp nhận.</span>
-                      </p>
-                      :contextQuery.data.ingredientDemand.ready
-                        ?<p className="sif-intake-demand-ok"><CheckCircle2 size={16}/> Kho có đủ nguyên liệu theo công thức đã duyệt. Hãy chọn lô và ghi lượng sử dụng thực tế.</p>
-                        :<p className="sif-intake-demand-alert" role="alert"><ShieldAlert size={17}/> Chưa thể xác nhận đủ nguyên liệu. Hãy kiểm tra lại công thức, số suất và tồn kho.</p>}
-                    {contextQuery.data.ingredientDemand.items.some(item=>item.shortage>0)&&
-                      <div className="sif-intake-demand-list">
-                        <div className="sif-intake-demand-list-head"><span>Nguyên liệu cần bổ sung</span><span>Cần / Khả dụng / Thiếu</span></div>
-                        {contextQuery.data.ingredientDemand.items.filter(item=>item.shortage>0).map(item=>
-                          <div key={item.ingredientId} className="sif-intake-demand-line">
-                            <strong>{item.name}</strong>
-                            <span>{formatReceiptQuantity(item.required)} / {formatReceiptQuantity(item.available)} / <b>{formatReceiptQuantity(item.shortage)} {item.unit}</b></span>
-                          </div>)}
-                      </div>}
-                    {!!contextQuery.data.ingredientDemand.warnings.length&&
-                      <ul className="sif-intake-demand-warnings">{contextQuery.data.ingredientDemand.warnings.map((warning,index)=><li key={index}>{warning}</li>)}</ul>}
-                    {!contextQuery.data.ingredientDemand.ready && role==='central_kitchen' &&
-                      <Link to="/quan-ly-kho" className="sif-intake-demand-link">Đi đến Quản lý kho để nhập nguyên liệu</Link>}
-                  </> : <p className="sif-intake-demand-note">Không tải được thông tin đối chiếu. Vui lòng kiểm tra kết nối và tải lại.</p>}
+                <button type="button" className="outline sif-intake-demand-refresh" onClick={()=>void contextQuery.refetch()} disabled={contextQuery.isFetching}>
+                  <Search size={14} aria-hidden="true"/>{contextQuery.isFetching?'Đang kiểm tra…':'Kiểm tra lại'}
+                </button>
+              </div>
+              {contextQuery.isFetching && !contextQuery.data?.ingredientDemand
+                ?<p className="sif-intake-demand-note">Đang đối chiếu nguyên liệu và tồn kho thực tế…</p>
+                :contextQuery.data?.ingredientDemand ? <>
+                  {contextQuery.data.ingredientDemand.items.some(item=>item.shortage>0)
+                    ?<div className="sif-intake-demand-alert" role="alert">
+                      <span className="sif-intake-demand-alert-icon"><ShieldAlert size={18}/></span>
+                      <div><strong>Cần nhập bổ sung nguyên liệu</strong>
+                        <p>Kho hiện không đủ nguyên liệu cho số suất đã lên lịch. Bếp trung tâm cần nhập kho trước khi hoàn tất tiếp nhận.</p>
+                      </div>
+                      <span className="sif-intake-demand-alert-count">{contextQuery.data.ingredientDemand.items.filter(item=>item.shortage>0).length} loại thiếu</span>
+                    </div>
+                    :contextQuery.data.ingredientDemand.ready
+                      ?<p className="sif-intake-demand-ok"><CheckCircle2 size={16}/> Đủ nguyên liệu theo công thức đã duyệt. Hãy chọn lô và ghi lượng sử dụng thực tế.</p>
+                      :<p className="sif-intake-demand-alert" role="alert"><ShieldAlert size={17}/> Chưa thể xác nhận đủ nguyên liệu. Hãy kiểm tra lại công thức, số suất và tồn kho.</p>}
+                  {contextQuery.data.ingredientDemand.items.some(item=>item.shortage>0)&&
+                    <div className="sif-intake-demand-list" role="table" aria-label="Nguyên liệu cần nhập bổ sung">
+                      <div className="sif-intake-demand-list-head" role="row">
+                        <span role="columnheader">Nguyên liệu</span>
+                        <span role="columnheader">Nhu cầu</span>
+                        <span role="columnheader">Trong kho</span>
+                        <span role="columnheader">Cần nhập thêm</span>
+                      </div>
+                      {contextQuery.data.ingredientDemand.items.filter(item=>item.shortage>0).map(item=>
+                        <div key={item.ingredientId} className="sif-intake-demand-line" role="row">
+                          <strong role="cell">{item.name}</strong>
+                          <span role="cell">{formatDemandAmount(item.required,item.unit)}</span>
+                          <span role="cell">{formatDemandAmount(item.available,item.unit)}</span>
+                          <b role="cell" className="sif-intake-demand-shortage">{formatDemandAmount(item.shortage,item.unit)}</b>
+                        </div>)}
+                    </div>}
+                  {!!contextQuery.data.ingredientDemand.warnings.length&&
+                    <ul className="sif-intake-demand-warnings">{contextQuery.data.ingredientDemand.warnings.map((warning,index)=><li key={index}>{warning}</li>)}</ul>}
+                  {!contextQuery.data.ingredientDemand.ready && role==='central_kitchen' &&
+                    <Link to="/quan-ly-kho" className="sif-intake-demand-link">Đi đến Quản lý kho <span aria-hidden="true">→</span></Link>}
+                </> : <p className="sif-intake-demand-note">Không tải được thông tin đối chiếu. Vui lòng kiểm tra kết nối và tải lại.</p>}
               </section>}
               <div className="sif-intake-toolbar">
                 <strong>Chọn lô nguyên liệu</strong>
