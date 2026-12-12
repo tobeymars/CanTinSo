@@ -161,6 +161,9 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
     try {
       if (serverMode && (serverQuery.isLoading || contextQuery.isLoading)) throw Error('Dữ liệu giám sát chưa tải xong.')
       if (serverMode && (serverQuery.isError || contextQuery.isError)) throw Error('Không tải được dữ liệu trường và kho thực tế.')
+      if(serverMode && editing.id==='ingredient_receipt' && editing.action==='report' &&
+        contextQuery.data?.ingredientDemand?.ready!==true)
+        throw Error('Nguyên liệu chưa đủ theo thực đơn hoặc công thức chưa hoàn chỉnh. Bếp trung tâm cần nhập kho bổ sung rồi kiểm tra lại tồn trước khi lưu.')
       if(editing.id==='ingredient_receipt' && editing.action==='report' && ingredientRows.filter(row=>row.itemId).length===0)
         throw Error('Hãy chọn ít nhất một lô nguyên liệu để kiểm nhận.')
       if(serverMode && editing.id==='ingredient_receipt' && editing.action==='report'){
@@ -283,7 +286,42 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
             {editing.action !== 'report' && <p className="supervision-edit-guidance">{editing.action === 'confirm' ? 'BGH xác nhận đã đối chiếu nội dung báo cáo.' : 'Mục này chuyển sang trạng thái đang điều chỉnh. Bản cũ, lý do, người thực hiện và thời điểm vẫn được giữ trong lịch sử.'}</p>}
             {editing.id === 'ingredient_receipt' && editing.action === 'report' && <fieldset className="supervision-ingredient-fieldset">
               <legend>Nguyên liệu kiểm nhận để sử dụng <span aria-hidden="true">*</span></legend>
-              <p className="sif-intake-help">Chọn đủ nguyên liệu theo số suất ăn đã duyệt, nhập lượng sử dụng và kiểm tra từng lô. Hệ thống đối chiếu tồn kho khi lưu; <strong>chưa trừ tồn tại bước này</strong>. Phiếu xuất kho và ghi giảm tồn được thực hiện khi Xuất bếp. Nếu thiếu nguyên liệu, hãy nhập kho bổ sung trước.</p>
+              <p className="sif-intake-help">Hệ thống đối chiếu nguyên liệu theo công thức và số suất đã duyệt. Kiểm thực bước 1 <strong>chưa trừ tồn kho</strong>; chỉ ghi giảm khi lập phiếu xuất ở mốc Xuất bếp.</p>
+              {serverMode && <section className={'sif-intake-demand '+(contextQuery.data?.ingredientDemand?.ready?'is-ready':'is-short')} aria-label="Đối chiếu nguyên liệu theo thực đơn">
+                <div className="sif-intake-demand-heading">
+                  <div><strong>Kiểm tra nguyên liệu cho bữa ăn</strong>
+                    <small>{contextQuery.data?.menu
+                      ? `${contextQuery.data.ingredientDemand?.servings??contextQuery.data.menu.servings} suất · ${contextQuery.data.menu.dishes.map(d=>d.name).join(', ')}`
+                      :'Chưa có thực đơn được duyệt để đối chiếu'}</small></div>
+                  <button type="button" className="outline" onClick={()=>void contextQuery.refetch()} disabled={contextQuery.isFetching}>
+                    {contextQuery.isFetching?'Đang kiểm tra…':'Kiểm tra lại tồn kho'}
+                  </button>
+                </div>
+                {contextQuery.isFetching && !contextQuery.data?.ingredientDemand
+                  ?<p className="sif-intake-demand-note">Đang đối chiếu nguyên liệu và tồn kho thực tế…</p>
+                  :contextQuery.data?.ingredientDemand ? <>
+                    {contextQuery.data.ingredientDemand.items.some(item=>item.shortage>0)
+                      ?<p className="sif-intake-demand-alert" role="alert"><ShieldAlert size={17}/>
+                        <span><strong>Không đủ nguyên liệu cho bữa ăn.</strong> Đề nghị Bếp trung tâm nhập kho bổ sung nguyên liệu còn thiếu trước khi tiếp nhận.</span>
+                      </p>
+                      :contextQuery.data.ingredientDemand.ready
+                        ?<p className="sif-intake-demand-ok"><CheckCircle2 size={16}/> Kho có đủ nguyên liệu theo công thức đã duyệt. Hãy chọn lô và ghi lượng sử dụng thực tế.</p>
+                        :<p className="sif-intake-demand-alert" role="alert"><ShieldAlert size={17}/> Chưa thể xác nhận đủ nguyên liệu. Hãy kiểm tra lại công thức, số suất và tồn kho.</p>}
+                    {contextQuery.data.ingredientDemand.items.some(item=>item.shortage>0)&&
+                      <div className="sif-intake-demand-list">
+                        <div className="sif-intake-demand-list-head"><span>Nguyên liệu cần bổ sung</span><span>Cần / Khả dụng / Thiếu</span></div>
+                        {contextQuery.data.ingredientDemand.items.filter(item=>item.shortage>0).map(item=>
+                          <div key={item.ingredientId} className="sif-intake-demand-line">
+                            <strong>{item.name}</strong>
+                            <span>{formatReceiptQuantity(item.required)} / {formatReceiptQuantity(item.available)} / <b>{formatReceiptQuantity(item.shortage)} {item.unit}</b></span>
+                          </div>)}
+                      </div>}
+                    {!!contextQuery.data.ingredientDemand.warnings.length&&
+                      <ul className="sif-intake-demand-warnings">{contextQuery.data.ingredientDemand.warnings.map((warning,index)=><li key={index}>{warning}</li>)}</ul>}
+                    {!contextQuery.data.ingredientDemand.ready && role==='central_kitchen' &&
+                      <Link to="/quan-ly-kho" className="sif-intake-demand-link">Đi đến Quản lý kho để nhập nguyên liệu</Link>}
+                  </> : <p className="sif-intake-demand-note">Không tải được thông tin đối chiếu. Vui lòng kiểm tra kết nối và tải lại.</p>}
+              </section>}
               <div className="sif-intake-toolbar">
                 <strong>Chọn lô nguyên liệu</strong>
                 <span>{ingredientRows.filter(row=>row.itemId).length} đã chọn / {ingredientCatalog.length} khả dụng</span>
