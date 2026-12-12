@@ -304,13 +304,27 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
                   <span className="sif-intake-demand-eyebrow">ĐỐI CHIẾU TỒN KHO · THEO THỰC ĐƠN</span>
                   <strong>Nguyên liệu cho bữa ăn</strong>
                   <small>{contextQuery.data?.menu
-                    ? `${contextQuery.data.ingredientDemand?.servings??contextQuery.data.menu.servings} suất · ${contextQuery.data.menu.dishes.map(d=>d.name).join(', ')}`
+                    ? `${contextQuery.data.ingredientDemand?.servings??contextQuery.data.menu.servings} suất dự kiến · ${date.split('-').reverse().join('/')} · ${mealLabel}`
                     :'Chưa có thực đơn được duyệt để đối chiếu'}</small>
                 </div>
                 <button type="button" className="outline sif-intake-demand-refresh" onClick={()=>void contextQuery.refetch()} disabled={contextQuery.isFetching}>
                   <Search size={14} aria-hidden="true"/>{contextQuery.isFetching?'Đang kiểm tra…':'Kiểm tra lại'}
                 </button>
               </div>
+              {contextQuery.data?.menu && <div className="sif-intake-scheduled" aria-label="Món ăn đã lên lịch">
+                <div className="sif-intake-scheduled-head">
+                  <strong>Món ăn đã lên lịch</strong>
+                  <span>{contextQuery.data.menu.dishes.length} món · {contextQuery.data.menu.servings.toLocaleString('vi-VN')} suất theo thực đơn</span>
+                </div>
+                {contextQuery.data.menu.dishes.length
+                  ?<div className="sif-intake-scheduled-list">
+                    {contextQuery.data.menu.dishes.map((dish,index)=><div className="sif-intake-scheduled-dish" key={dish.id}>
+                      <span className="sif-intake-scheduled-index">{index+1}</span>
+                      <strong>{dish.name}</strong>
+                    </div>)}
+                  </div>
+                  :<p className="sif-intake-demand-note">Chưa có món được ghi nhận trong thực đơn đã duyệt.</p>}
+              </div>}
               {contextQuery.isFetching && !contextQuery.data?.ingredientDemand
                 ?<p className="sif-intake-demand-note">Đang đối chiếu nguyên liệu và tồn kho thực tế…</p>
                 :contextQuery.data?.ingredientDemand ? <>
