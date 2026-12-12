@@ -182,11 +182,14 @@ export class SupervisionService {
             orderBy: { revisionNo: 'desc' },
             take: 1,
             include: {
-              ageGroups: { select: { plannedServings: true } },
+              ageGroups: { select: { ageGroupId:true,plannedServings: true } },
               items: {
-                include: {
+                select: {
+                  id:true,isDefault:true,portions:{select:{ageGroupId:true,portionFactor:true}},
                   dishVersion: {
-                    include: { dish: true },
+                    select: {dish:{select:{name:true}},ingredients:{select:{
+                      ingredientId:true,quantity:true,unitCode:true,ingredient:{select:{name:true,unit:true}},
+                    }}},
                   },
                 },
               },
@@ -212,8 +215,69 @@ export class SupervisionService {
       ? await estimatedDrivingDistanceKm(kitchen.address,school?.address)
       : null;
     const today=vietnamServiceDate();
+    // Compare all approved meal portions with all eligible warehouse stock, not
+    // just the 500 lots displayed by the intake picker.
+    const revision=plan?.revisions[0];
+    const requirements=new Map<string,{ingredientId:string;name:string;unit:string;required:number;available:number;shortage:number}>();
+    const demandWarnings:string[]=[];
+    if(revision){
+      const active=revision.items.filter(item=>item.isDefault);
+      if(!active.length) demandWarnings.push('Thực đơn chưa có món mặc định để tính nguyên liệu.');
+      if(!revision.ageGroups.some(group=>group.plannedServings>0)) demandWarnings.push('Chưa có số suất ăn được duyệt.');
+      if(active.length!==revision.items.length) demandWarnings.push('Các món thay thế không tính trong nhu cầu mặc định.');
+      for(const item of active){
+        if(!item.dishVersion.ingredients.length){
+          demandWarnings.push('Món '+item.dishVersion.dish.name+' chưa có công thức định lượng.');
+          continue;
+        }
+        let portions=0;
+        for(const group of revision.ageGroups.filter(g=>g.plannedServings>0)){
+          const portion=item.portions.find(p=>p.ageGroupId===group.ageGroupId);
+          const factor=Number(portion?.portionFactor??1);
+          if(!Number.isFinite(factor)||factor<=0){
+            demandWarnings.push('Hệ số khẩu phần không hợp lệ ở món '+item.dishVersion.dish.name+'.');
+            continue;
+          }
+          portions+=group.plannedServings*factor;
+        }
+        for(const line of item.dishVersion.ingredients){
+          let quantity:number;
+          try{
+            quantity=canonicalQuantity(Number(line.quantity)*portions,line.unitCode,line.ingredient.unit).quantity;
+          }catch{
+            demandWarnings.push('Không quy đổi được '+line.ingredient.name+' ('+line.unitCode+').');
+            continue;
+          }
+          if(!Number.isFinite(quantity)||quantity<=0)continue;
+          const previous=requirements.get(line.ingredientId);
+          requirements.set(line.ingredientId,{ingredientId:line.ingredientId,name:line.ingredient.name,
+            unit:line.ingredient.unit,required:(previous?.required??0)+quantity,available:0,shortage:0});
+        }
+      }
+    }
+    if(requirements.size){
+      const eligible=await this.prisma.inventoryLot.findMany({
+        where:{kitchenId:scope.kitchenId,ingredientId:{in:[...requirements.keys()]},
+          status:'AVAILABLE',remainingQty:{gt:0},receivedAt:{lte:new Date(date+'T23:59:59.999Z')}},
+        select:{ingredientId:true,remainingQty:true,expiryDate:true},
+      });
+      for(const lot of eligible){
+        if(lot.expiryDate&&(lot.expiryDate.toISOString().slice(0,10)<date||lot.expiryDate.toISOString().slice(0,10)<today))continue;
+        const row=requirements.get(lot.ingredientId);
+        if(row)row.available+=Number(lot.remainingQty);
+      }
+    }
+    const ingredientDemand=[...requirements.values()].map(row=>{
+      const required=Math.ceil((row.required-0.000000001)*1000)/1000;
+      const available=Math.round(row.available*1000)/1000;
+      return {...row,required,available,shortage:Math.max(0,Math.round((required-available)*1000)/1000)};
+    }).sort((a,b)=>b.shortage-a.shortage||a.name.localeCompare(b.name,'vi'));
     return {
       schoolId:scope.schoolId,serviceDate:date,mealType,kitchen,transportDistanceKm,
+      ingredientDemand:{servings:revision?.ageGroups.reduce((sum,group)=>sum+group.plannedServings,0)??0,
+        items:ingredientDemand,warnings:demandWarnings,ready:!!revision&&ingredientDemand.length>0&&
+          demandWarnings.every(warning=>!warning.includes('chưa')&&!warning.includes('không hợp lệ')&&!warning.includes('Không quy đổi'))&&
+          ingredientDemand.every(row=>row.shortage===0)},
       legalDocuments:legalDocuments.map(doc=>({...doc,expiresAt:doc.expiresAt?.toISOString().slice(0,10)??null})),
       menu:plan?.revisions[0] ? {id:plan.id,servings:plan.revisions[0].ageGroups.reduce((total,item)=>total+item.plannedServings,0),status:plan.revisions[0].status,
         dishes:plan.revisions[0]?.items.map(item=>({id:item.id,name:item.dishVersion.dish.name})) ?? []} : null,
