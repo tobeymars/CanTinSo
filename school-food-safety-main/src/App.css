@@ -2504,3 +2504,181 @@ form .feedback-photo-picker.disabled{cursor:not-allowed;opacity:.6}
 [data-theme=dark] .supervision-intake-modal .sif-intake-demand.is-short{background:#30291d!important;border-color:#655135!important}
 [data-theme=dark] .supervision-intake-modal .sif-intake-demand-alert{background:#49341f;color:#ffe1ae}
 [data-theme=dark] .supervision-intake-modal .sif-intake-demand-list-head{background:#403224;color:#ffe1ae}
+
+
+/* Refined, compact shortage summary for kitchen ingredient intake. */
+.supervision-intake-modal .sif-intake-demand{
+  gap:13px!important;
+  padding:16px!important;
+  border-radius:13px!important;
+  border-color:var(--border)!important;
+  background:var(--surface)!important;
+  box-shadow:0 2px 12px rgba(30,55,88,.035);
+}
+.supervision-intake-modal .sif-intake-demand.is-short{
+  border-color:#eadcc9!important;
+  background:var(--surface)!important;
+}
+.supervision-intake-modal .sif-intake-demand-heading{gap:12px!important;align-items:center!important}
+.supervision-intake-modal .sif-intake-demand-heading-copy{display:grid;gap:4px;min-width:0;flex:1}
+.supervision-intake-modal .sif-intake-demand-eyebrow{
+  font-size:9px!important;
+  font-weight:800!important;
+  letter-spacing:.09em;
+  color:#8794a4;
+}
+.supervision-intake-modal .sif-intake-demand-heading-copy>strong{
+  font-size:15px!important;
+  font-weight:800!important;
+  letter-spacing:-.015em;
+  color:var(--heading)!important;
+}
+.supervision-intake-modal .sif-intake-demand-heading-copy>small{
+  font-size:11px!important;
+  line-height:1.45!important;
+  color:#667991!important;
+}
+.supervision-intake-modal .sif-intake-demand-refresh{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:7px!important;
+  min-height:34px!important;
+  padding:7px 11px!important;
+  font-size:11px!important;
+  font-weight:700!important;
+  color:var(--heading)!important;
+  background:var(--surface)!important;
+  border:1px solid var(--border)!important;
+}
+.supervision-intake-modal .sif-intake-demand-alert{
+  display:grid!important;
+  grid-template-columns:30px minmax(0,1fr) auto!important;
+  gap:10px!important;
+  align-items:center!important;
+  padding:13px!important;
+  border:1px solid #f0dfc9;
+  border-radius:10px!important;
+  color:#8c4d1b!important;
+  background:#fff8ef!important;
+}
+.supervision-intake-modal .sif-intake-demand-alert-icon{
+  display:grid;
+  place-items:center;
+  width:30px;
+  height:30px;
+  border-radius:8px;
+  color:#a86126;
+  background:#ffead1;
+}
+.supervision-intake-modal .sif-intake-demand-alert>div{display:grid;gap:3px;min-width:0}
+.supervision-intake-modal .sif-intake-demand-alert strong{
+  font-size:12px;
+  font-weight:800;
+  line-height:1.4;
+}
+.supervision-intake-modal .sif-intake-demand-alert p{
+  margin:0!important;
+  font-size:11px;
+  line-height:1.5;
+  color:#966a42;
+}
+.supervision-intake-modal .sif-intake-demand-alert-count{
+  padding:5px 8px;
+  border-radius:7px;
+  font-size:10px;
+  font-weight:750;
+  white-space:nowrap;
+  background:#ffead7;
+  color:#955416;
+}
+.supervision-intake-modal .sif-intake-demand-list{
+  display:grid!important;
+  border:1px solid var(--border)!important;
+  border-radius:10px!important;
+  overflow:hidden;
+  background:var(--surface)!important;
+}
+.supervision-intake-modal .sif-intake-demand-list-head,
+.supervision-intake-modal .sif-intake-demand-line{
+  display:grid!important;
+  grid-template-columns:minmax(150px,1.4fr) repeat(3,minmax(0,1fr))!important;
+  align-items:center!important;
+  gap:8px 10px!important;
+  padding:10px 13px!important;
+}
+.supervision-intake-modal .sif-intake-demand-list-head{
+  background:var(--surface-alt)!important;
+  font-size:10px!important;
+  font-weight:750!important;
+  color:#61738b!important;
+  border-bottom:1px solid var(--border)!important;
+}
+.supervision-intake-modal .sif-intake-demand-list-head>span:not(:first-child){
+  text-align:right!important;
+}
+.supervision-intake-modal .sif-intake-demand-line{
+  font-size:11.5px!important;
+  line-height:1.4!important;
+  border-top:0!important;
+  border-bottom:1px solid var(--border)!important;
+}
+.supervision-intake-modal .sif-intake-demand-line:last-child{border-bottom:0!important}
+.supervision-intake-modal .sif-intake-demand-line:nth-child(odd){background:color-mix(in srgb,var(--surface-alt) 40%,var(--surface))}
+.supervision-intake-modal .sif-intake-demand-line>strong{font-weight:750!important;color:var(--text)!important}
+.supervision-intake-modal .sif-intake-demand-line>span{
+  text-align:right!important;
+  font-variant-numeric:tabular-nums;
+  color:#586d84!important;
+  white-space:nowrap!important;
+}
+.supervision-intake-modal .sif-intake-demand-line>.sif-intake-demand-shortage{
+  justify-self:end!important;
+  width:fit-content;
+  padding:5px 8px;
+  border-radius:6px;
+  background:#fff0df;
+  color:#a45216!important;
+  font-weight:800!important;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+.supervision-intake-modal .sif-intake-demand-link{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:7px!important;
+  justify-self:start!important;
+  padding:9px 13px!important;
+  min-height:35px;
+  border-radius:8px;
+  background:var(--primary)!important;
+  color:#fff!important;
+  border:1px solid var(--primary)!important;
+  text-decoration:none!important;
+  font-size:11px!important;
+  line-height:1.35;
+  font-weight:750!important;
+}
+.supervision-intake-modal .sif-intake-demand-link:hover{opacity:.9}
+@media(max-width:710px){
+  .supervision-intake-modal .sif-intake-demand-list{overflow-x:auto}
+  .supervision-intake-modal .sif-intake-demand-list-head,
+  .supervision-intake-modal .sif-intake-demand-line{
+    min-width:530px;
+    grid-template-columns:160px repeat(3,minmax(100px,1fr))!important;
+  }
+  .supervision-intake-modal .sif-intake-demand-alert{grid-template-columns:30px minmax(0,1fr)!important}
+  .supervision-intake-modal .sif-intake-demand-alert-count{grid-column:2;justify-self:start}
+}
+[data-theme=dark] .supervision-intake-modal .sif-intake-demand-alert{
+  background:#302b26!important;
+  border-color:#67543d;
+  color:#ffdbab!important;
+}
+[data-theme=dark] .supervision-intake-modal .sif-intake-demand-alert p{color:#e3bd8c}
+[data-theme=dark] .supervision-intake-modal .sif-intake-demand-alert-count,
+[data-theme=dark] .supervision-intake-modal .sif-intake-demand-line>.sif-intake-demand-shortage{
+  background:#483523;
+  color:#ffdcab!important;
+}
