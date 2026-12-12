@@ -34,6 +34,9 @@ export type SupervisionContext = {
   transportDistanceKm?:number|null
   kitchen:{id:string;name:string;type:'CENTRAL'|'SCHOOL'}|null
   legalDocuments:{id:string;title:string;status:string;expiresAt:string|null}[]
+  ingredientDemand?:{servings:number;ready:boolean;warnings:string[];items:{
+    ingredientId:string;name:string;unit:string;required:number;available:number;shortage:number
+  }[]}
   menu:{id:string;servings:number;status:string;dishes:{id:string;name:string}[]}|null
   lots:{itemId:string;ingredientName:string;lotCode:string;supplierName:string;supplierContact:string;expiresAt:string|null;quantityAvailable:number;unit:string;status:string;receivedAt:string}[]
 }
