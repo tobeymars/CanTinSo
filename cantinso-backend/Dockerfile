@@ -9,7 +9,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY prisma ./prisma
 RUN npx prisma generate
-COPY tsconfig.json tsconfig.build.json nest-cli.json ./
+COPY tsconfig.json nest-cli.json ./
 COPY src ./src
 RUN npm run build && chown -R node:node /app
 ENV NODE_ENV=production
