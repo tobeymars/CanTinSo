@@ -1,3 +1,4 @@
+import { HealthController } from './health.controller';
 import { NotificationsModule } from './notifications/notifications.module';
 import { ParentFeedbackModule } from './parent-feedback/parent-feedback.module';
 import { Module } from "@nestjs/common";
@@ -15,6 +16,7 @@ import { SupplyModule } from "./supply/supply.module";
 import { KitchenLegalModule } from "./kitchen-legal/kitchen-legal.module";
 
 @Module({
+  controllers: [HealthController],
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     PrismaModule,
