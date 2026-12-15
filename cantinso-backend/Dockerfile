@@ -11,7 +11,12 @@ COPY prisma ./prisma
 RUN npx prisma generate
 COPY tsconfig.json nest-cli.json ./
 COPY src ./src
-RUN npm run build && chown -R node:node /app
+# Nest may emit dist/src/main.js when tsconfig includes files outside src.
+# Ensure the runtime entrypoint exists before publishing an image.
+RUN npm run build \
+ && if [ ! -f dist/main.js ] && [ -f dist/src/main.js ]; then ln -s src/main.js dist/main.js; fi \
+ && test -f dist/main.js \
+ && chown -R node:node /app
 ENV NODE_ENV=production
 USER node
 EXPOSE 3000
