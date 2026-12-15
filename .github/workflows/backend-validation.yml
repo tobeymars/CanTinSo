@@ -96,3 +96,5 @@ jobs:
         run: npm run test:school-warehouse-access
       - name: Build NestJS backend
         run: npm run build
+      - name: Verify production Docker image can be built
+        run: docker build --file Dockerfile --tag cantinso-api:ci .
