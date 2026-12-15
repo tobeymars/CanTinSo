@@ -1,0 +1,22 @@
+# Repository-root Railway Docker context: only the backend is required.
+**
+!cantinso-backend/
+!cantinso-backend/package.json
+!cantinso-backend/package-lock.json
+!cantinso-backend/prisma/
+!cantinso-backend/prisma/**
+!cantinso-backend/tsconfig.json
+!cantinso-backend/nest-cli.json
+!cantinso-backend/src/
+!cantinso-backend/src/**
+# Do not send secrets or generated files into the build context.
+**/.env
+**/.env.*
+**/node_modules
+**/dist
+**/*.log
+**/backups
+**/*.dump
+**/*.sql
+# Prisma migrations are required; override the SQL exclusion inside migrations.
+!cantinso-backend/prisma/migrations/**/*.sql
