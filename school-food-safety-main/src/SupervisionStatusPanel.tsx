@@ -382,7 +382,7 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
                     const selectedRow=ingredientRows.find(row=>row.itemId===lot.itemId)
                     return <label key={lot.itemId} className={'sif-intake-catalog-item'+(selectedRow?' is-selected':'')}>
                       <input type="checkbox" checked={Boolean(selectedRow)} onChange={event=>setIngredientRows(current=>event.target.checked
-                        ?current.some(row=>row.itemId===lot.itemId)?current:[...current,createIngredientRow(lot.itemId,'',serverMode?preferredReceiptUnit(lot.unit,lot.quantityAvailable):lot.unit)]
+                        ?current.some(row=>row.itemId===lot.itemId)?current:[...current,createIngredientRow(lot.itemId,'',serverMode?preferredReceiptUnit(lot.unit,'quantityAvailable' in lot?Number(lot.quantityAvailable):0):lot.unit)]
                         :current.filter(row=>row.itemId!==lot.itemId))}/>
                       <span><strong>{lot.ingredientName}</strong><small title={lot.lotCode}>{lot.lotCode} · {lot.supplierName}</small></span>
                       {selectedRow?<b>Đã chọn</b>:null}
