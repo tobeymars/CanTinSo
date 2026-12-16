@@ -145,6 +145,7 @@ model User {
   proposedMealPlanRevisions MealPlanRevision[]      @relation("MealPlanRevisionProposedBy")
   decidedMealPlanRevisions  MealPlanRevision[]      @relation("MealPlanRevisionDecidedBy")
   mealPlanApprovalEvents    MealPlanApprovalEvent[] @relation("MealPlanApprovalEventActor")
+  recordedMealChoices       ParentMealChoice[] @relation("ParentMealChoiceRecorder")
   issuedDishQrs             DishQr[] @relation("DishQrIssuedBy")
   revokedDishQrs            DishQr[] @relation("DishQrRevokedBy")
   createdAt                 DateTime                @default(now()) @map("created_at")
@@ -291,6 +292,7 @@ model Student {
   attendanceEvents     AttendanceEvent[]
   hikvisionEnrollments HikvisionStudentEnrollment[]
   guardians StudentGuardianLink[]
+  mealChoices ParentMealChoice[]
 
   @@unique([schoolId, code])
   @@index([schoolId, name])
@@ -456,6 +458,7 @@ model MealPlan {
   items       MealPlanItem[] // legacy relation retained for compatibility
   revisions   MealPlanRevision[]
   dishQrs     DishQr[]
+  parentChoices ParentMealChoice[]
   createdAt   DateTime           @default(now()) @map("created_at")
 
   @@unique([schoolId, serviceDate, mealType])
@@ -656,6 +659,24 @@ model MealPlanRevisionAgeGroup {
   @@map("meal_plan_revision_age_groups")
 }
 
+model ParentMealChoice {
+  id             String   @id @default(uuid()) @db.Uuid
+  studentId      String   @map("student_id") @db.Uuid
+  mealPlanId     String   @map("meal_plan_id") @db.Uuid
+  revisionItemId String   @map("revision_item_id") @db.Uuid
+  recordedById   String   @map("recorded_by_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+  student        Student  @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  mealPlan       MealPlan @relation(fields: [mealPlanId], references: [id], onDelete: Restrict)
+  revisionItem   MealPlanRevisionItem @relation(fields: [revisionItemId], references: [id], onDelete: Restrict)
+  recordedBy     User @relation("ParentMealChoiceRecorder", fields: [recordedById], references: [id], onDelete: Restrict)
+
+  @@unique([studentId, mealPlanId])
+  @@index([mealPlanId, revisionItemId])
+  @@map("parent_meal_choices")
+}
+
 model MealPlanRevisionItem {
   id            String                        @id @default(uuid()) @db.Uuid
   revisionId    String                        @map("revision_id") @db.Uuid
@@ -668,6 +689,7 @@ model MealPlanRevisionItem {
   dishVersion   DishVersion                   @relation(fields: [dishVersionId], references: [id], onDelete: Restrict)
   portions      MealPlanItemAgeGroupPortion[]
   dishQrs       DishQr[]
+  parentChoices ParentMealChoice[]
 
   @@unique([revisionId, mealSlot, dishVersionId])
   @@index([dishVersionId])
