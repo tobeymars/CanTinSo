@@ -93,7 +93,6 @@ export class MealPlansService {
       },
       select: {
         id: true, serviceDate: true, mealType: true,
-        parentChoices: { where: { studentId }, select: { revisionItemId: true } },
         revisions: {
           where: { status: 'APPROVED', ageGroups: { some: { ageGroupId: group.id } } },
           orderBy: { revisionNo: 'desc' }, take: 1,
@@ -123,6 +122,16 @@ export class MealPlansService {
       },
       orderBy: [{ serviceDate: 'asc' }, { mealType: 'asc' }],
     });
+    // Read choices separately: the published menu stays readable during a staggered rollout
+    // while the parent_meal_choices migration is waiting to be applied.
+    const choices = await this.prisma.parentMealChoice.findMany({
+      where: { studentId, mealPlanId: { in: plans.map(plan => plan.id) } },
+      select: { mealPlanId: true, revisionItemId: true },
+    }).catch(error => {
+      if (error?.code === 'P2021') return [] as Array<{ mealPlanId: string; revisionItemId: string }>;
+      throw error;
+    });
+    const selectedByPlan = new Map(choices.map(choice => [choice.mealPlanId, choice.revisionItemId]));
     return {
       student: { id: student.id, name: student.name, schoolId: student.schoolId,
         className: student.classroom?.name ?? null, grade },
@@ -137,8 +146,8 @@ export class MealPlansService {
           date: plan.serviceDate.toISOString().slice(0,10),
           mealType: plan.mealType,
           mealPlanId: plan.id,
-          selectedItemId: items.some(item => item.id === plan.parentChoices[0]?.revisionItemId)
-            ? plan.parentChoices[0].revisionItemId : null,
+          selectedItemId: items.some(item => item.id === selectedByPlan.get(plan.id))
+            ? selectedByPlan.get(plan.id) ?? null : null,
           plannedServings: 0,
           dishes: items.map(item => {
             const recipe = item.dishVersion.recipeSnapshot;
