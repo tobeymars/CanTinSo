@@ -1371,11 +1371,6 @@ function Shell() {
               Tìm hiểu hệ thống <ArrowRight size={14} />
             </button>
           </div>
-          <button className="sidebar-link" onClick={() => {setDrawer(false);navigate("/huong-dan")}}>
-            <CircleHelp size={18} />
-            Hướng dẫn sử dụng
-            <ArrowRight size={15} />
-          </button>
           {!isAuthenticatedWorkspace && (
             <button className="profile" onClick={() => setModal("login")}>
               <span className="avatar">PH</span>
