@@ -18,12 +18,37 @@ import { PreviewDishNutritionDto } from './dto/preview-dish-nutrition.dto';
 import { DishDecisionDto } from './dto/dish-decision.dto';
 import { SubmitDishVersionDto } from './dto/submit-dish-version.dto';
 import { DishesService } from './dishes.service';
+import { KitchenRecipeTemplatesService, RecipeTemplateInput } from './kitchen-recipe-templates.service';
 import { AiDishSuggestionsService } from './ai-dish-suggestions.service';
 
 @Controller('dishes')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class DishesController {
-  constructor(private readonly dishes: DishesService, private readonly aiSuggestions: AiDishSuggestionsService) {}
+  constructor(private readonly dishes: DishesService, private readonly aiSuggestions: AiDishSuggestionsService, private readonly templates: KitchenRecipeTemplatesService) {}
+
+  @Get('recipe-templates')
+  @Roles('CENTRAL_KITCHEN', 'SCHOOL_KITCHEN')
+  listRecipeTemplates(@CurrentUser() user: AuthUser) {
+    return this.templates.list(user);
+  }
+
+  @Post('recipe-templates')
+  @Roles('CENTRAL_KITCHEN', 'SCHOOL_KITCHEN')
+  createRecipeTemplate(@CurrentUser() user: AuthUser, @Body() input: RecipeTemplateInput) {
+    return this.templates.create(user, input);
+  }
+
+  @Patch('recipe-templates/:id')
+  @Roles('CENTRAL_KITCHEN', 'SCHOOL_KITCHEN')
+  updateRecipeTemplate(@CurrentUser() user: AuthUser, @Param('id') id: string, @Body() input: RecipeTemplateInput) {
+    return this.templates.update(user, id, input);
+  }
+
+  @Delete('recipe-templates/:id')
+  @Roles('CENTRAL_KITCHEN', 'SCHOOL_KITCHEN')
+  deleteRecipeTemplate(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.templates.remove(user, id);
+  }
 
   @Post('ai-suggestions')
   @Roles('CENTRAL_KITCHEN', 'SCHOOL_KITCHEN')
