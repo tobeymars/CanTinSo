@@ -17,6 +17,8 @@ import type { BoardingMealType, KitchenDishProposal } from './lib/boardingMenu'
 import { AGE_BANDS, AGE_BAND_LABEL, ALLERGENS, defaultAgeBandForGrade, suggestMeals } from './lib/schoolNutrition'
 import type { NutritionGoal, SchoolAgeBand } from './lib/schoolNutrition'
 import { analyzeOfficialRecipe as analyzeRecipe } from './lib/officialFoodNutrition'
+import KitchenRecipeLibrary from './KitchenRecipeLibrary'
+import type { KitchenRecipeTemplate } from './lib/kitchenRecipeTemplatesApi'
 
 const pretty = (value: number) => value.toLocaleString('vi-VN', { maximumFractionDigits: 1 })
 const normalizeCatalogName = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[\s\u00a0]+/g, ' ').trim().toLocaleLowerCase('vi')
@@ -150,7 +152,6 @@ export default function KitchenDishEditor({ school, role, value, initialTemplate
     }
   }, [backendNutrition, localNutrition])
   const suggested = useMemo(() => grade === 'KINDERGARTEN' ? [] : suggestMeals(mealType, ageBand, goal, avoid), [mealType, ageBand, goal, avoid, grade])
-  const starterSuggestions = useMemo(() => grade === 'KINDERGARTEN' ? [] : suggestMeals(mealType, ageBand, 'BALANCED', []).slice(0, 3), [mealType, ageBand, grade])
   const eligibleIngredients = ingredientCatalog.filter(item => item.nutritionProfiles?.length > 0)
   const catalogItemForRow = (row: IngredientDraft) => eligibleIngredients.find(item => item.id === row.inventoryItemId)
   const linked = rows.filter(row => !!catalogItemForRow(row)).length
@@ -184,6 +185,19 @@ export default function KitchenDishEditor({ school, role, value, initialTemplate
   }
   const forward = () => { const target = (step + 1) as Step; const reason = validate(target === 3 ? 2 : target); if (reason) setError(reason); else { setError(''); setStep(target) } }
   const goTo = (next: Step) => { if (next < step) { setError(''); setStep(next) } else if (next === step) return; else { const reason = validate(next === 3 ? 2 : next); if (reason) setError(reason); else { setError(''); setStep(next) } } }
+  const applySavedTemplate = (template: KitchenRecipeTemplate) => {
+    setName(template.name)
+    setDescription(template.description)
+    setMealType(template.mealType)
+    setAgeBand(template.ageBand)
+    setRows(template.ingredients.map(row => {
+      const item = ingredientCatalog.find(candidate => candidate.id === row.ingredientId)
+      return { key: uid(), inventoryItemId: row.ingredientId, name: item?.name ?? '', amount: String(row.quantity), unit: row.unitCode }
+    }))
+    setWeight(String(Math.round(template.ingredients.reduce((sum, ingredient) => sum + ingredient.quantity, 0))))
+    setError('')
+    setStep(1)
+  }
   const applySuggestion = (recipe: typeof suggested[number]) => {
     setName(recipe.title); setDescription(recipe.description)
     setRows(recipe.ingredients.map(food => { const item = eligibleIngredients.find(catalogItem => normalizeCatalogName(catalogItem.name) === normalizeCatalogName(food.name)); return { key: uid(), inventoryItemId: item?.id ?? '', name: item?.name ?? food.name, amount: String(food.amount), unit: food.unit } }))
@@ -282,19 +296,7 @@ export default function KitchenDishEditor({ school, role, value, initialTemplate
                 </button>)}
               </div>}
               {aiKey !== suggestionKey && aiSuggestions.length > 0 && <p className="dish-ai-notice">Bộ lọc đã thay đổi. Hãy yêu cầu AI gợi ý lại theo điều kiện mới.</p>}
-              {!aiSuggestions.length && starterSuggestions.length > 0 && <div className="dish-ai-static">
-                <small>Công thức mẫu có sẵn (không phải AI)</small>
-                <div className="dish-starter-list">{starterSuggestions.map(recipe => {
-                  const summary = analyzeRecipe(recipe.ingredients,ageBand,mealType)
-                  return <button key={recipe.id} className="dish-starter-card" type="button" onClick={() => applySuggestion(recipe)}>
-                    <span className="dish-starter-card-label"><Leaf size={14}/> CÔNG THỨC THAM KHẢO</span>
-                    <strong>{recipe.title}</strong><p>{recipe.description}</p>
-                    <small>{recipe.ingredients.length} nguyên liệu · {pretty(summary.energy)} kcal minh họa/suất</small>
-                    <span className="dish-starter-card-action">Dùng công thức mẫu <ArrowRight size={15}/></span>
-                  </button>
-                })}</div>
-              </div>}
-            </section><div className="dish-section-intro"><h3>Thông tin cơ bản</h3><p>Những thông tin Ban Giám hiệu sẽ thấy khi lựa chọn món đưa vào thực đơn.</p></div><div className="dish-fields">
+            </section><KitchenRecipeLibrary mealType={mealType} ageBand={ageBand} ingredientCatalog={ingredientCatalog} onSelect={applySavedTemplate}/><div className="dish-section-intro"><h3>Thông tin cơ bản</h3><p>Những thông tin Ban Giám hiệu sẽ thấy khi lựa chọn món đưa vào thực đơn.</p></div><div className="dish-fields">
             <label className="dish-field wide">Tên món <span>*</span><input autoFocus value={name} maxLength={120} onChange={e => setName(e.target.value)} placeholder="Ví dụ: Cơm gà rau củ, canh bí đỏ" /></label>
             <label className="dish-field">Bữa ăn <span>*</span><select value={mealType} onChange={e => setMealType(e.target.value as BoardingMealType)}>{mealTypeOptions.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
             <label className="dish-field">Nhóm lớp <span>*</span><select value={ageBand} onChange={e => setAgeBand(e.target.value as SchoolAgeBand)}>{AGE_BANDS.map(item => <option key={item.id} value={item.id}>{item.label}{item.id === 'GRADES_3_5' ? ' · dữ liệu cũ' : ''}</option>)}</select></label>
