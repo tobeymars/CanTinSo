@@ -424,7 +424,7 @@ export class MealPlansService {
     let excludedSelections = 0;
     for (const choice of plan.parentChoices) {
       const room = choice.student.classroom;
-      const match = /^(?:lớp\\s*)?(1[0-2]|[1-9])(?=[A-Za-zÀ-ỹ0-9.\\s-]|$)/iu.exec(room?.name?.trim() ?? '');
+      const match = /^(?:lớp\s*)?(1[0-2]|[1-9])(?=[A-Za-zÀ-ỹ0-9.\s-]|$)/iu.exec(room?.name?.trim() ?? '');
       const grade = room?.grade ?? (match ? Number(match[1]) : null);
       const groupCode = grade === 1 || grade === 2 ? 'GRADES_1_2'
         : grade === 3 || grade === 4 ? 'GRADES_3_4'
