@@ -703,3 +703,116 @@
   .real-demand-footer-actions{width:100%}
   .real-menu .real-demand-footer-actions .real-demand-confirm{flex:1}
 }
+
+
+/* Design-system colors for the kitchen registration dialog.
+   Use the same semantic tokens as the application (blue for primary actions,
+   green ONLY for successful/confirmed status), including dark theme. */
+.real-menu .real-demand-modal{
+  --rd-primary:var(--primary-dark,#0649a6);
+  --rd-primary-hover:var(--primary-hover,#054aa9);
+  --rd-heading:var(--heading,#063f99);
+  --rd-primary-soft:var(--primary-soft,#eaf2ff);
+  --rd-surface:var(--surface,#fff);
+  --rd-surface-alt:var(--surface-alt,#f5f8fc);
+  --rd-text:var(--text,#17233d);
+  --rd-border:var(--border,#e2e8f0);
+  --rd-success:var(--success,#1f7047);
+  --rd-success-soft:var(--success-soft,#e9f7ef);
+  color:var(--rd-text);
+  background:var(--rd-surface);
+  border-color:var(--rd-border);
+}
+.real-menu .real-demand-modal>header,
+.real-menu .real-demand-modal>footer{
+  background:var(--rd-surface);
+  border-color:var(--rd-border);
+}
+.real-menu .real-demand-modal>header>div>span,
+.real-menu .real-demand-modal>header h3{color:var(--rd-heading)}
+.real-menu .real-demand-modal>header p,
+.real-menu .real-demand-modal>footer>span{color:var(--rd-text);opacity:.7}
+.real-menu .real-demand-modal>header>button{
+  background:var(--rd-surface);
+  color:var(--rd-text);
+  border-color:var(--rd-border);
+}
+.real-menu .real-demand-body{background:var(--rd-surface)}
+.real-menu .real-demand-primary-stat{
+  background:var(--rd-primary-soft);
+  border-color:color-mix(in srgb,var(--rd-primary) 24%,var(--rd-border));
+}
+.real-menu .real-demand-primary-stat>small{color:var(--rd-heading)}
+.real-menu .real-demand-primary-stat>strong{color:var(--rd-primary)}
+.real-menu .real-demand-primary-stat>strong span{color:var(--rd-text)}
+.real-menu .real-demand-metrics>div{background:var(--rd-surface);border-color:var(--rd-border)}
+.real-menu .real-demand-metrics small{color:var(--rd-text);opacity:.65}
+.real-menu .real-demand-metrics strong{color:var(--rd-heading)}
+.real-menu .real-demand-deadline,
+.real-menu .real-demand-locked-time{color:var(--rd-text)}
+.real-menu .real-demand-deadline svg{color:var(--rd-primary)}
+.real-menu .real-demand-deadline strong{color:var(--rd-heading)}
+.real-menu .real-demand-locked-time svg{color:var(--rd-success)}
+.real-menu .real-demand-locked-time{color:var(--rd-success)}
+.real-menu .real-demand-state{background:var(--warning-soft,#fff3db);color:var(--warning,#9a620c)}
+.real-menu .real-demand-state.is-locked{background:var(--rd-success-soft);color:var(--rd-success)}
+.real-menu .real-demand-empty-note{background:var(--warning-soft,#fff3db);border-color:var(--rd-border);color:var(--warning,#9a620c)}
+.real-menu .real-demand-tabs{border-color:var(--rd-border)}
+.real-menu .real-demand-tabs button{color:var(--rd-text);opacity:.76}
+.real-menu .real-demand-tabs button:hover{background:var(--rd-surface-alt)}
+.real-menu .real-demand-tabs button.is-active{
+  opacity:1;
+  background:var(--rd-primary-soft);
+  color:var(--rd-primary);
+}
+.real-menu .real-demand-tabs button.is-active:after{background:var(--rd-primary)}
+.real-menu .real-demand-tabs button span{
+  color:var(--rd-text);
+  background:var(--rd-surface-alt);
+}
+.real-menu .real-demand-panel{background:var(--rd-surface);border-color:var(--rd-border)}
+.real-menu .real-demand-panel-toolbar,
+.real-menu .real-demand-footnote{border-color:var(--rd-border)}
+.real-menu .real-demand-search{border-color:var(--rd-border);background:var(--rd-surface);color:var(--rd-text)}
+.real-menu .real-demand-search:focus-within{
+  border-color:var(--rd-primary);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--rd-primary) 13%,transparent);
+}
+.real-menu .real-demand-search input{color:var(--rd-text)}
+.real-menu .real-demand-search input::placeholder{color:var(--rd-text);opacity:.55}
+.real-menu .real-demand-checkbox{color:var(--rd-text)}
+.real-menu .real-demand-checkbox input{accent-color:var(--rd-primary)}
+.real-menu .real-demand-table th{color:var(--rd-text);background:var(--rd-surface-alt);border-color:var(--rd-border)}
+.real-menu .real-demand-table td{color:var(--rd-text);border-color:var(--rd-border)}
+.real-menu .real-demand-table tbody tr:hover{background:var(--rd-primary-soft)}
+.real-menu .real-demand-index{background:var(--rd-primary-soft);color:var(--rd-primary)}
+.real-menu .real-demand-num strong{color:var(--rd-primary)}
+.real-menu .real-demand-num strong.is-zero{color:var(--rd-text);opacity:.5}
+.real-menu .real-demand-progress{background:var(--rd-surface-alt)}
+.real-menu .real-demand-progress span{background:var(--rd-primary)}
+.real-menu .real-demand-footnote{color:var(--rd-text);opacity:.7}
+.real-menu .real-demand-footer-actions .real-demand-confirm{
+  background:var(--rd-primary);
+  border-color:var(--rd-primary);
+  color:#fff;
+}
+.real-menu .real-demand-footer-actions .real-demand-confirm:hover:not(:disabled){
+  background:var(--rd-primary-hover);
+  border-color:var(--rd-primary-hover);
+  color:#fff;
+}
+.real-menu .real-demand-footer-actions .real-demand-confirm:disabled{
+  background:var(--rd-surface-alt);
+  color:var(--rd-text);
+  border-color:var(--rd-border);
+  opacity:.5;
+}
+.real-menu .real-demand-footer-actions .real-demand-close{
+  background:var(--rd-surface);
+  color:var(--rd-primary);
+  border-color:var(--rd-border);
+}
+.real-menu .real-demand-footer-actions .real-demand-close:hover:not(:disabled){
+  background:var(--rd-primary-soft);
+  border-color:var(--rd-primary);
+}
