@@ -6,7 +6,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 
 type PlanInput = {
   schoolId: string; serviceDate: string; mealType: 'BREAKFAST' | 'LUNCH' | 'DINNER' | 'SNACK';
-  ageGroups: Array<{ ageGroupId: string; plannedServings: number; notes?: string }>;
+  ageGroups: Array<{ ageGroupId: string; plannedServings?: number; notes?: string }>;
   items: Array<{ dishVersionId: string; mealSlot: string; sequence?: number; isDefault?: boolean; note?: string;
     portions?: Array<{ ageGroupId: string; portionFactor?: number; unitCode: string; overrideReason?: string }> }>;
 };
@@ -92,7 +92,8 @@ export class MealPlansService {
         revisions: { some: { status: 'APPROVED', ageGroups: { some: { ageGroupId: group.id } } } },
       },
       select: {
-        serviceDate: true, mealType: true,
+        id: true, serviceDate: true, mealType: true,
+        parentChoices: { where: { studentId }, select: { revisionItemId: true } },
         revisions: {
           where: { status: 'APPROVED', ageGroups: { some: { ageGroupId: group.id } } },
           orderBy: { revisionNo: 'desc' }, take: 1,
@@ -135,7 +136,9 @@ export class MealPlansService {
         return [{
           date: plan.serviceDate.toISOString().slice(0,10),
           mealType: plan.mealType,
-          plannedServings: revision.ageGroups[0]?.plannedServings ?? 0,
+          mealPlanId: plan.id,
+          selectedItemId: plan.parentChoices[0]?.revisionItemId ?? null,
+          plannedServings: 0,
           dishes: items.map(item => {
             const recipe = item.dishVersion.recipeSnapshot;
             const recipeData = recipe && typeof recipe === 'object' && !Array.isArray(recipe)
@@ -258,12 +261,19 @@ export class MealPlansService {
       !Array.isArray(body.ageGroups) || !body.ageGroups.length || !Array.isArray(body.items) || !body.items.length) {
       throw new BadRequestException('Thiếu trường, ngày phục vụ, loại bữa, nhóm tuổi hoặc món ăn.');
     }
-    if (body.ageGroups.some(x => !Number.isInteger(x.plannedServings) || x.plannedServings < 0) ||
+    if (body.items.length < 4 || body.items.length > 5 ||
       body.items.some(x => !x.dishVersionId || !x.mealSlot?.trim())) {
-      throw new BadRequestException('Số suất phải là số nguyên không âm; mỗi món phải có phiên bản và khung bữa.');
+      throw new BadRequestException('Bếp phải chọn 4–5 món khác nhau cho mỗi bữa; không cần khai báo số suất dự kiến.');
     }
     const date = new Date(`${body.serviceDate}T00:00:00.000Z`);
     if (Number.isNaN(date.getTime())) throw new BadRequestException('Ngày phục vụ không hợp lệ.');
+    // Menu for next calendar week or later; no retroactive menu publishing.
+    const now = new Date();
+    const vnDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+    const day = new Date(vnDay + 'T00:00:00.000Z');
+    const weekday = (day.getUTCDay() + 6) % 7;
+    day.setUTCDate(day.getUTCDate() - weekday + 7);
+    if (date < day) throw new BadRequestException('Thực đơn phải được lên trước cho tuần kế tiếp hoặc các tuần tương lai.');
     const kitchen = await this.prisma.kitchen.findFirst({
       where: { id: kitchenId, isActive: true },
       select: { type: true, schoolId: true },
@@ -288,30 +298,66 @@ export class MealPlansService {
     if (ageRows.length !== ageIds.length) throw new BadRequestException('Có nhóm tuổi không hợp lệ.');
     const versionIds = [...new Set(body.items.map(x => x.dishVersionId))];
     if (versionIds.length !== body.items.length) throw new BadRequestException('Không thêm trùng một phiên bản món vào cùng thực đơn.');
-    const approved = await this.prisma.dishVersion.findMany({
-      where: { id: { in: versionIds }, status: 'SUBMITTED', dish: { kitchenId }, approvals: { some: { schoolId: body.schoolId, status: 'APPROVED' } } },
-      select: { id: true },
+    const available = await this.prisma.dishVersion.findMany({
+      where: { id: { in: versionIds }, dish: { kitchenId, status: { not: 'ARCHIVED' } } },
+      select: { id: true, dishId: true },
     });
-    if (approved.length !== versionIds.length) throw new BadRequestException('Chỉ được lập thực đơn bằng món có phiên bản đã được trường này duyệt.');
+    if (available.length !== versionIds.length || new Set(available.map(item => item.dishId)).size !== versionIds.length)
+      throw new BadRequestException('Chỉ được chọn 4–5 món khác nhau thuộc thư viện của Bếp.');
     return this.prisma.$transaction(async tx => {
       const plan = await tx.mealPlan.upsert({
         where: { schoolId_serviceDate_mealType: { schoolId: body.schoolId, serviceDate: date, mealType: body.mealType } },
-        create: { schoolId: body.schoolId, kitchenId, serviceDate: date, mealType: body.mealType, servings: body.ageGroups.reduce((s,x)=>s+x.plannedServings,0), status: 'DRAFT' },
-        update: { kitchenId, servings: body.ageGroups.reduce((s,x)=>s+x.plannedServings,0), status: 'DRAFT' },
+        create: { schoolId: body.schoolId, kitchenId, serviceDate: date, mealType: body.mealType, servings: 0, status: 'APPROVED' },
+        update: { kitchenId, servings: 0, status: 'APPROVED' },
       });
       const latest = await tx.mealPlanRevision.findFirst({ where: { mealPlanId: plan.id }, orderBy: { revisionNo: 'desc' }, select: { revisionNo: true } });
       const revision = await tx.mealPlanRevision.create({
         data: {
-          mealPlanId: plan.id, revisionNo: (latest?.revisionNo ?? 0) + 1, proposedById: user.sub,
-          ageGroups: { create: body.ageGroups.map(x => ({ ageGroupId: x.ageGroupId, plannedServings: x.plannedServings, notes: x.notes?.trim() || null })) },
+          mealPlanId: plan.id, revisionNo: (latest?.revisionNo ?? 0) + 1, proposedById: user.sub, status: 'APPROVED', submittedAt: new Date(),
+          ageGroups: { create: body.ageGroups.map(x => ({ ageGroupId: x.ageGroupId, plannedServings: 0, notes: x.notes?.trim() || null })) },
           items: { create: body.items.map(x => ({ dishVersionId: x.dishVersionId, mealSlot: x.mealSlot.trim(), sequence: x.sequence ?? 0,
-            isDefault: x.isDefault ?? true, note: x.note?.trim() || null,
+            isDefault: false, note: x.note?.trim() || null,
             portions: x.portions?.length ? { create: x.portions.map(p => ({ ageGroupId: p.ageGroupId, portionFactor: p.portionFactor ?? 1, unitCode: p.unitCode, overrideReason: p.overrideReason?.trim() || null })) } : undefined,
           })) },
         },
         include: this.revisionInclude(),
       });
       return { ...revision, mealPlan: plan };
+    });
+  }
+
+  /** A guardian chooses one of the current published menu items for their own student. */
+  async chooseForStudent(user: AuthUser, input: { studentId: string; mealPlanId: string; revisionItemId: string }) {
+    if (user.role !== 'PARENT') throw new ForbiddenException('Chỉ phụ huynh được chọn món cho học sinh.');
+    if (![input?.studentId, input?.mealPlanId, input?.revisionItemId].every(value => typeof value === 'string' && /^[0-9a-f-]{36}$/i.test(value)))
+      throw new BadRequestException('Mã học sinh, thực đơn hoặc món ăn không hợp lệ.');
+    const linked = await this.prisma.studentGuardianLink.findFirst({
+      where: { guardianId: user.sub, studentId: input.studentId, student: { status: 'ACTIVE' } },
+      select: { student: { select: { schoolId: true } } },
+    });
+    if (!linked) throw new ForbiddenException('Học sinh không thuộc quyền quản lý của phụ huynh.');
+    const plan = await this.prisma.mealPlan.findFirst({
+      where: { id: input.mealPlanId, schoolId: linked.student.schoolId },
+      select: {
+        serviceDate: true,
+        revisions: {
+          where: { status: 'APPROVED' }, orderBy: { revisionNo: 'desc' }, take: 1,
+          select: { id: true, items: { select: { id: true } } },
+        },
+      },
+    });
+    if (!plan || !plan.revisions[0]) throw new NotFoundException('Chưa có thực đơn được công bố cho bữa này.');
+    const today = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit',
+    }).format(new Date());
+    if (plan.serviceDate.toISOString().slice(0, 10) <= today)
+      throw new BadRequestException('Chỉ được chọn món trước ngày phục vụ.');
+    if (!plan.revisions[0].items.some(item => item.id === input.revisionItemId))
+      throw new BadRequestException('Món đã chọn không thuộc thực đơn mới nhất của bữa này.');
+    return this.prisma.parentMealChoice.upsert({
+      where: { studentId_mealPlanId: { studentId: input.studentId, mealPlanId: input.mealPlanId } },
+      create: { studentId: input.studentId, mealPlanId: input.mealPlanId, revisionItemId: input.revisionItemId, recordedById: user.sub },
+      update: { revisionItemId: input.revisionItemId, recordedById: user.sub },
     });
   }
 
