@@ -664,11 +664,11 @@ model MealPlanRevisionAgeGroup {
 model MealServingLock {
   id         String   @id @default(uuid()) @db.Uuid
   mealPlanId String   @unique @map("meal_plan_id") @db.Uuid
-  lockedById String   @map("locked_by_id") @db.Uuid
+  lockedById String?  @map("locked_by_id") @db.Uuid
   lockedAt   DateTime @default(now()) @map("locked_at")
   snapshot   Json
   mealPlan   MealPlan @relation(fields: [mealPlanId], references: [id], onDelete: Restrict)
-  lockedBy   User @relation("MealServingLockActor", fields: [lockedById], references: [id], onDelete: Restrict)
+  lockedBy   User? @relation("MealServingLockActor", fields: [lockedById], references: [id], onDelete: Restrict)
 
   @@index([lockedAt])
   @@map("meal_serving_locks")
