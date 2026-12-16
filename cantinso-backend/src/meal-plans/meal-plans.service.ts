@@ -289,6 +289,7 @@ export class MealPlansService {
     const weekday = (day.getUTCDay() + 6) % 7;
     day.setUTCDate(day.getUTCDate() - weekday + 7);
     if (date < day) throw new BadRequestException('Thực đơn phải được lên trước cho tuần kế tiếp hoặc các tuần tương lai.');
+    if (!canChangeMealChoice(date)) throw new BadRequestException('Đã qua hạn đăng ký của bữa ăn này; không thể công bố hoặc đổi thực đơn lúc phụ huynh đã hết thời gian chọn món.');
     const kitchen = await this.prisma.kitchen.findFirst({
       where: { id: kitchenId, isActive: true },
       select: { type: true, schoolId: true },
