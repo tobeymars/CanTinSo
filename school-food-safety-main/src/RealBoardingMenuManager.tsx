@@ -118,7 +118,7 @@ export default function RealBoardingMenuManager({selectedDate,onSelectDate}:Prop
           </div>
         </div>
         <div className="real-demand-deadline"><Clock3 size={16}/><span>Hệ thống tự chốt: <strong>{new Date(demand.deadline).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'numeric'})}</strong></span></div>
-        {demand.locked&&demand.lock&&<div className="real-demand-locked-time"><CheckCircle2 size={15}/> Hệ thống đã chốt lúc {new Date(demand.lock.lockedAt).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</div>}
+        {demand.locked&&demand.lock&&<div className="real-demand-locked-time"><CheckCircle2 size={15}/> {demand.lock.lockedById?'Bếp đã chốt lúc':'Hệ thống tự động chốt lúc'} {new Date(demand.lock.lockedAt).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</div>}
         {demand.excludedSelections>0&&<div className="real-error" role="alert">{demand.excludedSelections} lượt chọn không hợp lệ đã được loại khỏi tổng số suất. Kiểm tra trước khi chốt.</div>}
         {!demand.locked&&demand.totalSelected===0&&<div className="real-demand-empty-note">Chưa có lượt chọn hợp lệ. Hệ thống không tự tạo suất dự phòng.</div>}
         <div className="real-demand-tabs" role="tablist" aria-label="Chi tiết đăng ký">
@@ -152,7 +152,7 @@ export default function RealBoardingMenuManager({selectedDate,onSelectDate}:Prop
           {demandTab==='dishes'&&<p className="real-demand-footnote">Mỗi học sinh chỉ được đăng ký một món cho một bữa ăn.</p>}
         </div>
       </div>}
-      <footer><span>{demand?.locked?'Hệ thống đã tự động chốt':demand?.canLock?'Đến hạn tự động chốt · đang đồng bộ':'Hệ thống tự chốt lúc 20:00 thứ Bảy trước tuần ăn'}</span>
+      <footer><span>{demand?.locked?(demand.lock?.lockedById?'Đã chốt thủ công trước đây':'Hệ thống đã tự động chốt'):demand?.canLock?'Đến hạn tự động chốt · đang đồng bộ':'Hệ thống tự chốt lúc 20:00 thứ Bảy trước tuần ăn'}</span>
         <div className="real-demand-footer-actions">
           
           <button type="button" className="real-demand-close" onClick={()=>setDemandOpen(false)} disabled={demandBusy}>Đóng</button>
