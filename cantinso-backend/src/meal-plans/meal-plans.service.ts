@@ -16,17 +16,25 @@ type PlanInput = {
 export class MealPlansService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(MealPlansService.name);
   private weeklyLockTimer?: ReturnType<typeof setInterval>;
+  private firstMinuteTimer?: ReturnType<typeof setTimeout>;
   private sweepInProgress = false;
 
   onModuleInit() {
-    // Run on startup (recovery after downtime) and once every minute.
+    // Run on startup (recovery after downtime), then align to wall-clock minute
+    // boundaries so Saturday 20:00 ICT is handled at 20:00:00, not a random offset.
     // Database UNIQUE(meal_plan_id) makes retries / multiple API replicas safe.
     void this.autoLockDuePlans();
-    this.weeklyLockTimer = setInterval(() => void this.autoLockDuePlans(), 60_000);
-    this.weeklyLockTimer.unref?.();
+    const delayToNextMinute = 60_000 - (Date.now() % 60_000);
+    this.firstMinuteTimer = setTimeout(() => {
+      void this.autoLockDuePlans();
+      this.weeklyLockTimer = setInterval(() => void this.autoLockDuePlans(), 60_000);
+      this.weeklyLockTimer.unref?.();
+    }, delayToNextMinute);
+    this.firstMinuteTimer.unref?.();
   }
 
   onModuleDestroy() {
+    if (this.firstMinuteTimer) clearTimeout(this.firstMinuteTimer);
     if (this.weeklyLockTimer) clearInterval(this.weeklyLockTimer);
   }
 
