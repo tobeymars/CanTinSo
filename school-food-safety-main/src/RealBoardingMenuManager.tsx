@@ -118,6 +118,8 @@ export default function RealBoardingMenuManager({selectedDate,onSelectDate}:Prop
           <p>Hạn chọn món: {new Date(demand.deadline).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</p>
           {demand.locked&&<p>Thời điểm Bếp chốt: {new Date(demand.lock!.lockedAt).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</p>}
           <small>{demand.note}</small>
+          {demand.excludedSelections>0&&<p role="alert" className="real-error">{demand.excludedSelections} lượt chọn cũ hoặc không xác định được nhóm lớp đã được loại khỏi số suất. Cần kiểm tra trước khi chốt.</p>}
+          {demand.totalSelected===0&&!demand.locked&&<p role="status" className="real-error">Chưa có phụ huynh nào chọn món hợp lệ. Không tự tạo suất dự phòng.</p>}
         </div>
         <div className="real-history-item">
           <strong>Số suất theo món</strong>
