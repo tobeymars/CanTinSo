@@ -6,7 +6,9 @@ import {
 } from "@nestjs/common";
 import { randomUUID } from "crypto";
 import DigestFetch from "digest-fetch";
+import { Observable, Subject, filter, interval, map, merge } from "rxjs";
 import { PrismaService } from "../prisma/prisma.service";
+import { NotificationsService } from "../notifications/notifications.service";
 
 type HikEvent = {
   employeeNoString?: string;
@@ -32,11 +34,15 @@ export class AttendanceService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(AttendanceService.name);
   private timer: NodeJS.Timeout | null = null;
   private polling = false;
+  private readonly updates = new Subject<string>();
 
   private readonly intervalMs = 5000;
   private readonly pageSize = 30;
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notifications: NotificationsService,
+  ) {}
 
   onModuleInit() {
     this.logger.log("Hikvision attendance polling started");
@@ -52,6 +58,18 @@ export class AttendanceService implements OnModuleInit, OnModuleDestroy {
       clearInterval(this.timer);
       this.timer = null;
     }
+  }
+
+  /** Push only a change signal. Detailed attendance records remain behind the
+   * school-scoped authenticated GET endpoint and are never sent in SSE. */
+  streamChanges(schoolId: string): Observable<{ data: { type: string } }> {
+    return merge(
+      this.updates.pipe(
+        filter(id => id === schoolId),
+        map(() => ({ data: { type: "changed" } })),
+      ),
+      interval(25000).pipe(map(() => ({ data: { type: "heartbeat" } }))),
+    );
   }
 
   private deviceConfig() {
@@ -157,11 +175,11 @@ export class AttendanceService implements OnModuleInit, OnModuleDestroy {
               schoolId: config.schoolId,
               code: event.employeeNoString,
             },
-            select: { id: true },
+            select: { id: true, name: true, status: true },
           });
 
           try {
-            await this.prisma.attendanceEvent.create({
+            const saved = await this.prisma.attendanceEvent.create({
               data: {
                 schoolId: config.schoolId,
                 studentId: student?.id ?? null,
@@ -177,6 +195,21 @@ export class AttendanceService implements OnModuleInit, OnModuleDestroy {
             });
 
             savedCount++;
+            this.updates.next(config.schoolId);
+            // The device poll covers overlapping two-minute windows. Only newly
+            // inserted facial-verification events may generate a notification.
+            // A valid, active student must have a school-verified guardian link.
+            if (student?.status === "ACTIVE" && this.isSuccessfulFaceAttendance(event)) {
+              try {
+                await this.notifyGuardiansForAttendance(
+                  student.id, student.name, config.schoolId, saved.id, occurredAt,
+                );
+              } catch (error) {
+                this.logger.error(
+                  `Không gửi được thông báo điểm danh cho học sinh ${student.id}: ${error instanceof Error ? error.message : String(error)}`,
+                );
+              }
+            }
           } catch (error) {
             // P2002: sự kiện đã được lưu trước đó.
             if (
@@ -202,6 +235,47 @@ export class AttendanceService implements OnModuleInit, OnModuleDestroy {
     } finally {
       this.polling = false;
     }
+  }
+
+  /**
+   * Hikvision access-control event 5/75 alone is not proof of face verification:
+   * require the device's reported face verification mode, and reject explicit
+   * failure statuses. Other, unknown verification modes are not announced.
+   */
+  private isSuccessfulFaceAttendance(event: HikEvent): boolean {
+    const mode = event.currentVerifyMode?.trim().toLowerCase() ?? "";
+    if (event.major !== 5 || event.minor !== 75 || !/face/.test(mode)) return false;
+    const status = event.attendanceStatus?.trim().toLowerCase() ?? "";
+    return !["failed", "failure", "invalid", "denied", "rejected", "error"].includes(status);
+  }
+
+  private async notifyGuardiansForAttendance(
+    studentId: string, studentName: string, schoolId: string,
+    attendanceId: string, occurredAt: Date,
+  ): Promise<void> {
+    const links = await this.prisma.studentGuardianLink.findMany({
+      where: {
+        studentId,
+        guardian: { role: "PARENT", isActive: true },
+      },
+      select: { guardianId: true },
+    });
+    if (!links.length) return;
+    const time = occurredAt.toLocaleString("vi-VN", {
+      timeZone: "Asia/Ho_Chi_Minh",
+      hour: "2-digit", minute: "2-digit",
+      day: "2-digit", month: "2-digit", year: "numeric",
+    });
+    const guardianIds = [...new Set(links.map(link => link.guardianId))];
+    await this.notifications.send(guardianIds.map(recipientId => ({
+      recipientId,
+      eventKey: `attendance-face:${attendanceId}:${recipientId}`,
+      kind: "STUDENT_FACE_ATTENDANCE",
+      title: "Con đã điểm danh tại nhà ăn",
+      body: `${studentName} đã điểm danh bằng khuôn mặt tại nhà ăn lúc ${time}.`,
+      schoolId,
+      targetPath: "/",
+    })));
   }
 
   async getEvents(schoolId: string, limit = 100) {

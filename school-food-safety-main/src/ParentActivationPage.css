@@ -1,0 +1,16 @@
+.parent-activation-page{min-height:100dvh;display:grid;place-items:center;background:linear-gradient(135deg,#eff6ff,#fff8e9);padding:24px}
+.parent-activation-card{width:min(100%,460px);background:#fff;color:#192c46;border-radius:22px;padding:34px;box-shadow:0 18px 60px #1636581a;display:grid;gap:15px}
+.parent-activation-symbol{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;color:#1459ad;background:#eaf3ff}
+.parent-activation-kicker{font-size:11px;letter-spacing:.12em;font-weight:800;color:#4771a0}
+.parent-activation-card h1{font-size:25px;margin:0;font-weight:800;letter-spacing:-.025em}
+.parent-activation-card p{margin:0;color:#617087;font-size:13px;line-height:1.7}
+.parent-activation-card form{display:grid;gap:15px;margin-top:8px}
+.parent-activation-card label{display:grid;gap:7px;font-size:13px;font-weight:700}
+.parent-activation-card input{border:1px solid #d7e1ee;border-radius:10px;padding:13px;font:inherit;outline:none}
+.parent-activation-card input:focus{border-color:#2469bc;box-shadow:0 0 0 3px #d9ecff}
+.parent-activation-primary{display:block;background:#1459ad;color:#fff;border:0;text-align:center;border-radius:11px;padding:13px;font-weight:750;text-decoration:none;cursor:pointer}
+.parent-activation-primary:disabled{opacity:.55}
+.parent-activation-card .parent-activation-error{color:#ad2626}
+.parent-activation-safety{display:flex;align-items:center;gap:8px;border-radius:10px;background:#f2f6fb;padding:11px;color:#60718a;font-size:11px;line-height:1.5}
+.parent-activation-success{color:#219354}
+@media(max-width:500px){.parent-activation-card{padding:24px}}

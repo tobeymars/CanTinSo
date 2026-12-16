@@ -59,9 +59,17 @@ import type { LucideIcon } from "lucide-react";
 import { demoData, demo, demoMealViewer, schools as demoSchools } from "./lib/data";
 import type { DayData, PublicInspection, School } from "./lib/data";
 import { centralKitchenRouteAccess, useUI } from "./lib/store";
+import { getManagedSchools, getMySchoolOverview, getMyAssignedSchool } from "./lib/usersApi";
+import { getStoredUser, getMyChildren } from "./lib/authApi";
+import { listMyFeedback } from "./lib/parentFeedbackApi";
+import { getParentOverviewDay } from "./lib/parentOverviewApi";
+import { getSupplyKitchens } from "./lib/supplyApi";
+import { fetchMyKitchenContext } from "./lib/myKitchenApi";
 import type { ViewRole } from "./lib/store";
 import "./App.css";
-import AuthGate from "./AuthGate";
+import AuthGate, { HeaderAccountMenu } from "./AuthGate";
+import { NotificationBell, NotificationsPanel } from "./NotificationsCenter";
+import MiniCalculator from "./MiniCalculator";
 import UserManagement from "./UserManagement";
 import MobileNavigation from "./MobileNavigation";
 import Select from "./components/ui/Select";
@@ -71,11 +79,15 @@ import ClickSpark from "./components/react-bits/ClickSpark";
 import { MealJourneyPanel, MealJourneyProgress } from "./MealJourney";
 import KitchenLegalDocuments from "./KitchenLegalDocuments";
 import SupervisionStatusPanel from "./SupervisionStatusPanel";
+import PublicInspectionWorkspace from "./PublicInspectionWorkspace";
 import SupervisionMealApproval from "./SupervisionMealApproval";
 import SupervisionJourneyActions from "./SupervisionJourneyActions";
-import { SUPERVISION_JOURNEY_EVENT, stagesForSchool } from "./lib/supervisionJourney";
+import SupervisionDateNotice, {todayInVietnam} from "./SupervisionDateNotice";
+import { isServerSupervisionScope, readServerSupervision, readSupervisionContext } from "./lib/supervisionApi";
+import { SUPERVISION_JOURNEY_EVENT, stagesForSchool, stageNames } from "./lib/supervisionJourney";
 import type { SupervisionMealType } from "./lib/supervisionStatus";
 import { compactDateLabel, weekDates, weekdayLabel } from "./lib/dates";
+import { calculateTransportMinutes } from "./lib/transportMetrics";
 import IngredientTraceDialog from "./IngredientTraceDialog";
 import type { IngredientPortion } from "./lib/data";
 import { BOARDING_MENU_STORAGE_KEY, PARENT_MEAL_CHOICES_KEY, PARENT_MEAL_CHOICES_EVENT } from "./lib/boardingMenu";
@@ -86,9 +98,21 @@ import "./components/react-bits/integration.css";
 const AdminPanel = lazy(() => import("./Admin"));
 const CanteenGallery = lazy(() => import("./CanteenGallery"));
 const PortionTracePage = lazy(() => import("./PortionTracePage"));
+const RealDishQrTracePage = lazy(() => import("./RealDishQrTracePage"));
 const BoardingMenuManager = lazy(() => import("./BoardingMenuManager"));
+const RealBoardingMenuManager = lazy(() => import("./RealBoardingMenuManager"));
+const ParentWeeklyMenu = lazy(() => import("./ParentWeeklyMenu"));
+const ParentSupervisionContent = lazy(() => import("./ParentSupervisionContent"));
 const KitchenDishCatalog = lazy(() => import("./KitchenDishCatalog"));
+const DishApprovalInbox = lazy(() => import("./DishApprovalInbox"));
 const FeedbackForm = lazy(() => import("./FeedbackForm"));
+const CentralKitchenManagementPanel = lazy(() => import("./CentralKitchenManagement"));
+const KitchenManagementPanel = lazy(() => import("./KitchenManagement"));
+const SchoolDashboard = lazy(() => import("./SchoolDashboard"));
+const CentralKitchenRoleDashboard = lazy(() => import("./CentralKitchenRoleDashboard"));
+const SchoolReceiverWorkspace = lazy(() => import("./SchoolReceiverWorkspace"));
+const WardApprovedDishes = lazy(() => import("./WardApprovedDishes"));
+const WardSchoolManagement = lazy(() => import("./WardSchoolManagement"));
 const roleLabels: Record<ViewRole, string> = {
   parent: "Phụ huynh",
   school_board: "Ban Giám hiệu",
@@ -109,6 +133,7 @@ const roleHomeHeadings: Record<Exclude<ViewRole, "parent">, string> = {
 const adminNavigation = [
   { path: "/", label: "Tổng quan điều hành", icon: House },
   { path: "/thuc-don", label: "Thực đơn & bữa ăn", icon: Utensils },
+  { path: "/duyet-mon", label: "Duyệt món từ bếp", icon: CookingPot },
   { path: "/giam-sat", label: "Giám sát & an toàn", icon: ShieldCheck },
   {
     path: "/ho-so-phap-ly",
@@ -220,7 +245,7 @@ type MealDayModal = "date" | "photo" | "meal";
 /** Bảng định lượng dùng đúng dữ liệu thực đơn của BGH (không tạo bộ dữ liệu DEMO riêng). */
 function MealPortionSummary({ data }: { data: DayData }) {
   const [activeIngredient, setActiveIngredient] =
-    useState<IngredientPortion | null>(null);
+    useState<{ ingredient: IngredientPortion; dishName: string } | null>(null);
   const number = (value: number) =>
     value.toLocaleString("vi-VN", { maximumFractionDigits: 2 });
   const quantity = (amount: number, unit: "g" | "ml") => {
@@ -244,7 +269,7 @@ function MealPortionSummary({ data }: { data: DayData }) {
             <h3>Nguyên liệu cho bữa ăn hôm nay</h3>
           </div>
         </div>
-        <span className="meal-portion-demo">DEMO · Ước tính</span>
+        
       </div>
       {data.dishDetails.length === 0 ? (
         <p className="meal-portion-empty">
@@ -287,7 +312,7 @@ function MealPortionSummary({ data }: { data: DayData }) {
                               <button
                                 type="button"
                                 className="meal-portion-ingredient-button"
-                                onClick={() => setActiveIngredient(ingredient)}
+                                onClick={() => setActiveIngredient({ ingredient, dishName: dish.name })}
                                 title={`Xem nguồn gốc ${ingredient.name}`}
                               >
                                 <FileSearch size={14} />
@@ -321,14 +346,15 @@ function MealPortionSummary({ data }: { data: DayData }) {
       )}
       {activeIngredient && (
         <IngredientTraceDialog
+          dishName={activeIngredient.dishName}
           record={{
-            name: activeIngredient.name,
-            inventoryItemId: activeIngredient.inventoryItemId,
-            amountPerServing: activeIngredient.amount,
-            unit: activeIngredient.unit,
-            supplier: activeIngredient.supplier ?? "",
-            lotCode: activeIngredient.lotCode ?? "",
-            origin: activeIngredient.origin ?? "",
+            name: activeIngredient.ingredient.name,
+            inventoryItemId: activeIngredient.ingredient.inventoryItemId,
+            amountPerServing: activeIngredient.ingredient.amount,
+            unit: activeIngredient.ingredient.unit,
+            supplier: activeIngredient.ingredient.supplier ?? "",
+            lotCode: activeIngredient.ingredient.lotCode ?? "",
+            origin: activeIngredient.ingredient.origin ?? "",
           }}
           onClose={() => setActiveIngredient(null)}
         />
@@ -368,8 +394,9 @@ function MealDayDetail({
     parentMealOptions[1]!;
   const readyEvent = data.events.find((event) => event.status === "READY");
   const readyPhoto = readyEvent?.confirmed ? readyEvent.photos[0] : undefined;
+  const realParent = getStoredUser()?.role === "PARENT";
   useEffect(() => {
-    if (!demo || school.mode !== "CENTRAL_KITCHEN" || !data.dishes.length) return;
+    if (!demo || isServerSupervisionScope({schoolId:school.id,serviceDate:date,mealType}) || school.mode !== "CENTRAL_KITCHEN" || !data.dishes.length) return;
     try {
       portionQrDemo.seedPublishedDemo({
         scope: portionQrDemo.scopeForSchool({
@@ -434,26 +461,30 @@ function MealDayDetail({
           aria-label={
             readyPhoto
               ? "Xem ảnh thực tế khi sẵn sàng phục vụ"
-              : "Xem ảnh minh họa bữa ăn"
+              : realParent ? "Chưa có ảnh thực tế được xác nhận" : "Xem ảnh minh họa bữa ăn"
           }
-          onClick={() => onOpen("photo")}
+          onClick={() => { if (!realParent || readyPhoto) onOpen("photo"); }}
+          disabled={realParent && !readyPhoto}
         >
-          <img
-            src={readyPhoto ?? data.photo}
-            onError={(event) => {
-              event.currentTarget.src = readyServingDemo;
-            }}
-            alt={
-              readyPhoto
-                ? "Ảnh mốc Sẵn sàng phục vụ đã công khai"
-                : "Ảnh minh họa bữa ăn DEMO"
-            }
-          />
+          {realParent && !readyPhoto ? (
+            <span className="meal-photo-real-empty">
+              <Utensils size={34} aria-hidden="true"/>
+              <strong>Chưa có ảnh bữa ăn được xác nhận</strong>
+            </span>
+          ) : (
+            <img
+              src={readyPhoto ?? data.photo}
+              onError={event => {
+                if (!realParent) event.currentTarget.src = readyServingDemo;
+              }}
+              alt={readyPhoto ? "Ảnh mốc Sẵn sàng phục vụ đã công khai" : "Ảnh minh họa bữa ăn"}
+            />
+          )}
           <span className={`photo-demo ${readyPhoto ? "actual" : ""}`}>
             <span />
             {readyPhoto
               ? `Ảnh thực tế khi sẵn sàng · ${readyEvent?.time}`
-              : "Ảnh minh họa DEMO · Chưa có ảnh xác minh"}
+              : realParent ? "Chưa có ảnh thực tế được xác nhận" : "Ảnh minh họa · Chưa có ảnh xác minh"}
           </span>
           <span className="photo-tag">
             <Utensils size={13} />{" "}
@@ -463,7 +494,7 @@ function MealDayDetail({
         <div className="meal-body">
           <div className="meal-summary">
             <div>
-              <span className="muted small-text">THỰC ĐƠN DỰ KIẾN</span>
+              <span className="muted small-text">{realParent ? "THỰC ĐƠN ĐÃ DUYỆT" : "THỰC ĐƠN DỰ KIẾN"}</span>
               <h3>
                 {data.dishDetails.length
                   ? "Ngon miệng, trọn yêu thương"
@@ -471,27 +502,25 @@ function MealDayDetail({
               </h3>
             </div>
             <Badge amber>
-              {mealType === "LUNCH"
-                ? readyEvent?.confirmed
-                  ? "Đã xác nhận"
-                  : "Đã báo cáo"
-                : "Kế hoạch DEMO"}
+              {realParent
+                ? readyEvent?.confirmed ? "Đã xác nhận" : data.dishDetails.length ? "Đã duyệt" : "Chưa cập nhật"
+                : mealType === "LUNCH" ? readyEvent?.confirmed ? "Đã xác nhận" : "Đã báo cáo" : "Kế hoạch"}
             </Badge>
           </div>
-          <div className="dish-list">
+          <div className="dish-list" aria-label="Danh sách món ăn trong thực đơn">
             {data.dishDetails.length === 0 && (
               <p className="empty-menu-note">
-                Ban Giám hiệu chưa lên thực đơn cho {mealOption.pill.toLocaleLowerCase("vi-VN")} ngày này.
+                {realParent ? "Chưa có thực đơn được duyệt" : "Ban Giám hiệu chưa lên thực đơn"} cho {mealOption.pill.toLocaleLowerCase("vi-VN")} ngày này.
               </p>
             )}
             {data.dishDetails.map((dish, i) => (
-              <div key={dish.name}>
-                <span className={`dish-dot dish-${i}`} />
-                <span>
-                  {dish.name}
-                  {dish.servingWeightGrams !== null && (
-                    <small>{dish.servingWeightGrams} g / suất</small>
-                  )}
+              <div className="dish-list-item" key={`${dish.name}-${i}`}>
+                <span className={`dish-dot dish-${i % 5}`} aria-hidden="true" />
+                <span className="dish-list-copy">
+                  <strong>{dish.name}</strong>
+                  <small>{dish.servingWeightGrams !== null
+                    ? `${dish.servingWeightGrams.toLocaleString("vi-VN")} g/suất`
+                    : "Chưa cập nhật định lượng"}</small>
                 </span>
               </div>
             ))}
@@ -500,7 +529,7 @@ function MealDayDetail({
             <span>
               <Clock3 size={15} />
               Số suất dự kiến{" "}
-              <strong>{data.servings.toLocaleString("vi-VN")}</strong>
+              <strong>{realParent && !data.dishes.length ? "—" : data.servings.toLocaleString("vi-VN")}</strong>
             </span>
             <span>
               <CookingPot size={15} />
@@ -592,7 +621,7 @@ function PublicInspectionCard({
   return (
     <section
       className="card detail-section public-inspection-card"
-      aria-label="Hồ sơ kiểm tra công khai DEMO"
+      aria-label="Hồ sơ kiểm tra công khai"
     >
       <div className="card-header">
         <div>
@@ -603,7 +632,7 @@ function PublicInspectionCard({
       </div>
       <article className="inspection-record">
         <div className="inspection-record-top">
-          <span className="inspection-demo-label">DEMO</span>
+          
           <span className="inspection-published">
             <CheckCircle2 size={14} />
             Đã chốt · Đã công khai
@@ -670,7 +699,7 @@ function PublicInspectionCard({
       <div className="privacy">
         <CircleHelp size={20} />
         <p>
-          Đây là dữ liệu minh họa, không phải biên bản thật. Kết quả chỉ phản
+          Thông tin tham khảo, không phải biên bản kiểm tra chính thức. Kết quả chỉ phản
           ánh phạm vi và thời điểm kiểm tra được nêu, không tự động chứng minh
           an toàn cho từng suất ăn.
         </p>
@@ -715,41 +744,69 @@ function SupervisionMealContent({
     title: string;
     description: string;
   } | null>(null);
-  const visibleStages = stagesForSchool(school.mode, role);
-  const visibleEvents = data.events.filter(event => visibleStages.some(stage => stage === event.status));
-  const readyEvent = data.events.find((event) => event.status === "READY");
+  const scope = {schoolId:school.id,serviceDate:date,mealType};
+  const serverMode = isServerSupervisionScope(scope);
+  const contextQuery = useQuery({queryKey:['supervision-context',school.id,date,mealType],queryFn:()=>readSupervisionContext(scope),enabled:serverMode});
+  const serverQuery = useQuery({queryKey:['supervision-server',school.id,date,mealType],queryFn:()=>readServerSupervision(scope),enabled:serverMode});
+  const effectiveSchool:School = serverMode ? {...school,mode:contextQuery.data?.kitchen?.type === 'CENTRAL' ? 'CENTRAL_KITCHEN' : 'ON_SITE'} : school;
+  const realEvents = Object.entries(serverQuery.data?.stages ?? {}).map(([status,item])=>({
+    status,label:stageNames[status as keyof typeof stageNames] ?? status,time:item.time??'',actor:item.actorRole==='SCHOOL_ADMIN'?'BGH':'Bếp',confirmed:!!item.confirmed,
+    photos:item.photos??[],hasReportedPhotos:(item.photos?.length??0)>0,
+  }));
+  // Thời gian thực từ giờ xuất bếp và giờ tiếp nhận của đúng trường/ngày/bữa.
+  // Không lấy thời điểm Ra món hay Sẵn sàng phục vụ để tính vận chuyển.
+  const transportDurationMinutes = serverMode && effectiveSchool.mode === 'CENTRAL_KITCHEN'
+    ? calculateTransportMinutes(
+        date,
+        serverQuery.data?.stages.DISPATCHED?.dispatch?.dispatchTime,
+        serverQuery.data?.stages.ARRIVED?.arrival?.arrivalTime,
+        serverQuery.data?.stages.DISPATCHED?.confirmed,
+        serverQuery.data?.stages.ARRIVED?.confirmed,
+      )
+    : null;
+  const effectiveData:DayData = serverMode ? {
+    ...data,servings:contextQuery.data?.menu?.servings??0,
+    dishes:contextQuery.data?.menu?.dishes.map(item=>item.name)??[],
+    dishDetails:[],events:realEvents,kitchen:contextQuery.data?.kitchen?.name??'Chưa phân công bếp',
+    photo:'',publicInspection:null,suppliers:0,transportDistanceKm:contextQuery.data?.transportDistanceKm??null,transportDurationMinutes,mealUseByAt:null,
+  } : data;
+  const visibleStages = stagesForSchool(effectiveSchool.mode, role);
+  const visibleEvents = effectiveData.events.filter(event => visibleStages.some(stage => stage === event.status));
+  const readyEvent = effectiveData.events.find((event) => event.status === "READY");
   const publishedPhoto = readyEvent?.confirmed ? readyEvent.photos[0] : undefined;
   const placeholderPhoto = mealType === "BREAKFAST" ? breakfastDemo : mealType === "SNACK" ? snackDemo : readyServingDemo;
   const mealLabel = mealType === "BREAKFAST" ? "bữa sáng" : mealType === "LUNCH" ? "bữa trưa" : "bữa xế";
   return (
     <>
+      {serverMode && (contextQuery.isLoading || serverQuery.isLoading) && <p className="muted" role="status">Đang tải thực đơn, kho và nhật ký từ hệ thống…</p>}
+      {serverMode && (contextQuery.isError || serverQuery.isError) && <p className="error" role="alert">Không đọc được dữ liệu giám sát từ máy chủ. Vui lòng thử lại.</p>}
       <section className="supervision-meal-overview" aria-label={`Tổng quan giám sát ${mealLabel}`}>
-        <div><small>Suất dự kiến · {mealLabel}</small><strong>{data.servings.toLocaleString("vi-VN")}</strong></div>
-        <div><small>Món trong thực đơn</small><strong>{data.dishes.length.toLocaleString("vi-VN")}</strong></div>
+        <div><small>Suất dự kiến · {mealLabel}</small><strong>{effectiveData.servings.toLocaleString("vi-VN")}</strong></div>
+        <div><small>Món trong thực đơn</small><strong>{effectiveData.dishes.length.toLocaleString("vi-VN")}</strong></div>
         <div><small>Mốc vận hành xác nhận</small><strong>{visibleEvents.filter(event => event.confirmed).length}/{visibleEvents.length}</strong></div>
-        <div><small>Hồ sơ kiểm tra công khai</small><strong>{data.publicInspection ? "Có hồ sơ tham khảo" : "Chưa có hồ sơ theo bữa"}</strong></div>
+        <div><small>Hồ sơ kiểm tra công khai</small><strong>{effectiveData.publicInspection ? "Có hồ sơ tham khảo" : "Chưa có hồ sơ theo bữa"}</strong></div>
       </section>
-      <SupervisionStatusPanel school={school} date={date} mealType={mealType} role={role} />
-      <SupervisionJourneyActions school={school} date={date} mealType={mealType} data={data} role={role} />
-      <SupervisionMealApproval school={school} date={date} mealType={mealType} role={role} />
+      <SupervisionStatusPanel school={effectiveSchool} date={date} mealType={mealType} role={role} />
+      <SupervisionJourneyActions school={effectiveSchool} date={date} mealType={mealType} data={effectiveData} role={role} />
+      <SupervisionMealApproval school={effectiveSchool} date={date} mealType={mealType} role={role} />
       <div className="content-grid">
         <MealJourneyPanel
-          school={school}
+          school={effectiveSchool}
           serviceDate={date}
           mealType={mealType}
-          data={data}
+          data={effectiveData}
           role={role}
           onReadyPhotoClick={() =>
             setPhotoPreview({
               url: publishedPhoto ?? placeholderPhoto,
               title: `Ảnh bước Sẵn sàng phục vụ · ${mealLabel}`,
               description: publishedPhoto
-                ? "Ảnh được ghi nhận và đã công khai trong chế độ DEMO."
-                : "Ảnh minh họa DEMO; chưa có ảnh thực tế được duyệt công khai.",
+                ? "Ảnh đã được ghi nhận và công khai."
+                : "Ảnh minh họa; chưa có ảnh thực tế được duyệt công khai.",
             })
           }
         />
-        <PublicInspectionCard inspection={data.publicInspection} mealType={mealType} />
+        {serverMode ? <PublicInspectionWorkspace scope={scope} /> : <PublicInspectionCard inspection={effectiveData.publicInspection} mealType={mealType} />}
       </div>
       {photoPreview && (
         <Dialog title={photoPreview.title} close={() => setPhotoPreview(null)}>
@@ -763,6 +820,12 @@ function SupervisionMealContent({
       )}
     </>
   );
+}
+/** Empty authenticated day: server-backed supervision loads the actual meal and events.
+ * This placeholder deliberately has no demo dishes, photos or stage history. */
+function emptyRealSupervisionDay(serviceDate: string, mealType: SupervisionMealType): DayData {
+  return {serviceDate,mealType,servings:0,suppliers:0,dishes:[],dishDetails:[],events:[],kitchen:'',
+    photo:'',updatedAt:'',transportDistanceKm:null,transportDurationMinutes:null,publicInspection:null,mealUseByAt:null};
 }
 /** Phạm vi dữ liệu luôn là (trường, ngày, bữa), không phụ thuộc vai trò. */
 function SupervisionSection({
@@ -788,7 +851,7 @@ function SupervisionSection({
         <div>
           <span className="section-kicker">GIÁM SÁT AN TOÀN THEO TỪNG BỮA</span>
           <h2 id="supervision-meal-title">Giám sát & an toàn · {mealLabel}</h2>
-          <p>Nhật ký, ảnh đã duyệt, QR món ăn và hồ sơ kiểm tra riêng cho mỗi bữa. Mọi vai trò xem cùng nguồn dữ liệu công khai.</p>
+          <p><strong>Ngày phục vụ: {new Date(date+'T12:00:00').toLocaleDateString('vi-VN')}</strong> · Nhật ký, ảnh đã duyệt, QR món ăn và hồ sơ kiểm tra riêng cho mỗi bữa.</p>
         </div>
         <div className="supervision-meal-selector">
           <span className="supervision-meal-selector-label">CHỌN BỮA TRONG NGÀY</span>
@@ -799,9 +862,11 @@ function SupervisionSection({
               const dishNames = meal?.dishes.join(", ");
               const summary = dailyMenuError
                 ? "Chưa tải được thực đơn"
-                : dailyMenuLoading || !dailyMenu
-                  ? "Đang tải thực đơn…"
-                  : dishNames || "Chưa cập nhật món";
+                : isServerSupervisionScope({schoolId:school.id,serviceDate:date,mealType:option.value})
+                  ? getStoredUser()?.role === 'PARENT' ? 'Xem dữ liệu giám sát công khai' : "Xem thực đơn được duyệt"
+                  : dailyMenuLoading || !dailyMenu
+                    ? "Đang tải thực đơn…"
+                    : dishNames || "Chưa cập nhật món";
               return (
                 <button
                   type="button"
@@ -820,7 +885,12 @@ function SupervisionSection({
           </div>
         </div>
       </section>
-      {error ? (
+      <SupervisionDateNotice date={date} serverMode={isServerSupervisionScope({schoolId:school.id,serviceDate:date,mealType})}/>
+      {getStoredUser()?.role === 'PARENT' ? (
+        <Suspense fallback={<div className="loading-grid" role="status" aria-label="Đang tải giám sát công khai"><div className="skeleton"/></div>}>
+          <ParentSupervisionContent school={school} date={date} mealType={mealType}/>
+        </Suspense>
+      ) : error ? (
         <div className="error-panel" role="alert"><strong>Chưa tải được giám sát {mealLabel}</strong><p>Không sử dụng dữ liệu của bữa khác để thay thế.</p><button type="button" className="outline" onClick={onRetry}>Thử lại</button></div>
       ) : loading || !data ? (
         <div className="loading-grid" role="status" aria-label={`Đang tải giám sát ${mealLabel}`}><div className="skeleton"/><div className="skeleton"/></div>
@@ -918,10 +988,7 @@ function Login({ close }: { close: () => void }) {
           </button>
         ))}
       </div>
-      <p className="demo-note">
-        DEMO · Thao tác chỉ lưu trên trình duyệt hiện tại, không gửi tới đơn vị
-        thật.
-      </p>
+
     </Dialog>
   );
 }
@@ -932,7 +999,13 @@ function Shell() {
   const reducedMotion = useReducedMotionPreference();
   const [drawer, setDrawer] = useState(false);
   const [modal, setModal] = useState<string | null>(null);
-  const [dark, setDark] = useState(false);
+  const [dark, setDark] = useState(() => {
+    try {
+      const saved = localStorage.getItem("cantinso-theme");
+      return saved === "dark" ? true : saved === "light" ? false :
+        window.matchMedia("(prefers-color-scheme: dark)").matches;
+    } catch { return false; }
+  });
   const [search, setSearch] = useState("");
   const [parentMealType, setParentMealType] =
     useState<BoardingMealType>("LUNCH");
@@ -971,44 +1044,133 @@ function Shell() {
     };
   }, [queryClient]);
   const week = weekDates(date);
+  const isWardWorkspace = role === "culture_social_office";
+  const storedUser = getStoredUser();
+  const isAuthenticatedWorkspace = !!storedUser;
+  // The bundled demo starts on 17/10/2026; real accounts must not inherit that historical date.
+  useEffect(() => {
+    if (isAuthenticatedWorkspace && date === "2026-10-17") {
+      setDate(todayInVietnam());
+    }
+  }, [isAuthenticatedWorkspace, date, setDate]);
+  const isRealParent = storedUser?.role === "PARENT";
+  const isRealSchoolAdmin = storedUser?.role === "SCHOOL_ADMIN";
+  const schoolWarehouseQuery=useQuery({queryKey:["school-owned-warehouse"],queryFn:getSupplyKitchens,enabled:isRealSchoolAdmin});
+  const schoolHasOwnKitchen=!!schoolWarehouseQuery.data?.some(k=>k.type==="SCHOOL");
+  const isRealCentralKitchen = storedUser?.role === "CENTRAL_KITCHEN" && !!storedUser?.kitchenId;
+  const isRealOnSiteKitchen = storedUser?.role === "SCHOOL_KITCHEN" && !!storedUser?.kitchenId;
+  const isRealKitchenAccount = (storedUser?.role === "CENTRAL_KITCHEN" || storedUser?.role === "SCHOOL_KITCHEN") && !!storedUser?.kitchenId;
+  const realKitchenQuery = useQuery({ queryKey: ["my-kitchen-context"], queryFn: fetchMyKitchenContext, enabled: isRealKitchenAccount });
+  // SCHOOL_KITCHEN without kitchenId is school-side meal receiving staff, not a kitchen operator.
+  const isSchoolKitchenReceiver = storedUser?.role === "SCHOOL_KITCHEN" && !storedUser.kitchenId;
   const schoolQuery = useQuery({
-    queryKey: ["schools"],
-    queryFn: demoData.schools,
+    queryKey: ["schools", isWardWorkspace ? "ward-scoped" : isRealSchoolAdmin ? "school-account" : isSchoolKitchenReceiver ? "receiver-account" : isRealOnSiteKitchen ? "on-site-kitchen-account" : isRealParent ? "parent-linked-schools" : "demo", isRealSchoolAdmin ? date : isRealParent ? storedUser?.id : ""],
+    queryFn: async (): Promise<School[]> => {
+      if (isRealParent) {
+        const children = await getMyChildren();
+        const scoped = new Map<string,School>();
+        for (const child of children) scoped.set(child.school.id,{
+          id:child.school.id,name:child.school.name,
+          address:child.school.address??'Chưa cập nhật địa chỉ',
+          mode:child.school.mode,
+        });
+        return [...scoped.values()];
+      }
+      if (isWardWorkspace) {
+        // UBND_ADMIN chỉ nhận danh sách trường thuộc wardId của tài khoản.
+        const rows = await getManagedSchools();
+        return rows.map((item) => ({
+          id: item.id,
+          name: item.name,
+          address: item.address ?? item.ward?.name ?? "Chưa cập nhật địa chỉ",
+          mode: "ON_SITE",
+        }));
+      }
+      if (isSchoolKitchenReceiver || isRealOnSiteKitchen) {
+        // Tài khoản bếp tại trường chỉ xem trường được gán trong JWT, không dùng trường mẫu.
+        const assigned = await getMyAssignedSchool();
+        return [{id: assigned.id,name: assigned.name,address: assigned.address ?? assigned.ward?.name ?? "Chưa cập nhật địa chỉ",mode: isRealOnSiteKitchen ? "ON_SITE" : "CENTRAL_KITCHEN"}];
+      }
+      if (isRealSchoolAdmin) {
+        // BGH không dùng danh sách trường mẫu; backend tự giới hạn theo schoolId của JWT.
+        const overview = await getMySchoolOverview(date);
+        return [{
+          id: overview.school.id,
+          name: overview.school.name,
+          address: overview.school.ward?.name ?? "Chưa xác định phường",
+          mode: "ON_SITE",
+        }];
+      }
+      return demoData.schools();
+    },
   });
-  const allSchools = schoolQuery.data ?? demoSchools;
-  const availableSchools = allSchools;
+  const centralKitchenSchools: School[] = (realKitchenQuery.data?.kitchen.schools ?? []).map((item) => ({
+    id: item.school.id,
+    name: item.school.name,
+    address: "Trường được phân công phục vụ",
+    mode: "CENTRAL_KITCHEN",
+  }));
+  const availableSchools = isRealParent || isWardWorkspace || isRealSchoolAdmin || isSchoolKitchenReceiver || isRealOnSiteKitchen
+    ? (schoolQuery.data ?? [])
+    : isRealCentralKitchen
+      ? centralKitchenSchools
+      : (schoolQuery.data ?? demoSchools);
+  useEffect(() => {
+    if (isRealCentralKitchen) {
+      if (realKitchenQuery.isSuccess && !centralKitchenSchools.some((item) => item.id === schoolId) && centralKitchenSchools[0]) {
+        setSchool(centralKitchenSchools[0].id);
+      }
+      return;
+    }
+    if ((!isRealParent && !isWardWorkspace && !isRealSchoolAdmin && !isSchoolKitchenReceiver && !isRealOnSiteKitchen) || !schoolQuery.data) return;
+    if (!schoolQuery.data.some((item) => item.id === schoolId)) {
+      if (schoolQuery.data[0]) setSchool(schoolQuery.data[0].id);
+    }
+  }, [isRealParent, isWardWorkspace, isRealSchoolAdmin, isSchoolKitchenReceiver, isRealOnSiteKitchen, isRealCentralKitchen, schoolQuery.data, realKitchenQuery.isSuccess, centralKitchenSchools, schoolId, setSchool]);
   const school =
     availableSchools.find((s) => s.id === schoolId) ??
     availableSchools[0] ??
-    demoSchools[0]!;
+    (isRealParent || isWardWorkspace || isRealSchoolAdmin || isSchoolKitchenReceiver || isRealOnSiteKitchen
+      ? { id: "", name: schoolQuery.isError ? "Không tải được trường của tài khoản" : isRealParent && schoolQuery.isSuccess && !schoolQuery.data?.length ? "Chưa có học sinh được liên kết" : "Đang tải trường được gán…", address: "", mode: "ON_SITE" as const }
+      : isRealCentralKitchen
+        ? { id: "", name: realKitchenQuery.isError ? "Không tải được trường được phân công" : "Chưa có trường được phân công", address: "", mode: "CENTRAL_KITCHEN" as const }
+        : demoSchools[0]!);
   // Bản công khai của phụ huynh là nguồn đọc chuẩn cho cả năm vai trò, bao gồm quy tắc chỉ hiện ảnh đã duyệt.
   const query = useQuery({
-    queryKey: ["day", school.id, date, role === "parent" ? "parent" : role === "culture_social_office" ? "supervisor" : "shared"],
-    queryFn: () => demoData.day(school, date,
-      role === "parent" || role === "culture_social_office" ? demoMealViewer(role, school) : undefined),
-    enabled: !!schoolQuery.data,
+    queryKey: ["day", school.id, date, role === "parent" ? (isRealParent ? storedUser?.id : "parent") : role === "culture_social_office" ? "supervisor" : "shared", isRealParent ? location.pathname : ""],
+    queryFn: () => isRealParent
+      ? (["/", "/bua-an"].includes(location.pathname)
+          ? getParentOverviewDay(school.id, date, 'LUNCH')
+          : Promise.resolve(emptyRealSupervisionDay(date, 'LUNCH')))
+      : demoData.day(school, date,
+        role === "parent" || role === "culture_social_office" ? demoMealViewer(role, school) : undefined),
+    enabled: !!school.id && !!schoolQuery.data && !isRealSchoolAdmin && !isSchoolKitchenReceiver,
+    refetchInterval: isRealParent && ["/", "/bua-an"].includes(location.pathname) ? 20000 : false,
   });
   const parentMealQuery = useQuery({
     queryKey: ["parent-meal-day", school.id, date, parentMealType],
-    queryFn: () => demoData.day(school, date, demoMealViewer("parent", school), parentMealType),
+    queryFn: () => isRealParent
+      ? getParentOverviewDay(school.id, date, parentMealType)
+      : demoData.day(school, date, demoMealViewer("parent", school), parentMealType),
     enabled:
       role === "parent" &&
       ["/", "/bua-an"].includes(location.pathname) &&
       parentMealType !== "LUNCH" &&
-      !!schoolQuery.data,
+      !!schoolQuery.data && !!school.id,
+    refetchInterval: isRealParent ? 20000 : false,
   });
   const supervisionMealQuery = useQuery({
     queryKey: ["supervision-meal-day", school.id, date, supervisionMealType],
     queryFn: () => demoData.day(school, date, undefined, supervisionMealType),
     enabled:
       location.pathname === "/giam-sat" &&
-      !!schoolQuery.data,
+      !!schoolQuery.data && !isRealParent && !isSchoolKitchenReceiver && !isRealOnSiteKitchen && !isRealCentralKitchen,
   });
   const supervisionDailyMenuQuery = useQuery({
     queryKey: ["supervision-daily-menu", school.id, date],
     queryFn: () => Promise.all(parentMealOptions.map(option =>
       demoData.day(school, date, demoMealViewer("parent", school), option.value))),
-    enabled: location.pathname === "/giam-sat" && !!schoolQuery.data,
+    enabled: location.pathname === "/giam-sat" && !!schoolQuery.data && !isRealParent && !isSchoolKitchenReceiver && !isRealOnSiteKitchen && !isRealCentralKitchen,
   });
   /** Vai trò tác nghiệp và phụ huynh dùng chung cấu trúc bảng; chế độ công khai chỉ đọc dữ liệu được phép hiển thị. */
   const sharedAdminArea =
@@ -1024,22 +1186,27 @@ function Shell() {
         })),
       ),
     enabled:
-      role === "parent" &&
+      role === "parent" && !isRealParent &&
       location.pathname === "/bua-an" &&
       !!schoolQuery.data,
   });
   const feedback = useQuery({
-    queryKey: ["feedback"],
-    queryFn: demoData.feedback,
+    queryKey: isRealParent ? ["parent-feedback", storedUser?.id] : ["feedback"],
+    queryFn: () => isRealParent ? listMyFeedback() : demoData.feedback(),
     enabled: location.pathname === "/phan-anh",
+    refetchInterval: isRealParent ? 15000 : false,
   });
   const data = query.data;
   const supervisionData = supervisionMealQuery.data;
   const parentMealData =
     parentMealType === "LUNCH" ? data : parentMealQuery.data;
+  const selectedDayData = isRealParent ? parentMealData : data;
   const parentReadyEvent = parentMealData?.events.find(event => event.status === "READY");
   const parentReadyPhoto = parentReadyEvent?.confirmed ? parentReadyEvent.photos[0] : undefined;
+  const isWardAdminAccount = getStoredUser()?.role === "UBND_ADMIN";
   const adminNav = adminNavigation.filter((item) => {
+    if (isRealSchoolAdmin && !schoolHasOwnKitchen && (item.path === "/quan-ly-kho" || item.path === "/nha-cung-cap")) return false;
+    if (item.path === "/duyet-mon" && role !== "school_board") return false;
     if (item.path === "/quan-ly-hoc-sinh" && role !== "school_board") return false;
     if (item.path === "/quan-ly-tai-khoan" && role !== "school_board") return false;
     if (role !== "central_kitchen") return true;
@@ -1051,7 +1218,9 @@ function Shell() {
     role === "parent"
       ? navigation
       : role === "culture_social_office"
-        ? adminNav
+        ? [...adminNav, ...(role === "culture_social_office" ? [{ path: "/mon-da-duyet", label: "Món ăn trường đã duyệt", icon: ShieldCheck }, ...(isWardAdminAccount ? [{ path: "/quan-ly-truong", label: "Quản lý trường học", icon: SchoolIcon }, { path: "/quan-ly-bep-trung-tam", label: "Quản lý bếp trung tâm", icon: CookingPot }] : [])] : [])]
+        : role === "school_board" && getStoredUser()?.role === "SCHOOL_ADMIN"
+          ? [...adminNav, { path: "/quan-ly-bep", label: "Quản lý bếp", icon: CookingPot }]
         : role === "school_kitchen"
           ? [...adminNav.slice(0, 2), { path: "/tao-mon", label: "Tạo món & dinh dưỡng", icon: CookingPot }, ...adminNav.slice(2)]
           : role === "central_kitchen" && centralKitchenRouteAccess[kitchenRole].includes("/tao-mon")
@@ -1068,6 +1237,7 @@ function Shell() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
+    try { localStorage.setItem("cantinso-theme", dark ? "dark" : "light"); } catch { /* Browser storage may be unavailable. */ }
   }, [dark]);
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -1101,7 +1271,7 @@ function Shell() {
           </div>
         }
       >
-        <PortionTracePage token={portionToken} />
+        {/^[A-Za-z0-9_-]{32}$/.test(portionToken) ? <RealDishQrTracePage token={portionToken} /> : <PortionTracePage token={portionToken} />}
       </Suspense>
     );
   // Không cho mở màn hình đã bị loại bỏ bằng URL nhập trực tiếp.
@@ -1141,7 +1311,7 @@ function Shell() {
             <small>
               {role === "parent"
                 ? "Đồng hành cùng nhà trường"
-                : "Không gian làm việc DEMO"}
+                : isRealSchoolAdmin ? "Quản lý trường được phân công" : isAuthenticatedWorkspace ? "Không gian quản lý" : "Không gian làm việc"}
             </small>
           </div>
           <span className="small-dot" />
@@ -1185,14 +1355,13 @@ function Shell() {
             Trung tâm hỗ trợ
             <ArrowRight size={15} />
           </button>
-          <button className="profile" onClick={() => setModal("login")}>
-            <span className="avatar">PH</span>
-            <span>
-              {displayRole}
-              <small>Chuyển không gian DEMO</small>
-            </span>
-            <LogIn size={17} />
-          </button>
+          {!isAuthenticatedWorkspace && (
+            <button className="profile" onClick={() => setModal("login")}>
+              <span className="avatar">PH</span>
+              <span>{displayRole}<small>Chuyển không gian</small></span>
+              <LogIn size={17} />
+            </button>
+          )}
         </div>
       </aside>
       <div className="main-wrap">
@@ -1223,9 +1392,9 @@ function Shell() {
             </div>
           </div>
           <div className="top-actions">
-            {demo && <span className="demo-pill">BẢN DEMO</span>}
+            
             <button
-              aria-label="Tìm kiếm trường"
+              aria-label="Tìm kiếm"
               className="icon-button"
               onClick={() => setModal("search")}
             >
@@ -1238,22 +1407,14 @@ function Shell() {
             >
               {dark ? <Sun size={19} /> : <Moon size={19} />}
             </button>
-            <button
-              className="icon-button notification-button"
-              aria-label="Thông báo"
-              onClick={() => setModal("notifications")}
-            >
-              <Bell size={19} />
-              <i />
-            </button>
+            <MiniCalculator />
+            {isAuthenticatedWorkspace
+              ? <NotificationBell onOpen={() => setModal("notifications")} />
+              : <button className="icon-button notification-button" aria-label="Thông báo" onClick={() => setModal("notifications")}><Bell size={19}/></button>}
             <span className="top-divider" />
-            <button
-              className="avatar small"
-              aria-label="Chuyển không gian làm việc"
-              onClick={() => setModal("login")}
-            >
-              PH
-            </button>
+            {storedUser
+              ? <HeaderAccountMenu roleLabel={displayRole}/>
+              : <button type="button" className="avatar small" aria-label="Chuyển không gian làm việc" onClick={() => setModal("login")}>PH</button>}
           </div>
         </header>
         <main id="main">
@@ -1297,7 +1458,7 @@ function Shell() {
               <h1>{location.pathname === "/" ? homeHeading : current.label}</h1>
               <p>
                 {role !== "parent"
-                  ? "Theo dõi, phối hợp và quản lý hoạt động bữa ăn trong không gian minh họa."
+                  ? (isWardAdminAccount && location.pathname === "/phan-anh" ? "Theo dõi phản ánh và phản hồi của Ban Giám hiệu từ dữ liệu thực tế của các trường thuộc phường." : isWardAdminAccount && location.pathname === "/bao-cao" ? "Theo dõi thực đơn, suất ăn và tiến trình phục vụ từ dữ liệu thực tế của các trường thuộc phường." : isRealSchoolAdmin || isSchoolKitchenReceiver ? "Theo dõi dữ liệu bữa ăn và tiếp nhận thực tế của trường được gán." : "Theo dõi, phối hợp và quản lý hoạt động bữa ăn trong không gian minh họa.")
                   : location.pathname === "/"
                     ? "Cùng nhà trường chăm chút từng bữa ăn, đồng hành cùng con khôn lớn."
                     : "Thông tin minh bạch, cập nhật từ nhà trường và đơn vị phụ trách."}
@@ -1317,7 +1478,7 @@ function Shell() {
             </button>
           </div>
           <SpotlightCard
-            className="school-hero"
+            className={`school-hero${isRealKitchenAccount ? " kitchen-school-hero" : ""}`}
             spotlightColor="#e4bc70"
             intensity={0.3}
             spotlightSize={300}
@@ -1329,30 +1490,68 @@ function Shell() {
             <div className="hero-content">
               <span className="hero-eyebrow">
                 <SchoolIcon size={15} />{" "}
-                {role === "parent"
-                  ? "NGÔI TRƯỜNG CỦA CON"
-                  : role === "culture_social_office"
-                    ? "TRƯỜNG ĐANG THEO DÕI"
-                    : "PHẠM VI NHÀ TRƯỜNG"}
+                {role === "parent" ? "NGÔI TRƯỜNG CỦA CON" : role === "culture_social_office" ? "TRƯỜNG ĐANG THEO DÕI" : isRealKitchenAccount ? "PHẠM VI BẾP ĐƯỢC PHÂN CÔNG" : "PHẠM VI NHÀ TRƯỜNG"}
               </span>
-              <div className="school-picker">
-                <Select
-                  label="Chọn trường"
-                  variant="hero"
-                  value={school.id}
-                  onValueChange={setSchool}
-                  options={availableSchools.map((s) => ({
-                    value: s.id,
-                    label: s.name,
-                    description: s.address,
-                  }))}
-                />
-              </div>
-              <p className="hero-address">{school.address}</p>
+              {isRealSchoolAdmin || isSchoolKitchenReceiver ? (
+                <div className="school-picker school-picker-locked">
+                  <strong>{school.name}</strong>
+                  <span><ShieldCheck size={14} /> Trường được phân công</span>
+                </div>
+              ) : isRealKitchenAccount ? (
+                <div className="kitchen-school-context">
+                  <div className="kitchen-school-identity">
+                    <span className="kitchen-school-caption">BẾP ĐANG ĐĂNG NHẬP</span>
+                    <strong className="kitchen-school-name">{realKitchenQuery.data?.kitchen.name ?? (realKitchenQuery.isLoading ? "Đang tải thông tin bếp…" : "Không tải được thông tin bếp")}</strong>
+                    <span className="kitchen-school-verified"><ShieldCheck size={15} /> Bếp theo tài khoản đăng nhập</span>
+                  </div>
+                  {isRealCentralKitchen && (
+                    <div className="kitchen-school-assignment">
+                      <span className="kitchen-school-caption">TRƯỜNG ĐANG PHỤC VỤ</span>
+                      {centralKitchenSchools.length > 0 ? (
+                        <>
+                          <Select
+                            label="Chọn trường đang phục vụ"
+                            className="kitchen-school-select"
+                            variant="hero"
+                            value={school.id}
+                            onValueChange={setSchool}
+                            options={centralKitchenSchools.map((item) => ({
+                              value: item.id,
+                              label: item.name,
+                              description: "Trường thuộc phân công của bếp trung tâm",
+                            }))}
+                            searchable={centralKitchenSchools.length > 5}
+                          />
+                          <span className="kitchen-school-hint">{centralKitchenSchools.length} trường được phân công · Nhấn để chuyển trường</span>
+                        </>
+                      ) : (
+                        <p className="kitchen-school-empty" role="status">
+                          {realKitchenQuery.isLoading ? "Đang tải danh sách trường phục vụ…" : realKitchenQuery.isError ? "Không tải được danh sách trường. Vui lòng thử lại." : "Bếp chưa có trường đang được phân công phục vụ."}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <div className="school-picker">
+                  <Select
+                    label="Chọn trường"
+                    variant="hero"
+                    value={school.id}
+                    onValueChange={setSchool}
+                    options={availableSchools.map((s) => ({
+                      value: s.id,
+                      label: s.name,
+                      description: s.address,
+                    }))}
+                  />
+                </div>
+              )}
+              <p className="hero-address">{isRealKitchenAccount ? (realKitchenQuery.data?.kitchen.address ?? "Đơn vị bếp được phân công") : school.address}</p>
               <div className="hero-bottom">
                 <span>
                   <span className="live-dot" />
-                  {demo ? "Dữ liệu minh họa" : "Thông tin công khai"}
+                  {isRealSchoolAdmin || isRealKitchenAccount || isSchoolKitchenReceiver ? "Dữ liệu hệ thống" : demo ? null : "Thông tin công khai"}
                 </span>
                 <span className="hero-separator" />
                 <span>
@@ -1378,7 +1577,7 @@ function Shell() {
               </span>
             </div>
           </SpotlightCard>
-          {role === "culture_social_office" && (
+          {role === "culture_social_office" && !isWardAdminAccount && (
             <div className="ward-readonly-banner" role="status">
               <ShieldCheck size={20} />
               <div>
@@ -1393,7 +1592,8 @@ function Shell() {
           )}
           {role !== "parent" ? (
             <>
-              {!["/giam-sat", "/ho-so-phap-ly", "/tao-mon", "/quan-ly-tai-khoan"].includes(location.pathname) && (
+              {!["/duyet-mon", "/giam-sat", "/ho-so-phap-ly", "/tao-mon", "/quan-ly-tai-khoan", "/quan-ly-bep-trung-tam", "/quan-ly-truong", "/quan-ly-bep", "/mon-da-duyet"].includes(location.pathname) && !(isSchoolKitchenReceiver && location.pathname === "/thuc-don") &&
+                !(role === "culture_social_office" && location.pathname === "/thuc-don") && (
                 <Suspense
                   fallback={
                     <div className="loading-grid">
@@ -1401,10 +1601,43 @@ function Shell() {
                     </div>
                   }
                 >
-                  <AdminPanel school={school} />
+                  {isRealCentralKitchen && location.pathname === "/" ? (
+                    <CentralKitchenRoleDashboard role={kitchenRole} date={date} />
+                  ) : isRealSchoolAdmin && location.pathname === "/" ? (
+                    <SchoolDashboard date={date} />
+                  ) : isSchoolKitchenReceiver && location.pathname === "/" ? (
+                    <SchoolReceiverWorkspace schoolId={school.id} schoolName={school.name} date={date} view="overview" />
+                  ) : (
+                    <AdminPanel school={school} />
+                  )}
                 </Suspense>
               )}
               {location.pathname === "/quan-ly-tai-khoan" && role === "school_board" && <UserManagement />}
+              {location.pathname === "/duyet-mon" && role === "school_board" && getStoredUser()?.role === "SCHOOL_ADMIN" && (
+                <Suspense fallback={<div className="loading-grid"><div className="skeleton" /></div>}>
+                  <DishApprovalInbox />
+                </Suspense>
+              )}
+              {location.pathname === "/quan-ly-bep" && role === "school_board" && getStoredUser()?.role === "SCHOOL_ADMIN" && (
+                <Suspense fallback={<div className="loading-grid"><div className="skeleton" /></div>}>
+                  <KitchenManagementPanel />
+                </Suspense>
+              )}
+              {location.pathname === "/quan-ly-truong" && isWardAdminAccount && (
+                <Suspense fallback={<div className="loading-grid"><div className="skeleton" /></div>}>
+                  <WardSchoolManagement />
+                </Suspense>
+              )}
+              {location.pathname === "/quan-ly-bep-trung-tam" && isWardAdminAccount && (
+                <Suspense fallback={<div className="loading-grid"><div className="skeleton" /></div>}>
+                  <CentralKitchenManagementPanel />
+                </Suspense>
+              )}
+              {location.pathname === "/mon-da-duyet" && role === "culture_social_office" && (
+                <Suspense fallback={<div className="loading-grid"><div className="skeleton" /></div>}>
+                  <WardApprovedDishes />
+                </Suspense>
+              )}
               {sharedAdminArea && (
                 <div className="section-toolbar shared-admin-toolbar">
                   <div className="segmented">
@@ -1433,15 +1666,21 @@ function Shell() {
                       </NavLink>
                     ))}
                   </div>
-                  <span className="updated">
-                    <span />{" "}
-                    {demo
-                      ? "Dữ liệu minh họa · Theo phạm vi vai trò"
-                      : "Dữ liệu theo phạm vi được cấp"}
-                  </span>
+
                 </div>
               )}
-              {sharedAdminArea && (schoolQuery.isError || query.isError) ? (
+              {role === "culture_social_office" && location.pathname === "/thuc-don" && (
+                <Suspense fallback={<div className="loading-grid"><div className="skeleton" /></div>}>
+                  <BoardingMenuManager
+                    key={`ward-calendar-${school.id}-${week[0]}`}
+                    school={school}
+                    selectedDate={date}
+                    managementScope="ALL"
+                    readOnly
+                  />
+                </Suspense>
+              )}
+              {sharedAdminArea && (schoolQuery.isError || (!isSchoolKitchenReceiver && query.isError)) ? (
                 <div className="error-panel" role="alert">
                   <strong>Chưa tải được thông tin</strong>
                   <p>{(schoolQuery.error ?? query.error)?.message}</p>
@@ -1457,20 +1696,25 @@ function Shell() {
                 </div>
               ) : (
                 <>
+                 {isSchoolKitchenReceiver && location.pathname === "/thuc-don" && (
+                    <Suspense fallback={<div className="loading-grid"><div className="skeleton"/></div>}>
+                      <RealBoardingMenuManager selectedDate={date} readOnly />
+                    </Suspense>
+                  )}
                   {location.pathname === "/giam-sat" && (
                     <SupervisionSection
                       school={school}
                       date={date}
-                      data={supervisionData}
+                      data={(isRealParent || isSchoolKitchenReceiver || isRealOnSiteKitchen || isRealCentralKitchen) ? emptyRealSupervisionDay(date,supervisionMealType) : supervisionData}
                       dailyMenu={supervisionDailyMenuQuery.data}
-                      dailyMenuLoading={supervisionDailyMenuQuery.isLoading}
-                      dailyMenuError={supervisionDailyMenuQuery.isError}
+                      dailyMenuLoading={(isRealParent || isSchoolKitchenReceiver || isRealOnSiteKitchen || isRealCentralKitchen) ? false : supervisionDailyMenuQuery.isLoading}
+                      dailyMenuError={(isRealParent || isSchoolKitchenReceiver || isRealOnSiteKitchen || isRealCentralKitchen) ? false : supervisionDailyMenuQuery.isError}
                       mealType={supervisionMealType}
                       role={role}
                       onMealTypeChange={setSupervisionMealType}
-                      loading={supervisionMealQuery.isLoading}
-                      error={supervisionMealQuery.isError}
-                      onRetry={() => { void supervisionMealQuery.refetch(); }}
+                      loading={(isSchoolKitchenReceiver || isRealOnSiteKitchen || isRealCentralKitchen) ? !school.id : supervisionMealQuery.isLoading}
+                      error={(isSchoolKitchenReceiver || isRealOnSiteKitchen || isRealCentralKitchen) ? false : supervisionMealQuery.isError}
+                      onRetry={() => { if (isSchoolKitchenReceiver || isRealOnSiteKitchen) void schoolQuery.refetch(); else if (isRealCentralKitchen) void realKitchenQuery.refetch(); else void supervisionMealQuery.refetch(); }}
                     />
                   )}
                   {location.pathname === "/ho-so-phap-ly" && (
@@ -1514,7 +1758,7 @@ function Shell() {
                   {[
                     {
                       icon: Utensils,
-                      value: data?.servings,
+                      value: selectedDayData?.dishes.length ? selectedDayData.servings : (isRealParent && selectedDayData ? "—" : selectedDayData?.servings),
                       label: "Suất ăn hôm nay",
                       note: "Theo kế hoạch nhà trường",
                       color: "green",
@@ -1522,7 +1766,7 @@ function Shell() {
                     },
                     {
                       icon: CookingPot,
-                      value: data?.dishes.length,
+                      value: selectedDayData?.dishes.length,
                       label: "Món trong thực đơn",
                       note: "Cập nhật bởi Ban Giám hiệu",
                       color: "blue",
@@ -1530,8 +1774,8 @@ function Shell() {
                     },
                     {
                       icon: FileCheck2,
-                      value: data
-                        ? `${data.events.filter((e) => e.confirmed).length}/${data.events.length}`
+                      value: selectedDayData
+                        ? `${selectedDayData.events.filter((e) => e.confirmed).length}/${school.mode === "CENTRAL_KITCHEN" ? 4 : 2}`
                         : undefined,
                       label: "Mốc đã xác nhận",
                       note: "Theo nhật ký công khai",
@@ -1595,12 +1839,7 @@ function Shell() {
                     </NavLink>
                   ))}
                 </div>
-                <span className="updated">
-                  <span />{" "}
-                  {demo
-                    ? "Dữ liệu minh họa · Không dùng thay kết quả chính thức"
-                    : "Được cập nhật bởi nhà trường"}
-                </span>
+                
               </div>
               {query.isLoading || !data ? (
                 <div
@@ -1618,7 +1857,11 @@ function Shell() {
                     <>
                       {location.pathname === "/bua-an" && (
                         <>
-                          {weeklyQuery.isError ? (
+                          {isRealParent ? (
+                            <Suspense fallback={<div className="loading-grid" role="status" aria-label="Đang tải thực đơn học sinh"><div className="skeleton"/></div>}>
+                              <ParentWeeklyMenu schoolId={school.id} selectedDate={date} onSelectDate={selectWeeklyDay}/>
+                            </Suspense>
+                          ) : weeklyQuery.isError ? (
                             <div className="error-panel" role="alert">
                               <strong>Chưa tải được thực đơn tuần</strong>
                               <p>Vui lòng kiểm tra kết nối và thử lại.</p>
@@ -1810,7 +2053,7 @@ function Shell() {
                                   : "Phản ánh chất lượng"}
                               </strong>
                               <Badge amber>
-                                Đã tiếp nhận{demo ? " tại DEMO" : ""}
+                                {'reply' in f && typeof f.reply==='string' && f.reply ? 'Đã phản hồi' : 'Đã tiếp nhận'}
                               </Badge>
                             </div>
                             <p>{f.content}</p>
@@ -1832,10 +2075,10 @@ function Shell() {
                               {f.id} ·{" "}
                               {new Date(f.createdAt).toLocaleString("vi-VN")}
                             </small>
-                            {demoData.reply(f.id) && (
+                            {(('reply' in f && typeof f.reply==='string') ? f.reply : demoData.reply(f.id)) && (
                               <blockquote className="parent-reply">
-                                <strong>Phản hồi minh họa từ nhà trường</strong>
-                                <p>{demoData.reply(f.id)}</p>
+                                <strong>Phản hồi từ nhà trường</strong>
+                                <p>{('reply' in f && typeof f.reply==='string') ? f.reply : demoData.reply(f.id)}</p>
                               </blockquote>
                             )}
                           </article>
@@ -1857,7 +2100,7 @@ function Shell() {
               <Sprout size={15} /> Vì những bữa ăn trọn vẹn của con.
             </span>
             <span>
-              {demo ? "DEMO · Dữ liệu và ảnh minh họa" : "Bữa ăn học đường"}
+              "Bữa ăn học đường"
               <i />{" "}
               <button onClick={() => setModal("privacy")}>
                 Quyền riêng tư
@@ -1897,45 +2140,43 @@ function Shell() {
             />
           </label>
           <p className="muted">{dateLabel(date)}</p>
+          <button className="outline full" type="button" onClick={() => setDate(todayInVietnam())}>Chọn hôm nay</button>
           <button className="primary full" onClick={() => setModal(null)}>
             Xem bữa ăn
           </button>
         </Dialog>
       )}
       {modal === "search" && (
-        <Dialog title="Tìm trường học" close={() => setModal(null)}>
+        <Dialog title="Tìm kiếm trong CanTinSo" close={() => setModal(null)}>
           <label>
-            Tên trường
+            Tìm trường học hoặc chức năng
             <input
               autoFocus
               value={search}
-              placeholder="Nhập tên trường…"
+              placeholder="Nhập tên trường hoặc chức năng…"
               onChange={(e) => setSearch(e.target.value)}
             />
           </label>
-          <div className="search-results">
-            {(schoolQuery.data ?? (demo ? demoSchools : []))
-              .filter((s) =>
-                s.name
-                  .toLocaleLowerCase("vi")
-                  .includes(search.toLocaleLowerCase("vi")),
-              )
-              .map((s) => (
-                <button
-                  key={s.id}
-                  onClick={() => {
-                    setSchool(s.id);
-                    setModal(null);
-                  }}
-                >
-                  <SchoolIcon size={20} />
-                  <span>
-                    {s.name}
-                    <small>{s.address}</small>
-                  </span>
-                  <ChevronRight size={16} />
-                </button>
-              ))}
+          <div className="search-results" role="region" aria-label="Kết quả tìm kiếm">
+            <p className="top-search-section-title">Chức năng được phép truy cập</p>
+            {nav.filter(item => item.label.toLocaleLowerCase("vi").includes(search.trim().toLocaleLowerCase("vi"))).map(item => (
+              <button type="button" key={item.path} onClick={() => { navigate(item.path); setModal(null); setSearch(""); }}>
+                <item.icon size={20}/>
+                <span>{item.label}<small>Đi tới chức năng</small></span>
+                <ChevronRight size={16}/>
+              </button>
+            ))}
+            <p className="top-search-section-title">Trường học trong phạm vi quản lý</p>
+            {availableSchools.filter(item => (item.name + " " + item.address).toLocaleLowerCase("vi").includes(search.trim().toLocaleLowerCase("vi"))).map(item => (
+              <button type="button" key={item.id} onClick={() => { setSchool(item.id); setModal(null); setSearch(""); }}>
+                <SchoolIcon size={20}/>
+                <span>{item.name}<small>{item.address}</small></span>
+                <ChevronRight size={16}/>
+              </button>
+            ))}
+            {!nav.some(item=>item.label.toLocaleLowerCase("vi").includes(search.trim().toLocaleLowerCase("vi"))) &&
+              !availableSchools.some(item=>(item.name+" "+item.address).toLocaleLowerCase("vi").includes(search.trim().toLocaleLowerCase("vi"))) &&
+              <p className="muted" role="status">Không tìm thấy kết quả thuộc phạm vi truy cập của bạn.</p>}
           </div>
         </Dialog>
       )}
@@ -1966,13 +2207,13 @@ function Shell() {
             alt={
               parentReadyPhoto
                 ? "Ảnh mốc Sẵn sàng phục vụ đã công khai"
-                : "Ảnh minh họa bữa ăn DEMO"
+                : "Ảnh minh họa bữa ăn"
             }
           />
           <p className="demo-note">
             {parentReadyPhoto
-              ? `Ảnh được ghi nhận lúc ${parentReadyEvent?.time} và đã được BGH xác nhận trong luồng DEMO. Xác nhận quy trình không phải kết luận an toàn thực phẩm.`
-              : "Ảnh minh họa DEMO theo món trong kế hoạch; không phải ảnh báo cáo thực tế hoặc bằng chứng xác nhận."}
+              ? `Ảnh được ghi nhận lúc ${parentReadyEvent?.time} và đã được xác nhận trong nhật ký. Xác nhận quy trình không phải kết luận an toàn thực phẩm.`
+              : "Ảnh minh họa theo món trong kế hoạch; không phải ảnh báo cáo thực tế hoặc bằng chứng xác nhận."}
           </p>
         </Dialog>
       )}
@@ -2064,7 +2305,7 @@ function Shell() {
           </div>
           <p className="demo-note">
             {demo
-              ? "DEMO · Định lượng và dinh dưỡng chỉ để minh họa cấu trúc thông tin, không dùng thay tư vấn chuyên môn."
+              ? "Định lượng và dinh dưỡng chỉ mang tính tham khảo, không thay thế tư vấn chuyên môn."
               : "Định lượng do đơn vị báo cáo; chỉ hiển thị “đã xác nhận” khi có nguồn xác nhận phù hợp."}
           </p>
           <button
@@ -2089,15 +2330,9 @@ function Shell() {
             close={() => setModal(null)}
           >
             {modal === "notifications" ? (
-              <div className="empty-state">
-                <Bell size={35} />
-                <h3>Chưa có thông báo</h3>
-                <p>
-                  {demo
-                    ? "Bản demo không gửi hoặc nhận thông báo thật."
-                    : "Đăng nhập để nhận thông báo thuộc phạm vi của bạn."}
-                </p>
-              </div>
+              isAuthenticatedWorkspace
+                ? <NotificationsPanel onClose={() => setModal(null)} />
+                : <div className="empty-state"><Bell size={35}/><h3>Chưa có thông báo</h3></div>
             ) : modal === "privacy" ? (
               <div className="prose">
                 <p>
@@ -2105,7 +2340,7 @@ function Shell() {
                   học sinh hoặc phụ huynh.
                 </p>
                 <p>
-                  Trong bản DEMO, ý kiến được lưu cục bộ trên trình duyệt. Chỉ
+                  Trong chế độ chưa kết nối hệ thống, ý kiến được lưu cục bộ trên trình duyệt. Chỉ
                   nhập nội dung minh họa. Bản frontend không cung cấp xác thực
                   hoặc bảo vệ dữ liệu như hệ thống thật.
                 </p>
