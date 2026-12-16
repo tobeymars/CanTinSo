@@ -48,7 +48,7 @@ const menuBoundaries:Record<Exclude<ViewRole,'parent'>,{title:string;text:string
  school_receiver:{title:'Chế độ xem của nhân viên tiếp nhận',text:'Nhân viên tiếp nhận đối chiếu trường nhận, thực đơn và số suất; chỉ cập nhật mốc Đến trường sau khi bếp trung tâm đã xuất bếp.'},
  meal_service_staff:{title:'Chế độ xem của nhân viên ra món',text:'Nhân viên ra món đối chiếu thực đơn đã chốt và cập nhật lần lượt Ra món, Sẵn sàng phục vụ; không chỉnh sửa thực đơn.'},
  school_kitchen:{title:'Bếp tại trường lập thực đơn',text:'Bếp tại trường tạo món, lên thực đơn theo nhóm tuổi, gửi Ban Giám hiệu duyệt; chỉ thực đơn đã duyệt mới công khai.'},
- culture_social_office:{title:'Giám sát thực đơn đã duyệt · Chỉ đọc',text:'Phòng VH–XH tra cứu thực đơn được BGH duyệt, xem AI phân tích dinh dưỡng và tài liệu Bộ Y tế; không tạo, chỉnh sửa hay phê duyệt thực đơn.'},
+ culture_social_office:{title:'Giám sát thực đơn đã duyệt · Chỉ đọc',text:'Phòng VH–XH tra cứu thực đơn do Bếp công bố, xem phân tích dinh dưỡng và tài liệu Bộ Y tế; không tạo, chỉnh sửa hoặc phê duyệt thực đơn.'},
 }
 type SharedAreaBoundary={title:string;text:string;action?:{label:string;path:string}}
 const traceBoundaries:Record<Exclude<ViewRole,'parent'>,SharedAreaBoundary>={
@@ -78,8 +78,8 @@ function planState(plan:MealPlanRow|undefined):{label:string;tone:string}{
  const current=[...plan.revisions].sort((a,b)=>b.revisionNo-a.revisionNo)[0]
  if(!current)return {label:'Chưa có thực đơn',tone:'missing'}
  switch(current.status){
-  case 'APPROVED':return {label:'Đã duyệt',tone:'synced'}
-  case 'SUBMITTED':return {label:'Chờ duyệt',tone:'pending'}
+  case 'APPROVED':return {label:'Đã công bố',tone:'synced'}
+  case 'SUBMITTED':return {label:'Chờ xử lý (lịch cũ)',tone:'pending'}
   case 'RETURNED':case 'REJECTED':return {label:'Cần chỉnh sửa',tone:'missing'}
   case 'DRAFT':return {label:'Bản nháp',tone:'pending'}
   case 'SUPERSEDED':return {label:'Đã thay thế',tone:'pending'}
