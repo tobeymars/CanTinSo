@@ -21,7 +21,7 @@ const RECIPES: Recipe[] = [
     name: 'Cơm gà rau củ và canh',
     description: 'Vo gạo, nấu cơm chín. Thịt gà làm sạch, hấp hoặc kho chín kỹ; cà rốt và cải ngọt nấu mềm, dùng kèm canh rau ngót. Điều chỉnh gia vị và độ mềm phù hợp với học sinh.',
     mealType: 'LUNCH', ageBand: 'GRADES_1_2',
-    items: [['MOH3958-F002', 70], ['MOH3958-F078', 65], ['MOH3958-F031', 40], ['MOH3958-F050', 35], ['MOH3958-F044', 30]],
+    items: [['MOH3958-F002', 70], ['MOH3958-F078', 65], ['MOH3958-F031', 40], ['MOH3958-F049', 35], ['MOH3958-F044', 30]],
   },
   {
     name: 'Cơm cá basa sốt cà chua',
