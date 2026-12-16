@@ -23,6 +23,7 @@ export default function RealBoardingMenuManager({selectedDate,onSelectDate}:Prop
  const user=getStoredUser(),isReceiver=user?.role==='SCHOOL_KITCHEN'&&!user.kitchenId,isKitchen=(user?.role==='CENTRAL_KITCHEN'||user?.role==='SCHOOL_KITCHEN')&&!isReceiver,isWardAdmin=user?.role==='UBND_ADMIN';
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [demand,setDemand]=useState<MealServingDemand|null>(null),[demandOpen,setDemandOpen]=useState(false),[demandBusy,setDemandBusy]=useState(false),[demandError,setDemandError]=useState('');
+ const [demandTab,setDemandTab]=useState<'dishes'|'ingredients'>('dishes'),[demandSearch,setDemandSearch]=useState(''),[showUnusedDishes,setShowUnusedDishes]=useState(true);
  const [historyPlan,setHistoryPlan]=useState<{id:string;date:string;meal:string;school:string}|null>(null),[historyRows,setHistoryRows]=useState<MealPlanRevisionHistory[]>([]),[historyLoading,setHistoryLoading]=useState(false),[historyError,setHistoryError]=useState('');
  const [groups,setGroups]=useState<MealAgeGroup[]>([]),[plans,setPlans]=useState<MealPlanRow[]>([]),[schools,setSchools]=useState<Array<{id:string;name:string}>>([]),[dishes,setDishes]=useState<ApprovedDishOption[]>([]);
  const [schoolId,setSchoolId]=useState(user?.schoolId??''),[ageId,setAgeId]=useState(''),[week,setWeek]=useState(add(monday(selectedDate),7)),[chosen,setChosen]=useState<Record<string,string[]>>({}),[picker,setPicker]=useState<string|null>(null),[dishQuery,setDishQuery]=useState('');
@@ -50,7 +51,7 @@ export default function RealBoardingMenuManager({selectedDate,onSelectDate}:Prop
   }catch(e){setError(e instanceof Error?e.message:'Không thể công bố thực đơn.')}finally{setBusy(false)}
  };
  const openDemand=async(p:MealPlanRow)=>{
-  setDemandOpen(true);setDemandBusy(true);setDemand(null);setDemandError('');
+  setDemandOpen(true);setDemandBusy(true);setDemand(null);setDemandError('');setDemandTab('dishes');setDemandSearch('');setShowUnusedDishes(true);
   try{setDemand(await getMealServingDemand(p.id))}
   catch(e){setDemandError(e instanceof Error?e.message:'Không tải được số suất đăng ký.')}
   finally{setDemandBusy(false)}
@@ -105,35 +106,64 @@ export default function RealBoardingMenuManager({selectedDate,onSelectDate}:Prop
   <button className="real-send" disabled={busy||available.length<4||(chosen[key]??[]).length<4||(chosen[key]??[]).length>5} onClick={()=>void submit(date,m.id)}><Send size={14}/> Công bố thực đơn</button>
 </article>:<div className="real-none"><span className="real-none-icon"><CalendarDays size={19}/></span><strong>Chưa có thực đơn</strong><small>Chưa nhận được lịch bữa ăn cho ngày này</small></div>}</td>})}</tr>})}</tbody></table></div>}
   {demandOpen&&<div className="real-history-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!demandBusy)setDemandOpen(false)}}>
-    <section className="real-history-modal" role="dialog" aria-modal="true" aria-label="Chốt số suất đăng ký">
-      <header><div><span><ClipboardList size={15}/> ĐĂNG KÝ MÓN ĂN</span><h3>Chốt số suất</h3>
+    <section className="real-history-modal real-demand-modal" role="dialog" aria-modal="true" aria-label="Danh sách đăng ký và chốt số suất">
+      <header><div><span><ClipboardList size={15}/> ĐĂNG KÝ MÓN ĂN</span><h3>Danh sách đăng ký</h3>
         <p>{demand?fmt(demand.date,true)+' · '+(meals.find(m=>m.id===demand.mealType)?.label??demand.mealType):'Đang tải dữ liệu'}</p></div>
         <button type="button" aria-label="Đóng" disabled={demandBusy} onClick={()=>setDemandOpen(false)}><X/></button>
       </header>
-      {demandBusy&&!demand?<div className="real-history-empty">Đang tổng hợp lượt chọn từ phụ huynh…</div>:demandError?<div className="real-error" role="alert">{demandError}</div>:null}
-      {demand&&<div className="real-history-list">
-        <div className="real-history-item">
-          <strong>{demand.locked?'Đã chốt số suất':'Số suất đăng ký đang cập nhật'}</strong>
-          <p>Tổng đã chọn: <strong>{demand.locked?demand.lock?.snapshot.totalSelected:demand.totalSelected} suất</strong></p>
-          <p>Hạn chọn món: {new Date(demand.deadline).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</p>
-          {demand.locked&&<p>Thời điểm Bếp chốt: {new Date(demand.lock!.lockedAt).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</p>}
-          <small>{demand.note}</small>
-          {demand.excludedSelections>0&&<p role="alert" className="real-error">{demand.excludedSelections} lượt chọn cũ hoặc không xác định được nhóm lớp đã được loại khỏi số suất. Cần kiểm tra trước khi chốt.</p>}
-          {demand.totalSelected===0&&!demand.locked&&<p role="status" className="real-error">Chưa có phụ huynh nào chọn món hợp lệ. Không tự tạo suất dự phòng.</p>}
+      {demandBusy&&!demand?<div className="real-history-empty">Đang tổng hợp lượt chọn từ phụ huynh…</div>:null}
+      {demandError&&<div className="real-error real-demand-error" role="alert">{demandError}</div>}
+      {demand&&<div className="real-demand-body">
+        <div className="real-demand-overview">
+          <div className="real-demand-primary-stat"><small>{demand.locked?'SỐ SUẤT ĐÃ CHỐT':'TỔNG SUẤT ĐÃ ĐĂNG KÝ'}</small>
+            <strong>{(demand.locked?demand.lock?.snapshot.totalSelected??demand.totalSelected:demand.totalSelected).toLocaleString('vi-VN')} <span>suất</span></strong>
+            <span className={'real-demand-state'+(demand.locked?' is-locked':'')}>{demand.locked?'Đã chốt':'Đang cập nhật'}</span>
+          </div>
+          <div className="real-demand-metrics">
+            <div><small>Món có người chọn</small><strong>{(demand.locked?demand.lock?.snapshot.items??[]:demand.items).filter(item=>item.servings>0).length}</strong></div>
+            <div><small>Tổng lựa chọn</small><strong>{(demand.locked?demand.lock?.snapshot.items??[]:demand.items).length}</strong></div>
+          </div>
         </div>
-        <div className="real-history-item">
-          <strong>Số suất theo món</strong>
-          <ul>{(demand.locked?demand.lock?.snapshot.items??[]:demand.items).map(item=><li key={item.revisionItemId}>{item.name} — <b>{item.servings} suất</b></li>)}</ul>
+        <div className="real-demand-deadline"><Clock3 size={16}/><span>Hạn đăng ký: <strong>{new Date(demand.deadline).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'numeric'})}</strong></span></div>
+        {demand.locked&&demand.lock&&<div className="real-demand-locked-time"><CheckCircle2 size={15}/> Bếp đã chốt lúc {new Date(demand.lock.lockedAt).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</div>}
+        {demand.excludedSelections>0&&<div className="real-error" role="alert">{demand.excludedSelections} lượt chọn không hợp lệ đã được loại khỏi tổng số suất. Kiểm tra trước khi chốt.</div>}
+        {!demand.locked&&demand.totalSelected===0&&<div className="real-demand-empty-note">Chưa có lượt chọn hợp lệ. Hệ thống không tự tạo suất dự phòng.</div>}
+        <div className="real-demand-tabs" role="tablist" aria-label="Chi tiết đăng ký">
+          <button type="button" role="tab" aria-selected={demandTab==='dishes'} className={demandTab==='dishes'?'is-active':''} onClick={()=>{setDemandTab('dishes');setDemandSearch('')}}>Món ăn <span>{(demand.locked?demand.lock?.snapshot.items??[]:demand.items).length}</span></button>
+          <button type="button" role="tab" aria-selected={demandTab==='ingredients'} className={demandTab==='ingredients'?'is-active':''} onClick={()=>{setDemandTab('ingredients');setDemandSearch('')}}>Nguyên liệu <span>{(demand.locked?demand.lock?.snapshot.ingredients??[]:demand.ingredients).filter(line=>line.quantity>0).length}</span></button>
         </div>
-        <div className="real-history-item">
-          <strong>Dự trù nguyên liệu từ số lượt chọn</strong>
-          <ul>{(demand.locked?demand.lock?.snapshot.ingredients??[]:demand.ingredients).map(line=><li key={line.ingredientId+line.unitCode}>{line.name}: <b>{line.quantity.toLocaleString('vi-VN',{maximumFractionDigits:2})} {line.unitCode}</b></li>)}</ul>
-          <small>Dự trù không đồng nghĩa với xuất kho. Cần kiểm tra hao hụt, tồn khả dụng và lô trước khi xuất nguyên liệu thực tế.</small>
+        <div className="real-demand-panel" role="tabpanel">
+          <div className="real-demand-panel-toolbar">
+            <label className="real-demand-search"><Search size={16}/><input value={demandSearch} onChange={e=>setDemandSearch(e.target.value)} placeholder={demandTab==='dishes'?'Tìm tên món ăn...':'Tìm nguyên liệu...'} aria-label={demandTab==='dishes'?'Tìm món ăn':'Tìm nguyên liệu'}/></label>
+            {demandTab==='dishes'&&<label className="real-demand-checkbox"><input type="checkbox" checked={showUnusedDishes} onChange={e=>setShowUnusedDishes(e.target.checked)}/> Hiện món 0 suất</label>}
+          </div>
+          {demandTab==='dishes'?<div className="real-demand-table-scroll">
+            <table className="real-demand-table"><thead><tr><th>Món ăn đã công bố</th><th className="real-demand-num">Đăng ký</th><th className="real-demand-share">Tỷ lệ</th></tr></thead>
+              <tbody>{(demand.locked?demand.lock?.snapshot.items??[]:demand.items)
+                .filter(item=>(showUnusedDishes||item.servings>0)&&item.name.toLocaleLowerCase('vi-VN').includes(demandSearch.toLocaleLowerCase('vi-VN').trim()))
+                .map((item,i)=><tr key={item.revisionItemId}><td><span className="real-demand-dish-name"><span className="real-demand-index">{i+1}</span>{item.name}</span></td>
+                  <td className="real-demand-num"><strong className={item.servings===0?'is-zero':''}>{item.servings.toLocaleString('vi-VN')} suất</strong></td>
+                  <td className="real-demand-share"><div className="real-demand-progress"><span style={{width:`${(demand.locked?demand.lock?.snapshot.totalSelected??demand.totalSelected:demand.totalSelected)>0?Math.min(100,item.servings/(demand.locked?demand.lock?.snapshot.totalSelected??demand.totalSelected:demand.totalSelected)*100):0}%`}}/></div></td></tr>)}
+              </tbody>
+            </table>
+          </div>:<div className="real-demand-table-scroll">
+            <table className="real-demand-table"><thead><tr><th>Nguyên liệu cần chuẩn bị</th><th className="real-demand-num">Số lượng</th></tr></thead>
+              <tbody>{(demand.locked?demand.lock?.snapshot.ingredients??[]:demand.ingredients)
+                .filter(line=>line.quantity>0&&line.name.toLocaleLowerCase('vi-VN').includes(demandSearch.toLocaleLowerCase('vi-VN').trim()))
+                .sort((a,b)=>a.name.localeCompare(b.name,'vi'))
+                .map(line=><tr key={line.ingredientId+line.unitCode}><td>{line.name}</td><td className="real-demand-num"><strong>{line.quantity.toLocaleString('vi-VN',{maximumFractionDigits:2})} {line.unitCode}</strong></td></tr>)}
+              </tbody>
+            </table>
+          </div>}
+          {demandTab==='ingredients'&&<p className="real-demand-footnote">Dự trù theo công thức và lượt chọn. Chưa trừ kho, chưa cộng hao hụt hoặc suất dự phòng.</p>}
+          {demandTab==='dishes'&&<p className="real-demand-footnote">Mỗi học sinh chỉ được đăng ký một món cho một bữa ăn.</p>}
         </div>
       </div>}
-      <footer><span>{demand?.locked?'Đã khóa lựa chọn cho bữa này':demand?.canLock?'Đã đến giờ chốt':'Chưa đến hạn chốt'}</span>
-        {demand&&!demand.locked&&<button type="button" disabled={demandBusy||!demand.canLock} className="real-send" onClick={()=>void confirmDemand()}><CheckCircle2 size={15}/> Chốt số suất</button>}
-        <button type="button" onClick={()=>setDemandOpen(false)} disabled={demandBusy}>Đóng</button>
+      <footer><span>{demand?.locked?'Đã chốt số suất':demand?.canLock?'Đã đến thời điểm chốt':'Chưa đến hạn chốt'}</span>
+        <div className="real-demand-footer-actions">
+          {demand&&!demand.locked&&<button type="button" disabled={demandBusy||!demand.canLock} className="real-demand-confirm" onClick={()=>void confirmDemand()}><CheckCircle2 size={16}/> Chốt số suất</button>}
+          <button type="button" className="real-demand-close" onClick={()=>setDemandOpen(false)} disabled={demandBusy}>Đóng</button>
+        </div>
       </footer>
     </section>
   </div>}
