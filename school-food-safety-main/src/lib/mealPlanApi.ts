@@ -109,7 +109,7 @@ export function chooseStudentMeal(studentId: string, mealPlanId: string, revisio
 export type MealServingDemand = {
   mealPlanId: string; schoolId: string; date: string; mealType: string;
   deadline: string; canLock: boolean; locked: boolean; totalSelected: number; excludedSelections: number;
-  lock: { id: string; lockedAt: string; lockedById: string; snapshot: {
+  lock: { id: string; lockedAt: string; lockedById: string | null; snapshot: {
     totalSelected: number; items: Array<{ revisionItemId: string; name: string; servings: number }>;
     ingredients: Array<{ ingredientId: string; name: string; unitCode: string; quantity: number }>;
   }} | null;
