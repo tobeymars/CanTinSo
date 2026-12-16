@@ -2,17 +2,21 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { canChangeMealChoice, mealChoiceDeadline } from './meal-serving-cutoff';
 
-test('Tuesday service closes Monday 15:00 in Vietnam', () => {
-  assert.equal(mealChoiceDeadline(new Date('2026-12-22T00:00:00.000Z')).toISOString(), '2026-12-21T08:00:00.000Z');
+const date = (s: string) => new Date(s + 'T00:00:00.000Z');
+const expected = '2026-12-19T13:00:00.000Z'; // Sat 19/12 at 20:00 Vietnam
+
+test('every meal Monday–Sunday 21–27 December has identical Saturday 20:00 deadline', () => {
+  for (let i = 21; i <= 27; i++) {
+    assert.equal(mealChoiceDeadline(date('2026-12-' + i)).toISOString(), expected);
+  }
 });
-test('Monday service closes previous Friday 15:00 in Vietnam', () => {
-  assert.equal(mealChoiceDeadline(new Date('2026-12-21T00:00:00.000Z')).toISOString(), '2026-12-18T08:00:00.000Z');
+test('Sunday 20 December belongs to previous service week', () => {
+  assert.equal(mealChoiceDeadline(date('2026-12-20')).toISOString(), '2026-12-12T13:00:00.000Z');
 });
-test('Weekend service also closes on Friday', () => {
-  assert.equal(mealChoiceDeadline(new Date('2026-12-20T00:00:00.000Z')).toISOString(), '2026-12-18T08:00:00.000Z');
+test('new year crossing uses previous Saturday of service week', () => {
+  assert.equal(mealChoiceDeadline(date('2027-01-04')).toISOString(), '2027-01-02T13:00:00.000Z');
 });
-test('Selection is blocked exactly at the deadline', () => {
-  const meal = new Date('2026-12-21T00:00:00.000Z');
-  assert.equal(canChangeMealChoice(meal, new Date('2026-12-18T07:59:59.999Z')), true);
-  assert.equal(canChangeMealChoice(meal, new Date('2026-12-18T08:00:00.000Z')), false);
+test('parent can modify before 20:00 and cannot modify at or after it', () => {
+  assert.equal(canChangeMealChoice(date('2026-12-21'), new Date('2026-12-19T12:59:59.999Z')), true);
+  assert.equal(canChangeMealChoice(date('2026-12-21'), new Date('2026-12-19T13:00:00.000Z')), false);
 });
