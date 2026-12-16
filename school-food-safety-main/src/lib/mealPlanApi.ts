@@ -72,7 +72,7 @@ export async function loadMealPlanWorkspace() {
   return { ageGroups, plans, schools, dishes };
 }
 export async function loadMealPlanHistory(mealPlanId: string) { return request<{ id: string; serviceDate: string; mealType: string; school?: { name: string }; revisions: MealPlanRevisionHistory[] }>(`/meal-plans/${mealPlanId}/history`); }
-export async function createAndSubmitMealPlan(input: { schoolId: string; serviceDate: string; mealType: string; ageGroupId: string; dishVersionIds: string[] }) {
+export async function createAndSubmitMealPlan(input: { schoolId: string; serviceDate: string; mealType: string; ageGroupId: string; servings?: number; dishVersionIds: string[] }) {
   return request<{ id: string }>('/meal-plans', { method: 'POST', body: JSON.stringify({
     schoolId: input.schoolId, serviceDate: input.serviceDate, mealType: input.mealType,
     ageGroups: [{ ageGroupId: input.ageGroupId, plannedServings: 0 }],
