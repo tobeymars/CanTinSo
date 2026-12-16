@@ -398,7 +398,7 @@ export class MealPlansService {
           orderBy: { revisionNo: 'desc' },
           select: {
             id: true, revisionNo: true,
-            ageGroups: { select: { ageGroupId: true } },
+            ageGroups: { select: { ageGroupId: true, ageGroup: { select: { code: true } } } },
             items: { select: {
               id: true, dishVersionId: true,
               dishVersion: { select: {
@@ -408,19 +408,38 @@ export class MealPlansService {
             } },
           },
         },
-        parentChoices: { select: { revisionItemId: true } },
+        parentChoices: { select: { revisionItemId: true, student: { select: { classroom: { select: { name: true, grade: true } } } } } },
       },
     });
     if (!plan) throw new NotFoundException('Không tìm thấy thực đơn thuộc phạm vi Bếp.');
     const deadline = mealChoiceDeadline(plan.serviceDate);
-    const usedGroups = new Set<string>();
-    const activeRevisions = plan.revisions.filter(revision => {
-      if (revision.ageGroups.some(group => usedGroups.has(group.ageGroupId))) return false;
-      revision.ageGroups.forEach(group => usedGroups.add(group.ageGroupId));
-      return true;
-    });
+    // Each student belongs to the latest published revision for their grade.
+    // Older items are not counted after a partial age-group menu replacement.
+    const latestByGroup = new Map<string, (typeof plan.revisions)[number]>();
+    plan.revisions.forEach(revision => revision.ageGroups.forEach(group => {
+      if (!latestByGroup.has(group.ageGroup.code)) latestByGroup.set(group.ageGroup.code, revision);
+    }));
+    const activeRevisions = [...new Map([...latestByGroup.values()].map(revision => [revision.id, revision])).values()];
     const counts = new Map<string, number>();
-    plan.parentChoices.forEach(choice => counts.set(choice.revisionItemId, (counts.get(choice.revisionItemId) ?? 0) + 1));
+    let excludedSelections = 0;
+    for (const choice of plan.parentChoices) {
+      const room = choice.student.classroom;
+      const match = /^(?:lớp\\s*)?(1[0-2]|[1-9])(?=[A-Za-zÀ-ỹ0-9.\\s-]|$)/iu.exec(room?.name?.trim() ?? '');
+      const grade = room?.grade ?? (match ? Number(match[1]) : null);
+      const groupCode = grade === 1 || grade === 2 ? 'GRADES_1_2'
+        : grade === 3 || grade === 4 ? 'GRADES_3_4'
+        : grade === 5 ? 'GRADES_5'
+        : grade === 6 ? 'AGES_10_11'
+        : grade !== null && grade >= 7 && grade <= 9 ? 'GRADES_6_9'
+        : grade !== null && grade >= 10 && grade <= 12 ? 'GRADES_10_12'
+        : null;
+      const latest = groupCode ? latestByGroup.get(groupCode) : undefined;
+      if (!latest?.items.some(item => item.id === choice.revisionItemId)) {
+        excludedSelections++;
+        continue;
+      }
+      counts.set(choice.revisionItemId, (counts.get(choice.revisionItemId) ?? 0) + 1);
+    }
     const ingredientMap = new Map<string, { ingredientId: string; name: string; unitCode: string; quantity: number }>();
     const items = activeRevisions.flatMap(revision => revision.items.map(item => {
       const servings = counts.get(item.id) ?? 0;
@@ -440,6 +459,7 @@ export class MealPlansService {
       deadline: deadline.toISOString(), canLock: new Date() >= deadline && !plan.servingLock,
       locked: !!plan.servingLock, lock: plan.servingLock,
       totalSelected: total, items, ingredients: [...ingredientMap.values()],
+      excludedSelections,
       note: 'Chỉ tính lượt chọn hợp lệ; chưa cộng học sinh chưa chọn, nghỉ học hoặc suất dự phòng. Chốt không tự động trừ kho.',
     };
   }
