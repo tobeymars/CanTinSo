@@ -7,7 +7,9 @@ import type { School } from './lib/data'
 import type { ViewRole } from './lib/store'
 import { getStoredUser } from './lib/authApi'
 import { fetchMyKitchenContext, type MyKitchenContext } from './lib/myKitchenApi'
-import { listKitchenDishes, deleteKitchenDish, submitSavedDishForApproval } from './lib/dishCatalogApi'
+import { listKitchenDishes, deleteKitchenDish, submitSavedDishForApproval, listIngredientCatalog } from './lib/dishCatalogApi'
+import type { IngredientCatalogItem } from './lib/dishCatalogApi'
+import KitchenRecipeLibrary from './KitchenRecipeLibrary'
 import { useUI } from './lib/store'
 import { dishImage } from './lib/dishImages'
 import { gradeForSchool, mealTypeOptions } from './lib/boardingMenu'
@@ -42,6 +44,10 @@ export default function KitchenDishCatalog({ school, role }: { school: School; r
     kitchenContext.providerType === (role === 'central_kitchen' ? 'CENTRAL' : 'SCHOOL') &&
     schoolKitchenMatches
   const [proposals, setProposals] = useState<KitchenDishProposal[]>([])
+  const [recipeManagerOpen, setRecipeManagerOpen] = useState(false)
+  const [recipeIngredients, setRecipeIngredients] = useState<IngredientCatalogItem[]>([])
+  const [recipeMeal, setRecipeMeal] = useState<BoardingMealType>('LUNCH')
+  const [recipeAgeBand, setRecipeAgeBand] = useState<SchoolAgeBand>('GRADES_1_2')
   const [editor, setEditor] = useState<{ key: string; value: KitchenDishProposal | null } | null>(null)
   const [detail, setDetail] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
@@ -100,6 +106,14 @@ export default function KitchenDishCatalog({ school, role }: { school: School; r
   const linkedCount = own.filter(stockComplete).length
   const needsReview = own.length - linkedCount
   const clearFilters = () => { setQuery(''); setMeal(''); setBand(''); setSource('all'); setSort('updated'); setPage(1) }
+  const openRecipeManager = () => {
+    if (!canManage) return
+    setRecipeMeal(meal || 'LUNCH')
+    setRecipeAgeBand(band || ageBandsForGrade(gradeForSchool(school.id))[0] || 'GRADES_1_2')
+    setRecipeManagerOpen(true)
+    void listIngredientCatalog().then(setRecipeIngredients).catch(reason =>
+      setError(reason instanceof Error ? reason.message : 'Không tải được danh mục nguyên liệu cho công thức.'))
+  }
   const openCreate = () => { setError(''); setSuccess(''); if (canManage) setEditor({ key: `create-${Date.now()}`, value: null }) }
   const openEdit = (value: KitchenDishProposal) => { if (canManage && value.createdBy === role) { setDetail(null); setError(''); setEditor({ key: `${value.id}-${Date.now()}`, value }) } }
   const saveFinished = (name: string, edited: boolean, submitted: boolean, submissionError?: string) => { setEditor(null); setDetail(null); setSuccess(`Đã ${edited ? 'tạo phiên bản mới cho' : 'lưu'} món “${name}” vào cơ sở dữ liệu${submitted ? ' và gửi duyệt đến trường được phân công' : ' dưới dạng bản nháp. Bạn có thể gửi duyệt từ danh sách món.'}.`); setError(submissionError ? `Chưa gửi BGH duyệt: ${submissionError}` : ''); void fetchMyKitchenContext().then(() => listKitchenDishes(school.id, role as 'central_kitchen' | 'school_kitchen')).then(setProposals).catch(reason => setError(reason instanceof Error ? reason.message : 'Không thể tải lại danh mục món.')) }
@@ -126,7 +140,7 @@ export default function KitchenDishCatalog({ school, role }: { school: School; r
   }
   const cardsActions = (item: KitchenDishProposal) => <div className="dish-card-actions"><button type="button" className="dish-action-view" onClick={() => setDetail(item.id)} aria-label={`Xem chi tiết ${item.name}`}><Eye size={16}/> Xem</button>{canManage && item.createdBy === role && item.latestVersionStatus === 'DRAFT' && item.latestVersionId && <button type="button" disabled={!!submitting} onClick={() => void submitSavedDraft(item)} aria-label={`Gửi duyệt món ${item.name}`}><CheckCircle2 size={16}/>{submitting === item.id ? 'Đang gửi…' : 'Gửi duyệt'}</button>}{canManage && item.createdBy === role && <><button type="button" onClick={() => openEdit(item)} aria-label={`Sửa ${item.name}`}><Pencil size={16}/> Sửa</button><button type="button" className="dish-delete-action" onClick={() => setDeleting(item.id)} aria-label={`Lưu trữ ${item.name}`}><Trash2 size={16}/></button></>}</div>
   return <section className="dish-catalog" aria-label="Quản lý danh sách món ăn và dinh dưỡng">
-    <div className="dish-catalog-hero"><div><span className="dish-label">DINH DƯỠNG HỌC ĐƯỜNG · {school.name.toLocaleUpperCase('vi')}</span><h2>Danh sách món ăn</h2><p>Quản lý công thức, định lượng và món bếp đề xuất để lập thực đơn trình Ban Giám hiệu duyệt.</p></div>{isKitchen && <ClickSpark sparkColor="#3da89d" sparkSize={6} sparkCount={8} duration={300}><button className="dish-primary dish-create-btn" type="button" onClick={openCreate} disabled={!canManage}><Plus size={18}/> Tạo món mới</button></ClickSpark>}</div>
+    <div className="dish-catalog-hero"><div><span className="dish-label">DINH DƯỠNG HỌC ĐƯỜNG · {school.name.toLocaleUpperCase('vi')}</span><h2>Danh sách món ăn</h2><p>Quản lý công thức, định lượng và món bếp đề xuất để lập thực đơn trình Ban Giám hiệu duyệt.</p></div>{isKitchen && <div className="dish-kitchen-actions"><button className="dish-secondary" type="button" onClick={openRecipeManager} disabled={!canManage}><Leaf size={16}/> Quản lý công thức</button><ClickSpark sparkColor="#3da89d" sparkSize={6} sparkCount={8} duration={300}><button className="dish-primary dish-create-btn" type="button" onClick={openCreate} disabled={!canManage}><Plus size={18}/> Tạo món mới</button></ClickSpark></div>}</div>
     {isKitchen && !canManage && <div role="status" className="dish-notice"><AlertTriangle size={18}/><span>
       {!storedUser?.kitchenId
         ? 'Tài khoản chưa có mã bếp vận hành. Nếu trường đã sử dụng bếp tại trường, hãy đăng xuất và đăng nhập lại sau khi cập nhật backend. Nếu trường đang nhận suất từ bếp trung tâm, tài khoản này thuộc nghiệp vụ tiếp nhận, không có quyền tạo món.'
@@ -147,6 +161,19 @@ export default function KitchenDishCatalog({ school, role }: { school: School; r
     </div>
     {selected && <div className="dish-detail-overlay" onMouseDown={event => { if (event.target === event.currentTarget) setDetail(null) }}><section className="dish-detail-dialog" role="dialog" aria-modal="true" aria-labelledby="dish-detail-title"><div className="dish-detail-header"><div><span className="dish-label">CHI TIẾT MÓN ĂN</span><h2 id="dish-detail-title">{selected.name}</h2></div><button className="dish-icon-button" type="button" onClick={() => setDetail(null)} aria-label="Đóng chi tiết"><X size={20}/></button></div><div className="dish-detail-scroll"><img className="dish-detail-image" src={dishImage(selected.name, selected.mealType, selected.imageUrl)} alt={`Ảnh món ${selected.name}`}/><div className="dish-detail-meta"><span>{mealName(selected.mealType)}</span><span>{AGE_BAND_LABEL(age(selected))}</span><span>{number(selected.portionWeightGrams)} g/suất</span><span>{selected.expectedQuantity} suất</span></div><h3>Mô tả & cách chế biến</h3><p className="dish-detail-description">{selected.description}</p><h3>Thành phần / một suất</h3><div className="dish-detail-table-wrap"><table><thead><tr><th>Nguyên liệu</th><th>Định lượng</th><th>Mã nguyên liệu</th></tr></thead><tbody>{selected.ingredientRecords.map((row, index) => <tr key={index}><td>{row.name}</td><td>{number(row.amountPerServing ?? 0)} {row.unit}</td><td>{row.ingredientCode || '—'}</td></tr>)}</tbody></table></div><h3>Chỉ số dinh dưỡng ước tính</h3><div className="dish-detail-nutrients"><div><b>{nutritionDisplay(recipe(selected))}</b><small>năng lượng / suất</small></div>{([['protein','Đạm','g'],['fat','Béo','g'],['carbohydrate','Bột đường','g'],['fiber','Xơ','g'],['calcium','Canxi','mg'],['iron','Sắt','mg']] as const).map(([key,label,unit]) => <div key={key}><b>{number(recipe(selected).totals[key])}</b><small>{label} ({unit})</small></div>)}</div>{!recipe(selected).isComplete && <div className="dish-inline-warning"><AlertTriangle size={16}/> {nutritionStatus(recipe(selected))}. Các chỉ số hiện có chỉ phản ánh phần nguyên liệu đã đối chiếu, không phải tổng dinh dưỡng đầy đủ của món.</div>}<h3>Thông tin quản lý</h3><p className="dish-detail-description">Đơn vị tạo: {selected.createdBy === 'central_kitchen' ? 'Bếp trung tâm' : 'Bếp tại trường'} · Tạo ngày {date(selected.createdAt)} · Cập nhật {date(selected.updatedAt)}.</p><p className="dish-detail-description">Xác nhận an toàn thực phẩm: quản lý riêng tại phân hệ Giám sát & an toàn, không được xác nhận tự động từ danh mục.</p></div><footer><button type="button" className="dish-secondary" onClick={() => setDetail(null)}>Đóng</button>{canManage && selected.createdBy === role && <><button type="button" className="dish-secondary danger" onClick={() => setDeleting(selected.id)}><Trash2 size={16}/> Xóa</button><button type="button" className="dish-primary" onClick={() => openEdit(selected)}><Pencil size={16}/> Chỉnh sửa</button></>}</footer></section></div>}
     {pendingDelete && <div className="dish-confirm-overlay"><section className="dish-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="dish-confirm-title" aria-describedby="dish-confirm-desc"><div className="dish-confirm-icon"><Trash2 size={24}/></div><h2 id="dish-confirm-title">Lưu trữ món ăn?</h2><p id="dish-confirm-desc">Bạn có chắc chắn muốn lưu trữ <b>“{pendingDelete.name}”</b>? Món sẽ ẩn khỏi danh mục đang sử dụng; lịch sử công thức, duyệt món và thực đơn cũ vẫn được bảo toàn.</p><div><button type="button" className="dish-secondary" onClick={() => setDeleting(null)}>Giữ lại món</button><button type="button" className="dish-danger-button" onClick={deleteDish}><Trash2 size={16}/> Lưu trữ món</button></div></section></div>}
+    {recipeManagerOpen && <div className="dish-detail-overlay" onMouseDown={event => { if (event.target === event.currentTarget) setRecipeManagerOpen(false) }}>
+      <section className="dish-detail-dialog" role="dialog" aria-modal="true" aria-label="Quản lý công thức của Bếp">
+        <div className="dish-detail-header"><div><span className="dish-label">THƯ VIỆN BẾP</span><h2>Quản lý công thức</h2></div><button className="dish-icon-button" type="button" onClick={() => setRecipeManagerOpen(false)} aria-label="Đóng"><X size={19}/></button></div>
+        <div className="dish-detail-scroll">
+          <div className="kitchen-recipe-two" style={{marginBottom: 14}}>
+            <label className="dish-field">Bữa ăn <select value={recipeMeal} onChange={e => setRecipeMeal(e.target.value as BoardingMealType)}>{mealTypeOptions.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
+            <label className="dish-field">Nhóm lớp <select value={recipeAgeBand} onChange={e => setRecipeAgeBand(e.target.value as SchoolAgeBand)}>{AGE_BANDS.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
+          </div>
+          <KitchenRecipeLibrary mealType={recipeMeal} ageBand={recipeAgeBand} ingredientCatalog={recipeIngredients}/>
+        </div>
+        <footer><button type="button" className="dish-secondary" onClick={() => setRecipeManagerOpen(false)}>Đóng</button></footer>
+      </section>
+    </div>}
     {editor && <KitchenDishEditor key={editor.key} school={school} role={role} value={editor.value} onClose={() => setEditor(null)} onSaved={saveFinished}/>}
   </section>
 }
