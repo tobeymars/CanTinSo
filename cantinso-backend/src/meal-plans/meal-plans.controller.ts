@@ -31,6 +31,12 @@ export class MealPlansController {
     return this.mealPlans.parentWeek(user, studentId, week);
   }
 
+  @Post('parent-choice')
+  @Roles('PARENT')
+  chooseForStudent(@CurrentUser() user: AuthUser, @Body() body: { studentId: string; mealPlanId: string; revisionItemId: string }) {
+    return this.mealPlans.chooseForStudent(user, body);
+  }
+
   @Get('age-groups')
   @Roles('CENTRAL_KITCHEN', 'SCHOOL_KITCHEN', 'SCHOOL_ADMIN', 'UBND_ADMIN')
   ageGroups() { return this.mealPlans.listAgeGroups(); }
