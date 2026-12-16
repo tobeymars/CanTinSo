@@ -248,9 +248,7 @@ export default function KitchenDishEditor({ school, role, value, onClose, onSave
       imageUrl, expectedQuantity: Number(servings), portionWeightGrams: Number(weight), priority: Number(priority),
       safetyMonitoring, ingredients: rows.map(row => ({ ingredientId: row.inventoryItemId, name: catalogItemForRow(row)?.name ?? '', quantity: Number(row.amount), unitCode: row.unit })),
       ingredientCatalog,
-      schoolIds: kitchenContext.providerType === 'SCHOOL'
-        ? (kitchenContext.kitchen.schoolId ? [kitchenContext.kitchen.schoolId] : [])
-        : (kitchenContext.kitchen.schools?.map(item => item.school.id) ?? []),
+      schoolIds: [], // Bếp sở hữu công thức, không phải gửi BGH duyệt.
     }).then(result => onSaved(name.trim(), !!value, result.submitted, 'submissionError' in result ? result.submissionError : undefined)).catch(reason => {
       setError(reason instanceof Error ? reason.message : 'Không thể lưu món vào cơ sở dữ liệu.')
       setSaving(false)
@@ -288,7 +286,7 @@ export default function KitchenDishEditor({ school, role, value, onClose, onSave
                 </button>)}
               </div>}
               {aiKey !== suggestionKey && aiSuggestions.length > 0 && <p className="dish-ai-notice">Bộ lọc đã thay đổi. Hãy yêu cầu AI gợi ý lại theo điều kiện mới.</p>}
-            </section><KitchenRecipeLibrary mealType={mealType} ageBand={ageBand} ingredientCatalog={ingredientCatalog} onSelect={applySavedTemplate}/><div className="dish-section-intro"><h3>Thông tin cơ bản</h3><p>Những thông tin Ban Giám hiệu sẽ thấy khi lựa chọn món đưa vào thực đơn.</p></div><div className="dish-fields">
+            </section><KitchenRecipeLibrary mealType={mealType} ageBand={ageBand} ingredientCatalog={ingredientCatalog} onSelect={applySavedTemplate}/><div className="dish-section-intro"><h3>Thông tin cơ bản</h3><p>Bếp quản lý thông tin món ăn để sử dụng khi lập thực đơn tuần.</p></div><div className="dish-fields">
             <label className="dish-field wide">Tên món <span>*</span><input autoFocus value={name} maxLength={120} onChange={e => setName(e.target.value)} placeholder="Ví dụ: Cơm gà rau củ, canh bí đỏ" /></label>
             <label className="dish-field">Bữa ăn <span>*</span><select value={mealType} onChange={e => setMealType(e.target.value as BoardingMealType)}>{mealTypeOptions.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
             <label className="dish-field">Nhóm lớp <span>*</span><select value={ageBand} onChange={e => setAgeBand(e.target.value as SchoolAgeBand)}>{AGE_BANDS.map(item => <option key={item.id} value={item.id}>{item.label}{item.id === 'GRADES_3_5' ? ' · dữ liệu cũ' : ''}</option>)}</select></label>
