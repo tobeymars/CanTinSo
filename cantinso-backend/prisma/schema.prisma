@@ -217,6 +217,7 @@ model Kitchen {
   isActive    Boolean                   @default(true) @map("is_active")
   users       User[]
   dishes      Dish[]
+  recipeTemplates KitchenRecipeTemplate[]
   mealPlans   MealPlan[]
   legalDocuments KitchenLegalDocument[]
   suppliers Supplier[]
@@ -405,6 +406,22 @@ model InventoryLot {
   @@index([schoolId, status, expiryDate])
   @@index([kitchenId, status, expiryDate])
   @@map("inventory_lots")
+}
+
+model KitchenRecipeTemplate {
+  id          String   @id @default(uuid()) @db.Uuid
+  kitchenId   String   @map("kitchen_id") @db.Uuid
+  name        String
+  description String
+  mealType    String   @map("meal_type")
+  ageBand     String   @map("age_band")
+  ingredients Json
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  kitchen     Kitchen  @relation(fields: [kitchenId], references: [id], onDelete: Cascade)
+
+  @@index([kitchenId, updatedAt])
+  @@map("kitchen_recipe_templates")
 }
 
 model Dish {
