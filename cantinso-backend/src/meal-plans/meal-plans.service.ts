@@ -48,7 +48,8 @@ export class MealPlansService implements OnModuleInit, OnModuleDestroy {
       }).format(now);
       const start = new Date(localToday + 'T00:00:00.000Z');
       const end = new Date(start);
-      end.setUTCDate(end.getUTCDate() + 8);
+      // Saturday -> next Sunday is 8 calendar days away; upper bound is exclusive.
+      end.setUTCDate(end.getUTCDate() + 9);
       // Missed cutoffs catch up while the meal is still in the future.
       const plans = await this.prisma.mealPlan.findMany({
         where: {
