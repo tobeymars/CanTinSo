@@ -89,7 +89,7 @@ export type ParentWeeklyMenu = {
  student:{id:string;name:string;schoolId:string;className:string|null;grade:number|null};
  ageGroup:{id:string;code:string;name:string}|null;
  requiresGrade:boolean;
- days:Array<{date:string;mealType:string;mealPlanId:string;selectedItemId:string|null;plannedServings:number;dishes:Array<{
+ days:Array<{date:string;mealType:string;mealPlanId:string;selectedItemId:string|null;choiceDeadline:string;choiceClosed:boolean;plannedServings:number;dishes:Array<{
    id:string;name:string;mealSlot:string;isDefault:boolean;
    portionWeightGrams:number|null;
    ingredients:Array<{name:string;quantity:number;unitCode:string}>;
@@ -104,3 +104,19 @@ export function getParentWeeklyMenu(studentId:string,monday:string):Promise<Pare
 export function chooseStudentMeal(studentId: string, mealPlanId: string, revisionItemId: string) {
   return request('/meal-plans/parent-choice', { method: 'POST', body: JSON.stringify({ studentId, mealPlanId, revisionItemId }) });
 }
+
+export type MealServingDemand = {
+  mealPlanId: string; schoolId: string; date: string; mealType: string;
+  deadline: string; canLock: boolean; locked: boolean; totalSelected: number;
+  lock: { id: string; lockedAt: string; lockedById: string; snapshot: {
+    totalSelected: number; items: Array<{ revisionItemId: string; name: string; servings: number }>;
+    ingredients: Array<{ ingredientId: string; name: string; unitCode: string; quantity: number }>;
+  }} | null;
+  items: Array<{ revisionItemId: string; dishVersionId: string; name: string; servings: number }>;
+  ingredients: Array<{ ingredientId: string; name: string; unitCode: string; quantity: number }>;
+  note: string;
+};
+export const getMealServingDemand = (mealPlanId: string) =>
+  request<MealServingDemand>(`/meal-plans/${encodeURIComponent(mealPlanId)}/serving-demand`);
+export const lockMealServings = (mealPlanId: string) =>
+  request<{ id: string; lockedAt: string }>(`/meal-plans/${encodeURIComponent(mealPlanId)}/lock-servings`, { method: 'POST' });
