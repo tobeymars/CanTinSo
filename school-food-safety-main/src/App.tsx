@@ -171,6 +171,17 @@ const dateLabel = (date: string) =>
     month: "long",
     year: "numeric",
   });
+// Pick the relevant serving period when the page first opens (Vietnam school timezone).
+// User selections remain in React state and are not reset automatically while viewing.
+const initialMealForVietnamTime = (): BoardingMealType => {
+  const hour = Number(new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', hourCycle: 'h23',
+  }).format(new Date()))
+  if (hour < 11) return 'BREAKFAST'
+  if (hour < 14) return 'LUNCH'
+  if (hour < 19) return 'SNACK'
+  return 'BREAKFAST'
+}
 const parentMealOptions: {
   value: BoardingMealType;
   label: string;
@@ -1010,9 +1021,9 @@ function Shell() {
   });
   const [search, setSearch] = useState("");
   const [parentMealType, setParentMealType] =
-    useState<BoardingMealType>("LUNCH");
+    useState<BoardingMealType>(initialMealForVietnamTime);
   const [supervisionMealType, setSupervisionMealType] =
-    useState<SupervisionMealType>("LUNCH");
+    useState<SupervisionMealType>(initialMealForVietnamTime);
   const pendingDetailScroll = useRef(false);
   const queryClient = useQueryClient();
   useEffect(() => {
