@@ -456,7 +456,7 @@ export class MealPlansService {
     return {
       mealPlanId: plan.id, schoolId: plan.schoolId,
       date: plan.serviceDate.toISOString().slice(0, 10), mealType: plan.mealType,
-      deadline: deadline.toISOString(), canLock: new Date() >= deadline && !plan.servingLock,
+      deadline: deadline.toISOString(), canLock: new Date() >= deadline && new Date() < new Date(plan.serviceDate.toISOString().slice(0, 10) + 'T00:00:00+07:00') && !plan.servingLock,
       locked: !!plan.servingLock, lock: plan.servingLock,
       totalSelected: total, items, ingredients: [...ingredientMap.values()],
       excludedSelections,
