@@ -26,7 +26,7 @@ export type MealPlanRow = {
   school?: { id: string; name: string }; kitchen?: { id: string; name: string; code: string };
   revisions: Array<{ id: string; revisionNo: number; status: string; decisionNote?: string | null;
     ageGroups: Array<{ plannedServings: number; ageGroup: MealAgeGroup }>;
-    items: Array<{ mealSlot: string; isDefault?: boolean; dishVersion: { versionNo: number; recipeSnapshot?: Record<string, unknown> | null; ingredients?: Array<{ quantity: number | string; unitCode: string; ingredient: { name: string; code?: string } }>; dish: { name: string } } }>;
+    items: Array<{ mealSlot: string; isDefault?: boolean; _count?: { parentChoices: number }; dishVersion: { versionNo: number; recipeSnapshot?: Record<string, unknown> | null; ingredients?: Array<{ quantity: number | string; unitCode: string; ingredient: { name: string; code?: string } }>; dish: { name: string } } }>;
   }>;
 };
 /** Lightweight, permission-scoped list for the status strip on the menu page. */
