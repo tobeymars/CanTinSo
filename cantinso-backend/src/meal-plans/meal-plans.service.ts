@@ -3,6 +3,7 @@ import { MealPlanApprovalEventType, MealPlanRevisionStatus, Prisma } from '@pris
 import { AuthUser } from '../common/current-user.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { canChangeMealChoice, mealChoiceDeadline } from './meal-serving-cutoff';
 
 type PlanInput = {
   schoolId: string; serviceDate: string; mealType: 'BREAKFAST' | 'LUNCH' | 'DINNER' | 'SNACK';
@@ -316,6 +317,11 @@ export class MealPlansService {
     if (available.length !== versionIds.length || new Set(available.map(item => item.dishId)).size !== versionIds.length)
       throw new BadRequestException('Chỉ được chọn 4–5 món khác nhau thuộc thư viện của Bếp.');
     return this.prisma.$transaction(async tx => {
+      const existing = await tx.mealPlan.findUnique({
+        where: { schoolId_serviceDate_mealType: { schoolId: body.schoolId, serviceDate: date, mealType: body.mealType } },
+        select: { servingLock: { select: { id: true } } },
+      });
+      if (existing?.servingLock) throw new BadRequestException('Bữa ăn đã chốt số suất, không thể công bố lại thực đơn.');
       const plan = await tx.mealPlan.upsert({
         where: { schoolId_serviceDate_mealType: { schoolId: body.schoolId, serviceDate: date, mealType: body.mealType } },
         create: { schoolId: body.schoolId, kitchenId, serviceDate: date, mealType: body.mealType, servings: 0, status: 'APPROVED' },
@@ -351,6 +357,7 @@ export class MealPlansService {
       where: { id: input.mealPlanId, schoolId: linked.student.schoolId },
       select: {
         serviceDate: true,
+        servingLock: { select: { id: true } },
         revisions: {
           where: { status: 'APPROVED' }, orderBy: { revisionNo: 'desc' }, take: 1,
           select: { id: true, items: { select: { id: true } } },
@@ -358,11 +365,8 @@ export class MealPlansService {
       },
     });
     if (!plan || !plan.revisions[0]) throw new NotFoundException('Chưa có thực đơn được công bố cho bữa này.');
-    const today = new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit',
-    }).format(new Date());
-    if (plan.serviceDate.toISOString().slice(0, 10) <= today)
-      throw new BadRequestException('Chỉ được chọn món trước ngày phục vụ.');
+    if (plan.servingLock || !canChangeMealChoice(plan.serviceDate))
+      throw new BadRequestException('Hết hạn đăng ký hoặc bữa ăn đã được Bếp chốt. Hạn: 15:00 ngày làm việc trước khi phục vụ.');
     const monday = new Date(plan.serviceDate);
     monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
     const weekView = await this.parentWeek(user, input.studentId, monday.toISOString().slice(0, 10));
@@ -375,6 +379,88 @@ export class MealPlansService {
       create: { studentId: input.studentId, mealPlanId: input.mealPlanId, revisionItemId: input.revisionItemId, recordedById: user.sub },
       update: { revisionItemId: input.revisionItemId, recordedById: user.sub },
     });
+  }
+
+  /** Published menu demand preview is derived only from verified guardian selections. */
+  async servingDemand(user: AuthUser, mealPlanId: string) {
+    const kitchenId = this.kitchenId(user);
+    const plan = await this.prisma.mealPlan.findFirst({
+      where: { id: mealPlanId, kitchenId },
+      select: {
+        id: true, schoolId: true, serviceDate: true, mealType: true,
+        servingLock: { select: { id: true, lockedAt: true, lockedById: true, snapshot: true } },
+        revisions: {
+          where: { status: 'APPROVED' },
+          orderBy: { revisionNo: 'desc' },
+          select: {
+            id: true, revisionNo: true,
+            ageGroups: { select: { ageGroupId: true } },
+            items: { select: {
+              id: true, dishVersionId: true,
+              dishVersion: { select: {
+                dish: { select: { name: true } },
+                ingredients: { select: { quantity: true, unitCode: true, ingredientId: true, ingredient: { select: { name: true } } } },
+              } },
+            } },
+          },
+        },
+        parentChoices: { select: { revisionItemId: true } },
+      },
+    });
+    if (!plan) throw new NotFoundException('Không tìm thấy thực đơn thuộc phạm vi Bếp.');
+    const deadline = mealChoiceDeadline(plan.serviceDate);
+    const usedGroups = new Set<string>();
+    const activeRevisions = plan.revisions.filter(revision => {
+      if (revision.ageGroups.some(group => usedGroups.has(group.ageGroupId))) return false;
+      revision.ageGroups.forEach(group => usedGroups.add(group.ageGroupId));
+      return true;
+    });
+    const counts = new Map<string, number>();
+    plan.parentChoices.forEach(choice => counts.set(choice.revisionItemId, (counts.get(choice.revisionItemId) ?? 0) + 1));
+    const ingredientMap = new Map<string, { ingredientId: string; name: string; unitCode: string; quantity: number }>();
+    const items = activeRevisions.flatMap(revision => revision.items.map(item => {
+      const servings = counts.get(item.id) ?? 0;
+      item.dishVersion.ingredients.forEach(line => {
+        const key = line.ingredientId + ':' + line.unitCode;
+        const current = ingredientMap.get(key) ?? { ingredientId: line.ingredientId, name: line.ingredient.name, unitCode: line.unitCode, quantity: 0 };
+        current.quantity += Number(line.quantity) * servings;
+        ingredientMap.set(key, current);
+      });
+      return { revisionItemId: item.id, dishVersionId: item.dishVersionId,
+        name: item.dishVersion.dish.name, servings };
+    }));
+    const total = items.reduce((sum, item) => sum + item.servings, 0);
+    return {
+      mealPlanId: plan.id, schoolId: plan.schoolId,
+      date: plan.serviceDate.toISOString().slice(0, 10), mealType: plan.mealType,
+      deadline: deadline.toISOString(), canLock: new Date() >= deadline && !plan.servingLock,
+      locked: !!plan.servingLock, lock: plan.servingLock,
+      totalSelected: total, items, ingredients: [...ingredientMap.values()],
+      note: 'Chỉ tính lượt chọn hợp lệ; chưa cộng học sinh chưa chọn, nghỉ học hoặc suất dự phòng. Chốt không tự động trừ kho.',
+    };
+  }
+
+  async lockServings(user: AuthUser, mealPlanId: string) {
+    const kitchenId = this.kitchenId(user);
+    // Preview is recomputed from the database at lock time, and uniqueness
+    // prevents duplicate snapshots. No warehouse stock mutation is performed.
+    const demand = await this.servingDemand(user, mealPlanId);
+    if (demand.locked) throw new BadRequestException('Bữa ăn đã được chốt trước đó.');
+    if (!demand.canLock) throw new BadRequestException('Chỉ được chốt từ 15:00 ngày làm việc liền trước ngày phục vụ.');
+    const snapshot: Prisma.InputJsonValue = {
+      date: demand.date, mealType: demand.mealType, totalSelected: demand.totalSelected,
+      items: demand.items, ingredients: demand.ingredients,
+      note: demand.note, deadline: demand.deadline,
+    };
+    try {
+      return await this.prisma.mealServingLock.create({
+        data: { mealPlanId, lockedById: user.sub, snapshot },
+      });
+    } catch (error) {
+      if ((error as { code?: string }).code === 'P2002')
+        throw new BadRequestException('Bữa ăn vừa được một tài khoản Bếp khác chốt.');
+      throw error;
+    }
   }
 
   async submit(user: AuthUser, revisionId: string) {
