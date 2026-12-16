@@ -450,6 +450,9 @@ export class MealPlansService {
     const demand = await this.servingDemand(user, mealPlanId);
     if (demand.locked) throw new BadRequestException('Bữa ăn đã được chốt trước đó.');
     if (!demand.canLock) throw new BadRequestException('Chỉ được chốt từ 15:00 ngày làm việc liền trước ngày phục vụ.');
+    const servingStart = new Date(demand.date + 'T00:00:00+07:00');
+    if (Date.now() >= servingStart.getTime())
+      throw new BadRequestException('Đã đến ngày phục vụ; không thể chốt hồi tố. Cần xử lý bằng hồ sơ vận hành thực tế.');
     const snapshot: Prisma.InputJsonValue = {
       date: demand.date, mealType: demand.mealType, totalSelected: demand.totalSelected,
       items: demand.items, ingredients: demand.ingredients,
