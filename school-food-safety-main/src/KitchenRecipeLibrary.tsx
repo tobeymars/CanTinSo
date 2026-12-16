@@ -33,10 +33,15 @@ export default function KitchenRecipeLibrary({ mealType, ageBand, ingredientCata
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [query, setQuery] = useState('')
+  const [filterMeal, setFilterMeal] = useState<BoardingMealType | ''>('')
+  const [filterBand, setFilterBand] = useState<SchoolAgeBand | ''>('')
   const [showSuggestions, setShowSuggestions] = useState(false)
   const [suggestionNote, setSuggestionNote] = useState('')
 
-  const refresh = async () => setRecipes(await listKitchenRecipeTemplates())
+  const refresh = async () => {
+    setRecipes(await listKitchenRecipeTemplates())
+    window.dispatchEvent(new Event('cantinso:recipes-updated'))
+  }
   useEffect(() => {
     let active = true
     listKitchenRecipeTemplates().then(items => { if (active) setRecipes(items) })
@@ -49,9 +54,10 @@ export default function KitchenRecipeLibrary({ mealType, ageBand, ingredientCata
     ? [] : suggestMeals(selectedMeal, selectedBand, 'BALANCED', []), [selectedMeal, selectedBand])
   const byId = useMemo(() => new Map(ingredientCatalog.map(item => [item.id, item])), [ingredientCatalog])
   const filtered = useMemo(() => recipes.filter(recipe =>
-    recipe.mealType === mealType && recipe.ageBand === ageBand &&
+    (!onSelect ? recipe.mealType === mealType && recipe.ageBand === ageBand
+      : (!filterMeal || recipe.mealType === filterMeal) && (!filterBand || recipe.ageBand === filterBand)) &&
     recipe.name.toLocaleLowerCase('vi').includes(query.trim().toLocaleLowerCase('vi'))
-  ), [recipes, mealType, ageBand, query])
+  ), [recipes, mealType, ageBand, query, onSelect, filterMeal, filterBand])
 
   const beginCreate = () => {
     setEditing(null); setName(''); setDescription('')
@@ -117,8 +123,18 @@ export default function KitchenRecipeLibrary({ mealType, ageBand, ingredientCata
       <button type="button" className="dish-secondary" onClick={beginCreate}><Plus size={15}/> Tạo công thức</button>
     </div>
     {error && <p role="alert" className="kitchen-recipe-error"><AlertTriangle size={15}/>{error}</p>}
-    {recipes.length > 3 && <input className="kitchen-recipe-search" type="search" value={query}
+    {onSelect && <div className="kitchen-recipe-filterbar">
+      <label>Bữa ăn <select value={filterMeal} onChange={event => setFilterMeal(event.target.value as BoardingMealType | '')}>
+        <option value="">Tất cả bữa</option>{mealTypeOptions.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
+      </select></label>
+      <label>Nhóm lớp <select value={filterBand} onChange={event => setFilterBand(event.target.value as SchoolAgeBand | '')}>
+        <option value="">Tất cả nhóm lớp</option>{AGE_BANDS.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+      </select></label>
+      <label>Tìm công thức <input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Tên công thức…" /></label>
+    </div>}
+    {!onSelect && recipes.length > 3 && <input className="kitchen-recipe-search" type="search" value={query}
       onChange={event => setQuery(event.target.value)} placeholder="Tìm công thức theo tên…" aria-label="Tìm công thức"/>}
+    <p className="kitchen-recipe-count" role="status">Hiển thị {filtered.length}/{recipes.length} công thức của Bếp</p>
     <div className="kitchen-recipe-grid">
       {filtered.map(recipe => <article key={recipe.id} className="kitchen-recipe-card">
         <span className="kitchen-recipe-card-tag"><Leaf size={13}/> CÔNG THỨC CỦA BẾP</span>
@@ -130,7 +146,7 @@ export default function KitchenRecipeLibrary({ mealType, ageBand, ingredientCata
           <button type="button" disabled={busy} onClick={() => void remove(recipe)} aria-label={`Xóa công thức ${recipe.name}`}><Trash2 size={15}/></button>
         </div>
       </article>)}
-      {!filtered.length && <div className="kitchen-recipe-empty">Chưa có công thức phù hợp bữa ăn và nhóm lớp hiện tại. Bấm <b>Tạo công thức</b> để lưu công thức đầu tiên.</div>}
+      {!filtered.length && <div className="kitchen-recipe-empty">{recipes.length ? 'Không có công thức khớp bộ lọc. Hãy chọn Tất cả bữa / Tất cả nhóm lớp hoặc thay từ khóa.' : 'Thư viện Bếp chưa có công thức. Bấm Tạo công thức để lưu công thức đầu tiên.'}</div>}
     </div>
     {showForm && <div className="kitchen-recipe-overlay" onMouseDown={event => { if (event.target === event.currentTarget && !busy) setShowForm(false) }}>
       <section role="dialog" aria-modal="true" aria-label={editing ? 'Sửa công thức' : 'Tạo công thức mới'} className="kitchen-recipe-dialog">
