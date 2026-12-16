@@ -198,7 +198,7 @@ export class MealPlansService {
       return this.prisma.mealPlan.findMany({
         where: { schoolId: user.schoolId, revisions: { some: { status: 'APPROVED' } } },
         orderBy: [{ serviceDate: 'desc' }, { mealType: 'asc' }],
-        include: { school: { select: { id: true, name: true } },
+        include: { servingLock: { select: { lockedAt: true, snapshot: true } }, school: { select: { id: true, name: true } },
           revisions: { where: { status: 'APPROVED' }, orderBy: { revisionNo: 'desc' }, include: this.revisionInclude() } },
       });
     }
@@ -207,7 +207,7 @@ export class MealPlansService {
       return this.prisma.mealPlan.findMany({
         where: { schoolId: user.schoolId },
         orderBy: [{ serviceDate: 'desc' }, { mealType: 'asc' }],
-        include: { school: { select: { id: true, name: true } }, kitchen: { select: { id: true, code: true, name: true } }, revisions: {
+        include: { servingLock: { select: { lockedAt: true, snapshot: true } }, school: { select: { id: true, name: true } }, kitchen: { select: { id: true, code: true, name: true } }, revisions: {
           orderBy: { revisionNo: 'desc' }, include: this.revisionInclude(),
         } },
       });
@@ -217,7 +217,7 @@ export class MealPlansService {
       return this.prisma.mealPlan.findMany({
         where: { school: { wardId: user.wardId }, revisions: { some: { status: 'APPROVED' } } },
         orderBy: [{ serviceDate: 'desc' }, { mealType: 'asc' }],
-        include: { school: { select: { id: true, name: true } }, kitchen: { select: { id: true, code: true, name: true } }, revisions: {
+        include: { servingLock: { select: { lockedAt: true, snapshot: true } }, school: { select: { id: true, name: true } }, kitchen: { select: { id: true, code: true, name: true } }, revisions: {
           where: { status: 'APPROVED' }, orderBy: { revisionNo: 'desc' }, include: this.revisionInclude(),
         } },
       });
@@ -226,7 +226,7 @@ export class MealPlansService {
     return this.prisma.mealPlan.findMany({
       where: { kitchenId },
       orderBy: [{ serviceDate: 'desc' }, { mealType: 'asc' }],
-      include: { school: { select: { id: true, name: true } }, revisions: {
+      include: { servingLock: { select: { lockedAt: true, snapshot: true } }, school: { select: { id: true, name: true } }, revisions: {
         orderBy: { revisionNo: 'desc' }, include: this.revisionInclude(),
       } },
     });
