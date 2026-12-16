@@ -21,3 +21,16 @@
 .kitchen-recipe-dialog-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:8px}.kitchen-recipe-dialog-actions button{padding:9px 15px;border-radius:8px;cursor:pointer}
 @media(max-width:780px){.kitchen-recipe-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:570px){.kitchen-recipe-grid,.kitchen-recipe-two{grid-template-columns:1fr}.kitchen-recipes-header{align-items:flex-start;flex-wrap:wrap}.kitchen-recipe-ingredient-row{grid-template-columns:minmax(0,1fr) 68px 58px 32px}.kitchen-recipe-dialog{padding:14px}}
+
+
+/* Recipe suggestions are shown only inside the create-recipe dialog. */
+.kitchen-suggestion-picker{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:12px;border:1px solid #d5e8e2;background:#f5fbf8;border-radius:10px}
+.kitchen-suggestion-picker>.dish-secondary{display:inline-flex;align-items:center;gap:7px}
+.kitchen-suggestion-picker>small,.kitchen-recipe-hint{font-size:11px;color:#526e71;line-height:1.5}
+.kitchen-recipe-hint{margin:0;padding:9px 12px;border-radius:8px;background:#eaf6f2}
+.kitchen-suggestion-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;width:100%}
+.kitchen-suggestion-results>button{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;padding:12px;border:1px solid #d6e5df;border-radius:9px;background:white;text-align:left;cursor:pointer;font:inherit}
+.kitchen-suggestion-results>button:hover,.kitchen-suggestion-results>button:focus-visible{border-color:#168c80;box-shadow:0 3px 10px rgba(22,140,128,.1)}
+.kitchen-suggestion-results strong{color:#19485a;font-size:12px}
+.kitchen-suggestion-results span,.kitchen-suggestion-results small{color:#607887;font-size:11px;line-height:1.4}
+@media(max-width:560px){.kitchen-suggestion-results{grid-template-columns:1fr}}
