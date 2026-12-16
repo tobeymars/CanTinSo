@@ -40,9 +40,6 @@ export default function ParentWeeklyMenu({schoolId,selectedDate,onSelectDate}:Pr
   return result;
  },[entries]);
  const changeWeek=(delta:number)=>setMonday(value=>addDays(value,delta*7));
- const todayInVietnam = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Asia/Ho_Chi_Minh', year:'numeric', month:'2-digit', day:'2-digit'
- }).format(new Date());
  const choose = async(mealPlanId:string,itemId:string) => {
   if (!selected) return;
   setSavingItem(itemId);setChoiceError('');setChoiceNotice('');
@@ -107,12 +104,12 @@ export default function ParentWeeklyMenu({schoolId,selectedDate,onSelectDate}:Pr
           const item=byDate.get(date)?.find(meal=>meal.mealType===type);
           return <div className={'parent-weekly-timetable-cell'+(date===selectedDate?' is-active':'')} role="cell" key={date}>
            {item?.dishes.length
-            ? <div className="parent-weekly-dish-stack">{item.dishes.map((dish,index)=><div className={'parent-weekly-dish-card'+(item.selectedItemId===dish.id?' is-chosen':'')} key={dish.id}>
+            ? <div className="parent-weekly-dish-stack"><small className="parent-weekly-deadline">Hạn chọn: {new Date(item.choiceDeadline).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'})}{item.choiceClosed?' · Đã khóa':''}</small>{item.dishes.map((dish,index)=><div className={'parent-weekly-dish-card'+(item.selectedItemId===dish.id?' is-chosen':'')} key={dish.id}>
                 <span className="parent-weekly-dish-number">{index+1}</span>
-                <span className="parent-weekly-dish-info"><strong>{dish.name}</strong><small>{item.selectedItemId===dish.id?'Đã chọn cho con':'Món có thể chọn'}</small></span>
+                <span className="parent-weekly-dish-info"><strong>{dish.name}</strong><small>{item.selectedItemId===dish.id?'Đã chọn cho con':item.choiceClosed?'Đã hết hạn chọn':'Món có thể chọn'}</small></span>
                 {item.selectedItemId===dish.id
                  ? <CheckCircle2 size={15} className="parent-weekly-dish-check" aria-label="Đã chọn"/>
-                 : date>todayInVietnam && <button type="button" className="parent-weekly-choice-button"
+                 : !item.choiceClosed && <button type="button" className="parent-weekly-choice-button"
                    disabled={savingItem!==null} onClick={()=>void choose(item.mealPlanId,dish.id)}>
                    {savingItem===dish.id?'Đang lưu':'Chọn'}
                   </button>}
