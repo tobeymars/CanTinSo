@@ -19,7 +19,7 @@ export type MealPlanRevisionHistory = {
   proposedBy?: { fullName: string; role: string }; decidedBy?: { fullName: string; role: string } | null;
   events: Array<{ eventType: string; note?: string | null; occurredAt: string; actor: { fullName: string; role: string } }>;
   ageGroups: Array<{ plannedServings: number; ageGroup: MealAgeGroup }>;
-  items: Array<{ mealSlot: string; isDefault?: boolean; dishVersion: { versionNo: number; dish: { name: string } } }>;
+  items: Array<{ mealSlot: string; isDefault?: boolean; _count?: { parentChoices: number }; dishVersion: { versionNo: number; dish: { name: string } } }>;
 };
 export type MealPlanRow = {
   id: string; schoolId: string; serviceDate: string; mealType: string; servings: number; status: string;
