@@ -14,7 +14,7 @@ const dayLabels=['Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7','Ch
 
 type Props={ schoolId:string; selectedDate:string; onSelectDate:(date:string)=>void };
 export default function ParentWeeklyMenu({schoolId,selectedDate,onSelectDate}:Props){
- const monday=mondayOfWeek(selectedDate);
+ const [monday,setMonday]=useState(() => mondayOfWeek(addDays(selectedDate,7)));
  const childrenQuery=useQuery({queryKey:['parent-verified-children'],queryFn:getMyChildren,staleTime:30000});
  const children=useMemo(()=>childrenQuery.data?.filter(child=>child.schoolId===schoolId)??[],[childrenQuery.data,schoolId]);
  const [studentId,setStudentId]=useState('');
@@ -39,7 +39,7 @@ export default function ParentWeeklyMenu({schoolId,selectedDate,onSelectDate}:Pr
   for(const item of entries)result.set(item.date,[...(result.get(item.date)??[]),item]);
   return result;
  },[entries]);
- const changeWeek=(delta:number)=>onSelectDate(addDays(selectedDate,delta*7));
+ const changeWeek=(delta:number)=>setMonday(value=>addDays(value,delta*7));
  const todayInVietnam = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Ho_Chi_Minh', year:'numeric', month:'2-digit', day:'2-digit'
  }).format(new Date());
@@ -58,7 +58,7 @@ export default function ParentWeeklyMenu({schoolId,selectedDate,onSelectDate}:Pr
   <header className="parent-weekly-head">
    <div><span className="parent-weekly-kicker"><CalendarDays size={15}/> THỰC ĐƠN TUẦN ĐỂ PHỤ HUYNH CHỌN</span>
     <h2 id="parent-week-title">Thực đơn tuần của con</h2>
-    <p>{compactDateLabel(days[0]!)} – {compactDateLabel(days[6]!)}</p></div>
+    <p>{compactDateLabel(days[0]!)} – {compactDateLabel(days[6]!)} · Lên trước một tuần</p></div>
    <div className="parent-weekly-navigation">
     <button type="button" aria-label="Tuần trước" onClick={()=>changeWeek(-1)}><ChevronLeft size={18}/></button>
     <span>Chọn tuần</span>
