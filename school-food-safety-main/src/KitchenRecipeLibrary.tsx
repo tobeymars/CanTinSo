@@ -19,7 +19,7 @@ export default function KitchenRecipeLibrary({ mealType, ageBand, ingredientCata
   mealType: BoardingMealType
   ageBand: SchoolAgeBand
   ingredientCatalog: IngredientCatalogItem[]
-  onSelect: (recipe: KitchenRecipeTemplate) => void
+  onSelect?: (recipe: KitchenRecipeTemplate) => void
 }) {
   const [recipes, setRecipes] = useState<KitchenRecipeTemplate[]>([])
   const [editing, setEditing] = useState<KitchenRecipeTemplate | null>(null)
@@ -104,7 +104,7 @@ export default function KitchenRecipeLibrary({ mealType, ageBand, ingredientCata
         <strong>{recipe.name}</strong><p>{recipe.description}</p>
         <small>{recipe.ingredients.length} nguyên liệu · {AGE_BAND_LABEL(recipe.ageBand)}</small>
         <div className="kitchen-recipe-actions">
-          <button type="button" onClick={() => onSelect(recipe)}>Dùng công thức →</button>
+          {onSelect && <button type="button" onClick={() => onSelect(recipe)}>Dùng công thức →</button>}
           <button type="button" onClick={() => beginEdit(recipe)} aria-label={`Sửa công thức ${recipe.name}`}><Pencil size={15}/></button>
           <button type="button" disabled={busy} onClick={() => void remove(recipe)} aria-label={`Xóa công thức ${recipe.name}`}><Trash2 size={15}/></button>
         </div>
