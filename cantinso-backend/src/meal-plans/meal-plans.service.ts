@@ -310,6 +310,8 @@ export class MealPlansService {
         create: { schoolId: body.schoolId, kitchenId, serviceDate: date, mealType: body.mealType, servings: 0, status: 'APPROVED' },
         update: { kitchenId, servings: 0, status: 'APPROVED' },
       });
+      // A newly published revision invalidates earlier item IDs; do not silently reassign children.
+      await tx.parentMealChoice.deleteMany({ where: { mealPlanId: plan.id } });
       const latest = await tx.mealPlanRevision.findFirst({ where: { mealPlanId: plan.id }, orderBy: { revisionNo: 'desc' }, select: { revisionNo: true } });
       const revision = await tx.mealPlanRevision.create({
         data: {
@@ -354,6 +356,12 @@ export class MealPlansService {
       throw new BadRequestException('Chỉ được chọn món trước ngày phục vụ.');
     if (!plan.revisions[0].items.some(item => item.id === input.revisionItemId))
       throw new BadRequestException('Món đã chọn không thuộc thực đơn mới nhất của bữa này.');
+    const monday = new Date(plan.serviceDate);
+    monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+    const weekView = await this.parentWeek(user, input.studentId, monday.toISOString().slice(0, 10));
+    const allowed = weekView.days.some(day =>
+      day.mealPlanId === input.mealPlanId && day.dishes.some(item => item.id === input.revisionItemId));
+    if (!allowed) throw new ForbiddenException('Món không phù hợp nhóm lớp của học sinh.');
     return this.prisma.parentMealChoice.upsert({
       where: { studentId_mealPlanId: { studentId: input.studentId, mealPlanId: input.mealPlanId } },
       create: { studentId: input.studentId, mealPlanId: input.mealPlanId, revisionItemId: input.revisionItemId, recordedById: user.sub },
