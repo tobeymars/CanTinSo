@@ -31,20 +31,20 @@ const bandFor = (proposal: KitchenDishProposal | null, school: School): SchoolAg
 const gradeForAgeBand = (band: SchoolAgeBand): 'KINDERGARTEN' | 'PRIMARY' | 'SECONDARY' | 'HIGH_SCHOOL' => band === 'KINDERGARTEN_UNSPECIFIED' ? 'KINDERGARTEN' : ['GRADES_1_2', 'GRADES_3_4', 'GRADES_5', 'GRADES_3_5'].includes(band) ? 'PRIMARY' : ['AGES_10_11', 'GRADES_6_9'].includes(band) ? 'SECONDARY' : 'HIGH_SCHOOL'
 const newIngredient = (): IngredientDraft => ({ key: uid(), inventoryItemId: '', name: '', amount: '', unit: 'g' })
 
-export default function KitchenDishEditor({ school, role, value, initialTemplate, initialAgeBand, onClose, onSaved }: {
-  school: School; role: ViewRole; value: KitchenDishProposal | null; initialTemplate?: ReturnType<typeof suggestMeals>[number]; initialAgeBand?: SchoolAgeBand; onClose: () => void; onSaved: (name: string, edited: boolean, submitted: boolean, submissionError?: string) => void
+export default function KitchenDishEditor({ school, role, value, onClose, onSaved }: {
+  school: School; role: ViewRole; value: KitchenDishProposal | null; onClose: () => void; onSaved: (name: string, edited: boolean, submitted: boolean, submissionError?: string) => void
 }) {
   const [step, setStep] = useState<Step>(0)
-  const [name, setName] = useState(value?.name ?? initialTemplate?.title ?? '')
-  const [description, setDescription] = useState(value?.description ?? initialTemplate?.description ?? '')
-  const [mealType, setMealType] = useState<BoardingMealType>(value?.mealType ?? initialTemplate?.mealType ?? 'LUNCH')
-  const [ageBand, setAgeBand] = useState<SchoolAgeBand>(() => initialAgeBand ?? bandFor(value, school))
-  const [weight, setWeight] = useState(String(value?.portionWeightGrams ?? (initialTemplate ? Math.round(initialTemplate.ingredients.reduce((sum, food) => sum + food.amount, 0)) : 320)))
+  const [name, setName] = useState(value?.name ?? '')
+  const [description, setDescription] = useState(value?.description ?? '')
+  const [mealType, setMealType] = useState<BoardingMealType>(value?.mealType ?? 'LUNCH')
+  const [ageBand, setAgeBand] = useState<SchoolAgeBand>(() => bandFor(value, school))
+  const [weight, setWeight] = useState(String(value?.portionWeightGrams ?? 320))
   const [servings, setServings] = useState(String(value?.expectedQuantity ?? 485))
   const [priority, setPriority] = useState(String(value?.priority ?? 1))
   const [imageUrl, setImageUrl] = useState(value?.imageUrl ?? '')
   const [photoBusy, setPhotoBusy] = useState(false)
-  const [rows, setRows] = useState<IngredientDraft[]>(() => value?.ingredientRecords.map(row => ({ key: uid(), inventoryItemId: row.inventoryItemId ?? '', name: row.name, amount: String(row.amountPerServing ?? ''), unit: row.unit })) ?? initialTemplate?.ingredients.map(food => ({ key: uid(), inventoryItemId: '', name: food.name, amount: String(food.amount), unit: food.unit })) ?? [newIngredient()])
+  const [rows, setRows] = useState<IngredientDraft[]>(() => value?.ingredientRecords.map(row => ({ key: uid(), inventoryItemId: row.inventoryItemId ?? '', name: row.name, amount: String(row.amountPerServing ?? ''), unit: row.unit })) ?? [newIngredient()])
   const [goal, setGoal] = useState<NutritionGoal>('BALANCED')
   const [avoid, setAvoid] = useState<Allergen[]>([])
   const [threeStep, setThreeStep] = useState(value?.safetyMonitoring.threeStep ?? 'NOT_RECORDED')
@@ -85,14 +85,6 @@ export default function KitchenDishEditor({ school, role, value, initialTemplate
       .catch(reason => { if (active) setError(reason instanceof Error ? reason.message : 'Không tải được danh mục nguyên liệu.') })
     return () => { active = false }
   }, [])
-  useEffect(() => {
-    if (!initialTemplate || value || !ingredientCatalog.length) return
-    const eligible = ingredientCatalog.filter(item => item.nutritionProfiles?.length > 0)
-    setRows(initialTemplate.ingredients.map(food => {
-      const item = eligible.find(candidate => normalizeCatalogName(candidate.name) === normalizeCatalogName(food.name))
-      return { key: uid(), inventoryItemId: item?.id ?? '', name: item?.name ?? food.name, amount: String(food.amount), unit: food.unit }
-    }))
-  }, [initialTemplate, value, ingredientCatalog])
   const localNutrition = useMemo(() => analyzeRecipe(rows.map(row => ({ name: row.name, amount: Number(row.amount), unit: row.unit })), ageBand, mealType), [rows, ageBand, mealType])
   useEffect(() => {
     if (step === 3) return // Retain the verified snapshot when proceeding to completion.
