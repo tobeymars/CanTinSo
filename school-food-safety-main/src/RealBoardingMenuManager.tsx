@@ -2,8 +2,8 @@ import {useEffect,useMemo,useState} from 'react';
 import {useQueryClient} from '@tanstack/react-query';
 import {CalendarDays,ChevronLeft,ChevronRight,RefreshCw,Send,ShieldCheck,Utensils,Coffee,Cookie,CheckCircle2,Clock3,ClipboardList,Search,X,Plus,GripVertical,History} from 'lucide-react';
 import {getStoredUser} from './lib/authApi';
-import {createAndSubmitMealPlan,loadMealPlanWorkspace,loadMealPlanHistory} from './lib/mealPlanApi';
-import type {MealAgeGroup,MealPlanRow,ApprovedDishOption,MealPlanRevisionHistory} from './lib/mealPlanApi';
+import {createAndSubmitMealPlan,loadMealPlanWorkspace,loadMealPlanHistory,getMealServingDemand,lockMealServings} from './lib/mealPlanApi';
+import type {MealAgeGroup,MealPlanRow,ApprovedDishOption,MealPlanRevisionHistory,MealServingDemand} from './lib/mealPlanApi';
 import './RealBoardingMenuManager.css';
 type Props={selectedDate:string;onSelectDate?:(date:string)=>void;readOnly?:boolean};
 type Meal='BREAKFAST'|'LUNCH'|'SNACK';
@@ -22,6 +22,7 @@ export default function RealBoardingMenuManager({selectedDate,onSelectDate}:Prop
  const queryClient=useQueryClient();
  const user=getStoredUser(),isReceiver=user?.role==='SCHOOL_KITCHEN'&&!user.kitchenId,isKitchen=(user?.role==='CENTRAL_KITCHEN'||user?.role==='SCHOOL_KITCHEN')&&!isReceiver,isWardAdmin=user?.role==='UBND_ADMIN';
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
+ const [demand,setDemand]=useState<MealServingDemand|null>(null),[demandOpen,setDemandOpen]=useState(false),[demandBusy,setDemandBusy]=useState(false),[demandError,setDemandError]=useState('');
  const [historyPlan,setHistoryPlan]=useState<{id:string;date:string;meal:string;school:string}|null>(null),[historyRows,setHistoryRows]=useState<MealPlanRevisionHistory[]>([]),[historyLoading,setHistoryLoading]=useState(false),[historyError,setHistoryError]=useState('');
  const [groups,setGroups]=useState<MealAgeGroup[]>([]),[plans,setPlans]=useState<MealPlanRow[]>([]),[schools,setSchools]=useState<Array<{id:string;name:string}>>([]),[dishes,setDishes]=useState<ApprovedDishOption[]>([]);
  const [schoolId,setSchoolId]=useState(user?.schoolId??''),[ageId,setAgeId]=useState(''),[week,setWeek]=useState(add(monday(selectedDate),7)),[chosen,setChosen]=useState<Record<string,string[]>>({}),[picker,setPicker]=useState<string|null>(null),[dishQuery,setDishQuery]=useState('');
@@ -48,6 +49,24 @@ export default function RealBoardingMenuManager({selectedDate,onSelectDate}:Prop
     await refresh();await queryClient.invalidateQueries({queryKey:['meal-plan-status-banner']});
   }catch(e){setError(e instanceof Error?e.message:'Không thể công bố thực đơn.')}finally{setBusy(false)}
  };
+ const openDemand=async(p:MealPlanRow)=>{
+  setDemandOpen(true);setDemandBusy(true);setDemand(null);setDemandError('');
+  try{setDemand(await getMealServingDemand(p.id))}
+  catch(e){setDemandError(e instanceof Error?e.message:'Không tải được số suất đăng ký.')}
+  finally{setDemandBusy(false)}
+ };
+ const confirmDemand=async()=>{
+  if(!demand||!demand.canLock)return;
+  if(!window.confirm('Chốt '+demand.totalSelected+' suất đã đăng ký cho bữa này? Sau khi chốt, lựa chọn không được sửa và không thể công bố lại thực đơn.'))return;
+  setDemandBusy(true);setDemandError('');
+  try{
+    await lockMealServings(demand.mealPlanId);
+    setDemand(await getMealServingDemand(demand.mealPlanId));
+    setNotice('Đã chốt số suất từ lượt chọn của phụ huynh. Chưa trừ tồn kho.');
+    await refresh(true);
+  }catch(e){setDemandError(e instanceof Error?e.message:'Không thể chốt số suất.')}
+  finally{setDemandBusy(false)}
+ };
  const openHistory=async(p:MealPlanRow)=>{setHistoryPlan({id:p.id,date:dateOf(p.serviceDate),meal:p.mealType,school:p.school?.name??''});setHistoryRows([]);setHistoryError('');setHistoryLoading(true);try{const result=await loadMealPlanHistory(p.id);setHistoryRows(result.revisions)}catch(e){setHistoryError(e instanceof Error?e.message:'Không tải được lịch sử phiên bản.')}finally{setHistoryLoading(false)}};
  const shift=(n:number)=>{const v=add(week,n*7);setWeek(v);onSelectDate?.(v)};
  const today=iso(new Date()),approvedCount=available.length,submittedCount=visible.filter(p=>revisionForAge(p)?.status==='SUBMITTED').length,approvedPlans=visible.filter(p=>revisionForAge(p)?.status==='APPROVED').length;
@@ -66,7 +85,7 @@ export default function RealBoardingMenuManager({selectedDate,onSelectDate}:Prop
    <div className="real-week"><button onClick={()=>shift(-1)} aria-label="Tuần trước"><ChevronLeft/></button><strong><CalendarDays size={17}/>{fmt(week)} – {fmt(days[6]!,true)}</strong><button onClick={()=>shift(1)} aria-label="Tuần sau"><ChevronRight/></button><button className="real-today" onClick={()=>{const v=firstNextWeek;setWeek(v);onSelectDate?.(v)}}>Tuần kế tiếp</button></div>
   </div>
   {!loading&&isKitchen&&<div className="real-approved"><ShieldCheck/><div><strong>Thư viện món ăn của Bếp</strong><small>{approvedCount} phiên bản món trong thư viện Bếp · {available.length} món phù hợp nhóm tuổi đang chọn</small></div>{!approvedCount&&<p>Chưa có món phù hợp nhóm lớp. Hãy tạo công thức món trong thư viện Bếp.</p>}</div>}
-  {loading?<div className="real-empty"><RefreshCw size={20}/>Đang đồng bộ dữ liệu thực đơn…</div>:<div className="real-table-wrap"><table className="real-table"><thead><tr><th className="real-corner">Bữa ăn</th>{days.map((d,i)=><th key={d} className={'real-day real-day-'+i+(d===today?' is-today':'')}><span>{weekdays[i]}</span><strong>{fmt(d)}</strong><small>{d===today?'Hôm nay':i===6?'Cuối tuần':i<((new Date(today+'T12:00:00').getDay()+6)%7)?'Lịch trong tuần':'Kế hoạch'}</small></th>)}</tr></thead><tbody>{meals.map(m=>{const Icon=m.icon;return <tr key={m.id}><th className={'real-meal real-meal-'+m.id}><span className="real-meal-icon"><Icon size={20}/></span><strong>{m.label}</strong><small>{m.hint}</small></th>{days.map(date=>{const p=find(date,m.id),r=p?revisionForAge(p):undefined,key=date+':'+m.id,pending=r?.status==='SUBMITTED';return <td key={key}>{p&&r?<article className="real-card"><div className="real-card-top"><b className={'real-status '+(r.status==='APPROVED'?'ok':pending?'wait':r.status==='RETURNED'?'back':'')}>{r.status==='APPROVED'?<><CheckCircle2 size={12}/> Đã công bố</>:pending?<><Clock3 size={12}/> Chờ duyệt</>:r.status==='RETURNED'?'Cần điều chỉnh':'Bản nháp'}</b><div className="real-card-tools"><small>PHIÊN BẢN {r.revisionNo}</small><button type="button" className="real-history-trigger" onClick={()=>void openHistory(p)} title="Xem lịch sử các phiên bản"><History size={13}/> Lịch sử</button></div></div><div className="real-dish-list">{r.items.map((it,i)=><div className="real-dish" key={i} tabIndex={0} aria-label={`Xem chi tiết món ${it.dishVersion.dish.name}`}><span className="real-dish-icon"><Utensils size={15}/></span><span className="real-dish-summary"><strong>{it.dishVersion.dish.name}</strong><small>{'Phụ huynh đã chọn: '+(it._count?.parentChoices??0)+' lượt'} · v{it.dishVersion.versionNo}</small></span><div className="real-dish-card-content"><strong className="real-dish-preview-title">{it.dishVersion.dish.name}</strong><div className="real-dish-preview-meta"><span>Phiên bản v{it.dishVersion.versionNo}</span><span>{'Món để phụ huynh chọn'}</span>{typeof it.dishVersion.recipeSnapshot?.portionWeightGrams==='number'&&<span>{Number(it.dishVersion.recipeSnapshot.portionWeightGrams).toLocaleString('vi-VN')} g/suất</span>}</div><div className="real-dish-preview-heading">Thành phần công thức</div>{it.dishVersion.ingredients?.length?<ul>{it.dishVersion.ingredients.map((ingredient,index)=><li key={index}><span>{ingredient.ingredient.name}</span><b>{Number(ingredient.quantity).toLocaleString('vi-VN')} {ingredient.unitCode}</b></li>)}</ul>:<small className="real-dish-preview-empty">Chưa có thông tin nguyên liệu trong dữ liệu món.</small>}</div></div>)}</div>{r.status==='RETURNED'&&r.decisionNote&&<small className="real-decision-note">Ý kiến BGH: {r.decisionNote}</small>}</article>:isKitchen&&date>=firstNextWeek?<article className="real-editor real-editor--refined">
+  {loading?<div className="real-empty"><RefreshCw size={20}/>Đang đồng bộ dữ liệu thực đơn…</div>:<div className="real-table-wrap"><table className="real-table"><thead><tr><th className="real-corner">Bữa ăn</th>{days.map((d,i)=><th key={d} className={'real-day real-day-'+i+(d===today?' is-today':'')}><span>{weekdays[i]}</span><strong>{fmt(d)}</strong><small>{d===today?'Hôm nay':i===6?'Cuối tuần':i<((new Date(today+'T12:00:00').getDay()+6)%7)?'Lịch trong tuần':'Kế hoạch'}</small></th>)}</tr></thead><tbody>{meals.map(m=>{const Icon=m.icon;return <tr key={m.id}><th className={'real-meal real-meal-'+m.id}><span className="real-meal-icon"><Icon size={20}/></span><strong>{m.label}</strong><small>{m.hint}</small></th>{days.map(date=>{const p=find(date,m.id),r=p?revisionForAge(p):undefined,key=date+':'+m.id,pending=r?.status==='SUBMITTED';return <td key={key}>{p&&r?<article className="real-card"><div className="real-card-top"><b className={'real-status '+(r.status==='APPROVED'?'ok':pending?'wait':r.status==='RETURNED'?'back':'')}>{r.status==='APPROVED'?<><CheckCircle2 size={12}/> Đã công bố</>:pending?<><Clock3 size={12}/> Chờ duyệt</>:r.status==='RETURNED'?'Cần điều chỉnh':'Bản nháp'}</b><div className="real-card-tools"><small>PHIÊN BẢN {r.revisionNo}</small><button type="button" className="real-history-trigger" onClick={()=>void openHistory(p)} title="Xem lịch sử các phiên bản"><History size={13}/> Lịch sử</button></div></div><div className="real-dish-list">{r.items.map((it,i)=><div className="real-dish" key={i} tabIndex={0} aria-label={`Xem chi tiết món ${it.dishVersion.dish.name}`}><span className="real-dish-icon"><Utensils size={15}/></span><span className="real-dish-summary"><strong>{it.dishVersion.dish.name}</strong><small>{'Phụ huynh đã chọn: '+(it._count?.parentChoices??0)+' lượt'} · v{it.dishVersion.versionNo}</small></span><div className="real-dish-card-content"><strong className="real-dish-preview-title">{it.dishVersion.dish.name}</strong><div className="real-dish-preview-meta"><span>Phiên bản v{it.dishVersion.versionNo}</span><span>{'Món để phụ huynh chọn'}</span>{typeof it.dishVersion.recipeSnapshot?.portionWeightGrams==='number'&&<span>{Number(it.dishVersion.recipeSnapshot.portionWeightGrams).toLocaleString('vi-VN')} g/suất</span>}</div><div className="real-dish-preview-heading">Thành phần công thức</div>{it.dishVersion.ingredients?.length?<ul>{it.dishVersion.ingredients.map((ingredient,index)=><li key={index}><span>{ingredient.ingredient.name}</span><b>{Number(ingredient.quantity).toLocaleString('vi-VN')} {ingredient.unitCode}</b></li>)}</ul>:<small className="real-dish-preview-empty">Chưa có thông tin nguyên liệu trong dữ liệu món.</small>}</div></div>)}</div>{isKitchen && r.status==='APPROVED' && <button type="button" className="real-open-picker" onClick={()=>void openDemand(p)}><ClipboardList size={14}/> Xem đăng ký / Chốt số suất</button>}{r.status==='RETURNED'&&r.decisionNote&&<small className="real-decision-note">Ý kiến BGH: {r.decisionNote}</small>}</article>:isKitchen&&date>=firstNextWeek?<article className="real-editor real-editor--refined">
   <div className="real-editor-heading">
     <span className="real-editor-icon"><Utensils size={16}/></span>
     <div><strong>Lập thực đơn</strong><small>{fmt(date)} · {m.label}</small></div>
@@ -85,6 +104,37 @@ export default function RealBoardingMenuManager({selectedDate,onSelectDate}:Prop
   <button type="button" className="real-open-picker" onClick={()=>{setPicker(key);setDishQuery('')}}><Plus size={15}/> {(chosen[key]??[]).length?'Thêm món':'Chọn món ăn'}</button>
   <button className="real-send" disabled={busy||available.length<4||(chosen[key]??[]).length<4||(chosen[key]??[]).length>5} onClick={()=>void submit(date,m.id)}><Send size={14}/> Công bố thực đơn</button>
 </article>:<div className="real-none"><span className="real-none-icon"><CalendarDays size={19}/></span><strong>Chưa có thực đơn</strong><small>Chưa nhận được lịch bữa ăn cho ngày này</small></div>}</td>})}</tr>})}</tbody></table></div>}
+  {demandOpen&&<div className="real-history-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget&&!demandBusy)setDemandOpen(false)}}>
+    <section className="real-history-modal" role="dialog" aria-modal="true" aria-label="Chốt số suất đăng ký">
+      <header><div><span><ClipboardList size={15}/> ĐĂNG KÝ MÓN ĂN</span><h3>Chốt số suất</h3>
+        <p>{demand?fmt(demand.date,true)+' · '+(meals.find(m=>m.id===demand.mealType)?.label??demand.mealType):'Đang tải dữ liệu'}</p></div>
+        <button type="button" aria-label="Đóng" disabled={demandBusy} onClick={()=>setDemandOpen(false)}><X/></button>
+      </header>
+      {demandBusy&&!demand?<div className="real-history-empty">Đang tổng hợp lượt chọn từ phụ huynh…</div>:demandError?<div className="real-error" role="alert">{demandError}</div>:null}
+      {demand&&<div className="real-history-list">
+        <div className="real-history-item">
+          <strong>{demand.locked?'Đã chốt số suất':'Số suất đăng ký đang cập nhật'}</strong>
+          <p>Tổng đã chọn: <strong>{demand.locked?demand.lock?.snapshot.totalSelected:demand.totalSelected} suất</strong></p>
+          <p>Hạn chọn món: {new Date(demand.deadline).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</p>
+          {demand.locked&&<p>Thời điểm Bếp chốt: {new Date(demand.lock!.lockedAt).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})}</p>}
+          <small>{demand.note}</small>
+        </div>
+        <div className="real-history-item">
+          <strong>Số suất theo món</strong>
+          <ul>{(demand.locked?demand.lock?.snapshot.items??[]:demand.items).map(item=><li key={item.revisionItemId}>{item.name} — <b>{item.servings} suất</b></li>)}</ul>
+        </div>
+        <div className="real-history-item">
+          <strong>Dự trù nguyên liệu từ số lượt chọn</strong>
+          <ul>{(demand.locked?demand.lock?.snapshot.ingredients??[]:demand.ingredients).map(line=><li key={line.ingredientId+line.unitCode}>{line.name}: <b>{line.quantity.toLocaleString('vi-VN',{maximumFractionDigits:2})} {line.unitCode}</b></li>)}</ul>
+          <small>Dự trù không đồng nghĩa với xuất kho. Cần kiểm tra hao hụt, tồn khả dụng và lô trước khi xuất nguyên liệu thực tế.</small>
+        </div>
+      </div>}
+      <footer><span>{demand?.locked?'Đã khóa lựa chọn cho bữa này':demand?.canLock?'Đã đến giờ chốt':'Chưa đến hạn chốt'}</span>
+        {demand&&!demand.locked&&<button type="button" disabled={demandBusy||!demand.canLock} className="real-send" onClick={()=>void confirmDemand()}><CheckCircle2 size={15}/> Chốt số suất</button>}
+        <button type="button" onClick={()=>setDemandOpen(false)} disabled={demandBusy}>Đóng</button>
+      </footer>
+    </section>
+  </div>}
   {historyPlan&&<div className="real-history-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setHistoryPlan(null)}}><section className="real-history-modal" role="dialog" aria-modal="true" aria-label="Lịch sử phiên bản thực đơn">
    <header><div><span><History size={15}/> THEO DÕI THAY ĐỔI</span><h3>Lịch sử phiên bản</h3><p>{historyPlan.school?historyPlan.school+' · ':''}{fmt(historyPlan.date,true)} · {({BREAKFAST:'Ăn sáng',LUNCH:'Ăn trưa',DINNER:'Ăn tối',SNACK:'Ăn xế'} as Record<string,string>)[historyPlan.meal]??historyPlan.meal}</p></div><button type="button" aria-label="Đóng lịch sử" onClick={()=>setHistoryPlan(null)}><X/></button></header>
    {historyLoading?<div className="real-history-empty"><RefreshCw size={18}/>Đang tải lịch sử…</div>:historyError?<div className="real-history-empty">{historyError}</div>:<div className="real-history-list">{historyRows.length?historyRows.map(row=><article className="real-history-item" key={row.id}>
