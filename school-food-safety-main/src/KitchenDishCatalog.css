@@ -223,3 +223,8 @@
 .dish-catalog .dish-ready-recipes .dish-starter-card-action{color:#087e6c;font-size:12px;font-weight:750}
 @media(max-width:920px){.dish-catalog .dish-ready-recipes .dish-starter-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:580px){.dish-catalog .dish-ready-recipes{padding:14px}.dish-catalog .dish-ready-recipes .dish-starter-list{grid-template-columns:1fr}}
+
+/* Kitchen recipe library entry: action only, no cards outside the dish editor. */
+.dish-catalog .dish-kitchen-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.dish-catalog .dish-kitchen-actions>.dish-secondary{display:inline-flex;align-items:center;gap:7px;padding:10px 13px;white-space:nowrap}
+@media(max-width:680px){.dish-catalog .dish-kitchen-actions{justify-content:flex-start}}
