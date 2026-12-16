@@ -64,22 +64,20 @@ export async function loadMealPlanWorkspace() {
         ? [{ id: context.kitchen.schoolId, name: (await getMyAssignedSchool()).name }]
         : [])
     : (context.kitchen.schools ?? []).map(row => ({ id: row.school.id, name: row.school.name }));
-  const dishes = rawDishes.flatMap(dish => (dish.versions ?? []).filter(version => version.approvals?.some(a => a.status === 'APPROVED')).map(version => ({
+  const dishes = rawDishes.flatMap(dish => (dish.versions ?? []).slice(0, 1).map(version => ({
     versionId: version.id, dishId: dish.id, name: dish.name, versionNo: version.versionNo,
     ageBand: typeof version.recipeSnapshot?.ageBand === 'string' ? version.recipeSnapshot.ageBand : undefined,
     portionWeightGrams: typeof version.recipeSnapshot?.portionWeightGrams === 'number' ? version.recipeSnapshot.portionWeightGrams : undefined,
-    approvedSchoolIds: version.approvals?.filter(a => a.status === 'APPROVED').map(a => a.schoolId) ?? [],
-  }))).flatMap(item => item.approvedSchoolIds.map(schoolId => ({ ...item, schoolId })));
+  }))).flatMap(item => schools.map(school => ({ ...item, schoolId: school.id })));
   return { ageGroups, plans, schools, dishes };
 }
 export async function loadMealPlanHistory(mealPlanId: string) { return request<{ id: string; serviceDate: string; mealType: string; school?: { name: string }; revisions: MealPlanRevisionHistory[] }>(`/meal-plans/${mealPlanId}/history`); }
-export async function createAndSubmitMealPlan(input: { schoolId: string; serviceDate: string; mealType: string; ageGroupId: string; servings: number; dishVersionIds: string[] }) {
-  const revision = await request<{ id: string }>('/meal-plans', { method: 'POST', body: JSON.stringify({
+export async function createAndSubmitMealPlan(input: { schoolId: string; serviceDate: string; mealType: string; ageGroupId: string; dishVersionIds: string[] }) {
+  return request<{ id: string }>('/meal-plans', { method: 'POST', body: JSON.stringify({
     schoolId: input.schoolId, serviceDate: input.serviceDate, mealType: input.mealType,
-    ageGroups: [{ ageGroupId: input.ageGroupId, plannedServings: input.servings }],
-    items: input.dishVersionIds.map((dishVersionId, sequence) => ({ dishVersionId, mealSlot: input.mealType, sequence, isDefault: true })),
+    ageGroups: [{ ageGroupId: input.ageGroupId, plannedServings: 0 }],
+    items: input.dishVersionIds.map((dishVersionId, sequence) => ({ dishVersionId, mealSlot: input.mealType, sequence, isDefault: false })),
   })});
-  return request(`/meal-plans/${revision.id}/submit`, { method: 'POST', body: '{}' });
 }
 export async function decideMealPlan(revisionId: string, decision: 'approve' | 'return', note = '') {
   return request(`/meal-plans/${revisionId}/${decision}`, { method: 'POST', body: JSON.stringify({ note }) });
@@ -91,7 +89,7 @@ export type ParentWeeklyMenu = {
  student:{id:string;name:string;schoolId:string;className:string|null;grade:number|null};
  ageGroup:{id:string;code:string;name:string}|null;
  requiresGrade:boolean;
- days:Array<{date:string;mealType:string;plannedServings:number;dishes:Array<{
+ days:Array<{date:string;mealType:string;mealPlanId:string;selectedItemId:string|null;plannedServings:number;dishes:Array<{
    id:string;name:string;mealSlot:string;isDefault:boolean;
    portionWeightGrams:number|null;
    ingredients:Array<{name:string;quantity:number;unitCode:string}>;
@@ -100,4 +98,9 @@ export type ParentWeeklyMenu = {
 };
 export function getParentWeeklyMenu(studentId:string,monday:string):Promise<ParentWeeklyMenu>{
  return request<ParentWeeklyMenu>('/meal-plans/parent-week?studentId='+encodeURIComponent(studentId)+'&week='+encodeURIComponent(monday));
+}
+
+/** Save the selected menu item for a verified student; backend checks guardian and published revision. */
+export function chooseStudentMeal(studentId: string, mealPlanId: string, revisionItemId: string) {
+  return request('/meal-plans/parent-choice', { method: 'POST', body: JSON.stringify({ studentId, mealPlanId, revisionItemId }) });
 }
