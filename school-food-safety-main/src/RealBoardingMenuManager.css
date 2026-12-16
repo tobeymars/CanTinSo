@@ -816,3 +816,44 @@
   background:var(--rd-primary-soft);
   border-color:var(--rd-primary);
 }
+
+
+/* A published future menu does not have a final serving count until kitchen lock. */
+.real-menu .real-table .real-serving-summary{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:6px;
+  min-width:0;
+  padding:10px 11px;
+  border-radius:10px;
+  border:1px solid var(--border,#dce5ef);
+  background:var(--surface-alt,#f5f8fc);
+  color:var(--text,#17233d);
+  font-size:11px;
+  line-height:1.4;
+  font-weight:750;
+}
+.real-menu .real-table .real-serving-summary svg{flex:0 0 15px;color:var(--primary-dark,#0649a6)}
+.real-menu .real-table .real-serving-summary strong{
+  color:var(--primary-dark,#0649a6);
+  font-size:20px;
+  line-height:1.05;
+  font-variant-numeric:tabular-nums;
+}
+.real-menu .real-table .real-serving-summary small{
+  flex-basis:100%;
+  padding-left:21px;
+  font-size:10px;
+  font-weight:650;
+  color:var(--text,#17233d);
+  opacity:.7;
+}
+.real-menu .real-table .real-serving-summary.is-final{
+  border-color:color-mix(in srgb,var(--success,#1f7047) 25%,var(--border,#e2e8f0));
+  background:var(--success-soft,#e9f7ef);
+}
+.real-menu .real-table .real-serving-summary.is-final svg,
+.real-menu .real-table .real-serving-summary.is-final strong{
+  color:var(--success,#1f7047);
+}
