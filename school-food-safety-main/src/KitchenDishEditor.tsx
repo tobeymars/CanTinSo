@@ -40,7 +40,6 @@ export default function KitchenDishEditor({ school, role, value, onClose, onSave
   const [mealType, setMealType] = useState<BoardingMealType>(value?.mealType ?? 'LUNCH')
   const [ageBand, setAgeBand] = useState<SchoolAgeBand>(() => bandFor(value, school))
   const [weight, setWeight] = useState(String(value?.portionWeightGrams ?? 320))
-  const [servings, setServings] = useState(String(value?.expectedQuantity ?? 485))
   const [priority, setPriority] = useState(String(value?.priority ?? 1))
   const [imageUrl, setImageUrl] = useState(value?.imageUrl ?? '')
   const [photoBusy, setPhotoBusy] = useState(false)
@@ -148,7 +147,7 @@ export default function KitchenDishEditor({ school, role, value, onClose, onSave
   const catalogItemForRow = (row: IngredientDraft) => eligibleIngredients.find(item => item.id === row.inventoryItemId)
   const linked = rows.filter(row => !!catalogItemForRow(row)).length
   const totalWeight = rows.reduce((sum, row) => sum + (Number(row.amount) || 0), 0)
-  const dirty = useMemo(() => JSON.stringify({ name, description, mealType, ageBand, weight, servings, priority, imageUrl, rows: rows.map(row => ({ inventoryItemId: row.inventoryItemId, name: row.name, amount: row.amount, unit: row.unit })), threeStep, retainedSample, supervisor, recordedAt, safetyNote }) !== JSON.stringify({ name: value?.name ?? '', description: value?.description ?? '', mealType: value?.mealType ?? 'LUNCH', ageBand: bandFor(value, school), weight: String(value?.portionWeightGrams ?? 320), servings: String(value?.expectedQuantity ?? 485), priority: String(value?.priority ?? 1), imageUrl: value?.imageUrl ?? '', rows: value?.ingredientRecords.map(row => ({ inventoryItemId: row.inventoryItemId ?? '', name: row.name, amount: String(row.amountPerServing ?? ''), unit: row.unit })) ?? [{ inventoryItemId: '', name: '', amount: '', unit: 'g' }], threeStep: value?.safetyMonitoring.threeStep ?? 'NOT_RECORDED', retainedSample: value?.safetyMonitoring.retainedSample ?? 'NOT_RECORDED', supervisor: value?.safetyMonitoring.supervisor ?? '', recordedAt: value?.safetyMonitoring.recordedAt.slice(0, 16) ?? '', safetyNote: value?.safetyMonitoring.note ?? '' }), [name, description, mealType, ageBand, weight, servings, priority, imageUrl, rows, threeStep, retainedSample, supervisor, recordedAt, safetyNote, school, value])
+  const dirty = useMemo(() => JSON.stringify({ name, description, mealType, ageBand, weight, priority, imageUrl, rows: rows.map(row => ({ inventoryItemId: row.inventoryItemId, name: row.name, amount: row.amount, unit: row.unit })), threeStep, retainedSample, supervisor, recordedAt, safetyNote }) !== JSON.stringify({ name: value?.name ?? '', description: value?.description ?? '', mealType: value?.mealType ?? 'LUNCH', ageBand: bandFor(value, school), weight: String(value?.portionWeightGrams ?? 320), priority: String(value?.priority ?? 1), imageUrl: value?.imageUrl ?? '', rows: value?.ingredientRecords.map(row => ({ inventoryItemId: row.inventoryItemId ?? '', name: row.name, amount: String(row.amountPerServing ?? ''), unit: row.unit })) ?? [{ inventoryItemId: '', name: '', amount: '', unit: 'g' }], threeStep: value?.safetyMonitoring.threeStep ?? 'NOT_RECORDED', retainedSample: value?.safetyMonitoring.retainedSample ?? 'NOT_RECORDED', supervisor: value?.safetyMonitoring.supervisor ?? '', recordedAt: value?.safetyMonitoring.recordedAt.slice(0, 16) ?? '', safetyNote: value?.safetyMonitoring.note ?? '' }), [name, description, mealType, ageBand, weight, priority, imageUrl, rows, threeStep, retainedSample, supervisor, recordedAt, safetyNote, school, value])
   const close = () => { if (!dirty || window.confirm('Bạn có thay đổi chưa lưu. Bạn muốn thoát khỏi form?')) onClose() }
   useEffect(() => {
     const previous = document.body.style.overflow
@@ -162,7 +161,7 @@ export default function KitchenDishEditor({ school, role, value, onClose, onSave
     if (target >= 1) {
       if (!name.trim()) return 'Vui lòng nhập tên món.'
       if (!description.trim()) return 'Vui lòng nhập mô tả/cách chế biến.'
-      if (!Number.isInteger(Number(servings)) || Number(servings) <= 0 || !Number.isFinite(Number(weight)) || Number(weight) <= 0 || !Number.isInteger(Number(priority)) || Number(priority) < 0) return 'Số suất, khối lượng hoặc thứ tự ưu tiên không hợp lệ.'
+      if (!Number.isFinite(Number(weight)) || Number(weight) <= 0 || !Number.isInteger(Number(priority)) || Number(priority) < 0) return 'Khối lượng hoặc thứ tự ưu tiên không hợp lệ.'
       if (!AGE_BANDS.some(item => item.id === ageBand)) return 'Vui lòng chọn nhóm tuổi áp dụng.'
     }
     if (target >= 2) {
@@ -245,7 +244,7 @@ export default function KitchenDishEditor({ school, role, value, onClose, onSave
     setSaving(true)
     void saveKitchenDish({
       value, name: name.trim(), description: description.trim(), mealType, gradeLevel: grade, ageBand,
-      imageUrl, expectedQuantity: Number(servings), portionWeightGrams: Number(weight), priority: Number(priority),
+      imageUrl, expectedQuantity: 0, portionWeightGrams: Number(weight), priority: Number(priority),
       safetyMonitoring, ingredients: rows.map(row => ({ ingredientId: row.inventoryItemId, name: catalogItemForRow(row)?.name ?? '', quantity: Number(row.amount), unitCode: row.unit })),
       ingredientCatalog,
       schoolIds: [], // Bếp sở hữu công thức, không phải gửi BGH duyệt.
@@ -291,7 +290,6 @@ export default function KitchenDishEditor({ school, role, value, onClose, onSave
             <label className="dish-field">Bữa ăn <span>*</span><select value={mealType} onChange={e => setMealType(e.target.value as BoardingMealType)}>{mealTypeOptions.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
             <label className="dish-field">Nhóm lớp <span>*</span><select value={ageBand} onChange={e => setAgeBand(e.target.value as SchoolAgeBand)}>{AGE_BANDS.map(item => <option key={item.id} value={item.id}>{item.label}{item.id === 'GRADES_3_5' ? ' · dữ liệu cũ' : ''}</option>)}</select></label>
             <label className="dish-field">Khối lượng dự kiến (g/suất) <span>*</span><input type="number" min="0.01" step="any" value={weight} onChange={e => setWeight(e.target.value)}/></label>
-            <label className="dish-field">Số suất dự kiến <span>*</span><input type="number" min="1" step="1" value={servings} onChange={e => setServings(e.target.value)}/></label>
             <label className="dish-field">Thứ tự ưu tiên<input type="number" min="0" step="1" value={priority} onChange={e => setPriority(e.target.value)}/></label>
             <label className="dish-field">Đơn vị chế biến<input disabled value={actualKitchenName || 'Đang tải thông tin bếp…'} readOnly/></label>
             <label className="dish-field wide">Mô tả và hướng dẫn chế biến <span>*</span><textarea maxLength={500} value={description} onChange={e => setDescription(e.target.value)} rows={4} placeholder="Nguyên liệu chính, chế biến, cách phục vụ, lưu ý dinh dưỡng..." /></label>
