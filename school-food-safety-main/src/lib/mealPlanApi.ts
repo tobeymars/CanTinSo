@@ -23,6 +23,7 @@ export type MealPlanRevisionHistory = {
 };
 export type MealPlanRow = {
   id: string; schoolId: string; serviceDate: string; mealType: string; servings: number; status: string;
+  servingLock?: { lockedAt: string; snapshot: { totalSelected: number; items: Array<{ revisionItemId: string; servings: number }> } } | null;
   school?: { id: string; name: string }; kitchen?: { id: string; name: string; code: string };
   revisions: Array<{ id: string; revisionNo: number; status: string; decisionNote?: string | null;
     ageGroups: Array<{ plannedServings: number; ageGroup: MealAgeGroup }>;
