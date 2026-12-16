@@ -75,3 +75,10 @@
 .parent-weekly-empty-meal small{font-size:10px;line-height:1.5;color:var(--muted,#8b9aaf)}
 .parent-weekly-timetable-day:focus-visible{outline:3px solid #fff;outline-offset:-5px}
 @media(max-width:700px){.parent-weekly-timetable{grid-template-columns:105px repeat(7,minmax(152px,1fr));min-width:1169px}.parent-weekly-timetable-meal-title{padding:13px 9px}.parent-weekly-timetable-day{min-height:88px}.parent-weekly-timetable-corner{min-height:88px}}
+
+
+/* Guardian selection of a published item per student and meal. */
+.parent-weekly-dish-card.is-chosen{border-color:#1c957b;background:#f0fbf6}
+.parent-weekly-choice-button{margin-left:auto;flex-shrink:0;border:1px solid #159078;color:#086e5b;background:#fff;border-radius:7px;padding:5px 8px;font-size:11px;font-weight:750;cursor:pointer}
+.parent-weekly-choice-button:hover:not(:disabled){background:#e5f7ef}
+.parent-weekly-choice-button:disabled{opacity:.5;cursor:wait}
