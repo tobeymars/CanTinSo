@@ -357,7 +357,8 @@ export class MealPlansService {
     const monday = new Date(plan.serviceDate);
     monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
     const weekView = await this.parentWeek(user, input.studentId, monday.toISOString().slice(0, 10));
-    const allowed = weekView.days.some(day =>
+    const visibleDays = weekView.days as Array<{ mealPlanId: string; dishes: Array<{ id: string }> }>;
+    const allowed = visibleDays.some(day =>
       day.mealPlanId === input.mealPlanId && day.dishes.some(item => item.id === input.revisionItemId));
     if (!allowed) throw new ForbiddenException('Món không phù hợp nhóm lớp của học sinh.');
     return this.prisma.parentMealChoice.upsert({
