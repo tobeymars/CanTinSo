@@ -137,7 +137,8 @@ export class MealPlansService {
           date: plan.serviceDate.toISOString().slice(0,10),
           mealType: plan.mealType,
           mealPlanId: plan.id,
-          selectedItemId: plan.parentChoices[0]?.revisionItemId ?? null,
+          selectedItemId: items.some(item => item.id === plan.parentChoices[0]?.revisionItemId)
+            ? plan.parentChoices[0].revisionItemId : null,
           plannedServings: 0,
           dishes: items.map(item => {
             const recipe = item.dishVersion.recipeSnapshot;
@@ -223,6 +224,7 @@ export class MealPlansService {
       ageGroups: { include: { ageGroup: true } },
       items: { orderBy: [{ mealSlot: 'asc' }, { sequence: 'asc' }], include: {
         portions: { include: { ageGroup: true } },
+        _count: { select: { parentChoices: true } },
         dishVersion: { include: { dish: { select: { id: true, code: true, name: true, kitchenId: true } },
           ingredients: { include: { ingredient: { select: { id: true, code: true, name: true, unit: true } } } },
           approvals: { select: { schoolId: true, status: true } } },
@@ -310,8 +312,6 @@ export class MealPlansService {
         create: { schoolId: body.schoolId, kitchenId, serviceDate: date, mealType: body.mealType, servings: 0, status: 'APPROVED' },
         update: { kitchenId, servings: 0, status: 'APPROVED' },
       });
-      // A newly published revision invalidates earlier item IDs; do not silently reassign children.
-      await tx.parentMealChoice.deleteMany({ where: { mealPlanId: plan.id } });
       const latest = await tx.mealPlanRevision.findFirst({ where: { mealPlanId: plan.id }, orderBy: { revisionNo: 'desc' }, select: { revisionNo: true } });
       const revision = await tx.mealPlanRevision.create({
         data: {
@@ -354,8 +354,6 @@ export class MealPlansService {
     }).format(new Date());
     if (plan.serviceDate.toISOString().slice(0, 10) <= today)
       throw new BadRequestException('Chỉ được chọn món trước ngày phục vụ.');
-    if (!plan.revisions[0].items.some(item => item.id === input.revisionItemId))
-      throw new BadRequestException('Món đã chọn không thuộc thực đơn mới nhất của bữa này.');
     const monday = new Date(plan.serviceDate);
     monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
     const weekView = await this.parentWeek(user, input.studentId, monday.toISOString().slice(0, 10));
