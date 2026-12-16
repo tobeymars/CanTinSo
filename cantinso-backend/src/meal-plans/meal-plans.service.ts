@@ -94,6 +94,7 @@ export class MealPlansService {
       },
       select: {
         id: true, serviceDate: true, mealType: true,
+        servingLock: { select: { lockedAt: true } },
         revisions: {
           where: { status: 'APPROVED', ageGroups: { some: { ageGroupId: group.id } } },
           orderBy: { revisionNo: 'desc' }, take: 1,
@@ -147,6 +148,8 @@ export class MealPlansService {
           date: plan.serviceDate.toISOString().slice(0,10),
           mealType: plan.mealType,
           mealPlanId: plan.id,
+          choiceDeadline: mealChoiceDeadline(plan.serviceDate).toISOString(),
+          choiceClosed: !!plan.servingLock || !canChangeMealChoice(plan.serviceDate),
           selectedItemId: items.some(item => item.id === selectedByPlan.get(plan.id))
             ? selectedByPlan.get(plan.id) ?? null : null,
           plannedServings: 0,
