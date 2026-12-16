@@ -119,5 +119,3 @@ export type MealServingDemand = {
 };
 export const getMealServingDemand = (mealPlanId: string) =>
   request<MealServingDemand>(`/meal-plans/${encodeURIComponent(mealPlanId)}/serving-demand`);
-export const lockMealServings = (mealPlanId: string) =>
-  request<{ id: string; lockedAt: string }>(`/meal-plans/${encodeURIComponent(mealPlanId)}/lock-servings`, { method: 'POST' });
