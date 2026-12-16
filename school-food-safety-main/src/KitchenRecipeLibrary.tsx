@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Leaf, Plus, Pencil, Trash2, X, Check, AlertTriangle } from 'lucide-react'
+import { Leaf, Plus, Pencil, Trash2, X, Check, AlertTriangle, Lightbulb } from 'lucide-react'
 import type { BoardingMealType } from './lib/boardingMenu'
 import { mealTypeOptions } from './lib/boardingMenu'
 import type { SchoolAgeBand } from './lib/schoolNutrition'
-import { AGE_BANDS, AGE_BAND_LABEL } from './lib/schoolNutrition'
+import { AGE_BANDS, AGE_BAND_LABEL, suggestMeals } from './lib/schoolNutrition'
 import type { IngredientCatalogItem } from './lib/dishCatalogApi'
 import {
   createKitchenRecipeTemplate, updateKitchenRecipeTemplate,
@@ -14,6 +14,7 @@ import './KitchenRecipeLibrary.css'
 
 type DraftRow = { key: number; ingredientId: string; quantity: string; unitCode: 'g' | 'ml' }
 const newRow = (): DraftRow => ({ key: Math.random(), ingredientId: '', quantity: '', unitCode: 'g' })
+const normalizeIngredient = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLocaleLowerCase('vi').replace(/\s+/g, ' ').trim()
 
 export default function KitchenRecipeLibrary({ mealType, ageBand, ingredientCatalog, onSelect }: {
   mealType: BoardingMealType
@@ -32,6 +33,8 @@ export default function KitchenRecipeLibrary({ mealType, ageBand, ingredientCata
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [query, setQuery] = useState('')
+  const [showSuggestions, setShowSuggestions] = useState(false)
+  const [suggestionNote, setSuggestionNote] = useState('')
 
   const refresh = async () => setRecipes(await listKitchenRecipeTemplates())
   useEffect(() => {
@@ -42,6 +45,8 @@ export default function KitchenRecipeLibrary({ mealType, ageBand, ingredientCata
   }, [])
 
   const eligible = useMemo(() => ingredientCatalog.filter(item => item.nutritionProfiles?.length > 0), [ingredientCatalog])
+  const suggestions = useMemo(() => selectedBand === 'KINDERGARTEN_UNSPECIFIED'
+    ? [] : suggestMeals(selectedMeal, selectedBand, 'BALANCED', []), [selectedMeal, selectedBand])
   const byId = useMemo(() => new Map(ingredientCatalog.map(item => [item.id, item])), [ingredientCatalog])
   const filtered = useMemo(() => recipes.filter(recipe =>
     recipe.mealType === mealType && recipe.ageBand === ageBand &&
@@ -51,13 +56,29 @@ export default function KitchenRecipeLibrary({ mealType, ageBand, ingredientCata
   const beginCreate = () => {
     setEditing(null); setName(''); setDescription('')
     setSelectedMeal(mealType); setSelectedBand(ageBand)
-    setRows([newRow()]); setError(''); setShowForm(true)
+    setRows([newRow()]); setError(''); setSuggestionNote(''); setShowSuggestions(false); setShowForm(true)
   }
   const beginEdit = (recipe: KitchenRecipeTemplate) => {
     setEditing(recipe); setName(recipe.name); setDescription(recipe.description)
     setSelectedMeal(recipe.mealType); setSelectedBand(recipe.ageBand)
     setRows(recipe.ingredients.map(row => ({key: Math.random(), ingredientId: row.ingredientId, quantity: String(row.quantity), unitCode: row.unitCode})))
-    setError(''); setShowForm(true)
+    setError(''); setSuggestionNote(''); setShowSuggestions(false); setShowForm(true)
+  }
+  const applySuggestion = (suggestion: (typeof suggestions)[number]) => {
+    const used = new Set<string>()
+    const matchedRows = suggestion.ingredients.map(food => {
+      const match = eligible.find(item => normalizeIngredient(item.name) === normalizeIngredient(food.name) && !used.has(item.id))
+      if (match) used.add(match.id)
+      return { key: Math.random(), ingredientId: match?.id ?? '', quantity: String(food.amount), unitCode: food.unit }
+    })
+    setName(suggestion.title)
+    setDescription(suggestion.description)
+    setRows(matchedRows)
+    setSuggestionNote(matchedRows.some(row => !row.ingredientId)
+      ? 'Một số nguyên liệu chưa có tên trùng trong danh mục chuẩn. Hãy chọn đúng nguyên liệu trước khi lưu.'
+      : 'Đã điền nguyên liệu và định lượng tham khảo. Bếp cần kiểm tra lại trước khi lưu.')
+    setError('')
+    setShowSuggestions(false)
   }
   const save = async () => {
     const ingredients: KitchenRecipeIngredient[] = rows.map(row => ({
@@ -115,6 +136,21 @@ export default function KitchenRecipeLibrary({ mealType, ageBand, ingredientCata
       <section role="dialog" aria-modal="true" aria-label={editing ? 'Sửa công thức' : 'Tạo công thức mới'} className="kitchen-recipe-dialog">
         <div className="kitchen-recipes-header"><h3>{editing ? 'Sửa công thức' : 'Tạo công thức mới'}</h3>
           <button type="button" disabled={busy} onClick={() => setShowForm(false)} aria-label="Đóng"><X size={19}/></button></div>
+        {!editing && <div className="kitchen-suggestion-picker">
+          <button type="button" className="dish-secondary" onClick={() => setShowSuggestions(open => !open)} aria-expanded={showSuggestions}>
+            <Lightbulb size={16}/> {showSuggestions ? 'Ẩn gợi ý công thức' : 'Gợi ý tạo công thức'}
+          </button>
+          <small>Gợi ý tham khảo theo bữa ăn và nhóm lớp, không phải AI. Không tự lưu.</small>
+          {showSuggestions && <div className="kitchen-suggestion-results">
+            {suggestions.map(suggestion => <button key={suggestion.id} type="button" onClick={() => applySuggestion(suggestion)}>
+              <strong>{suggestion.title}</strong>
+              <span>{suggestion.description}</span>
+              <small>{suggestion.ingredients.length} nguyên liệu · Chọn để tự điền</small>
+            </button>)}
+            {!suggestions.length && <p>Chưa có mẫu tham khảo cho bữa ăn và nhóm lớp này.</p>}
+          </div>}
+        </div>}
+        {suggestionNote && <p role="status" className="kitchen-recipe-hint">{suggestionNote}</p>}
         <label>Tên công thức <input value={name} maxLength={120} onChange={event => setName(event.target.value)} placeholder="Ví dụ: Cơm gà rau củ và canh"/></label>
         <label>Mô tả / cách chế biến <textarea value={description} maxLength={2000} rows={3} onChange={event => setDescription(event.target.value)}/></label>
         <div className="kitchen-recipe-two">
