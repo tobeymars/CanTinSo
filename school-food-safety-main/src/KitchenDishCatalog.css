@@ -208,3 +208,18 @@
 .dish-ai-results{margin:13px 0 3px}
 .dish-ai-notice{margin-top:9px}
 @media(max-width:520px){.dish-ai-actions{align-items:flex-start;flex-direction:column}.dish-ai-actions .dish-primary{width:100%;justify-content:center}}
+
+/* Ready-made recipe library for both kitchen roles. */
+.dish-catalog .dish-ready-recipes{padding:20px;border:1px solid #dbe9e7;border-radius:16px;background:linear-gradient(125deg,#f0f9f7,#fbfdfd)}
+.dish-catalog .dish-ready-recipes .dish-list-title{margin-bottom:0}
+.dish-catalog .dish-ready-recipes .dish-starter-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.dish-catalog .dish-ready-recipes .dish-starter-card{display:flex;flex-direction:column;align-items:stretch;gap:9px;min-height:176px;text-align:left;border:1px solid #d9e5e3;border-radius:12px;padding:16px;background:#fff;cursor:pointer;color:#244356;transition:border-color .15s,box-shadow .15s}
+.dish-catalog .dish-ready-recipes .dish-starter-card:hover:not(:disabled),.dish-catalog .dish-ready-recipes .dish-starter-card:focus-visible{border-color:#15917f;box-shadow:0 6px 18px rgba(16,115,100,.11)}
+.dish-catalog .dish-ready-recipes .dish-starter-card:disabled{cursor:not-allowed;opacity:.6}
+.dish-catalog .dish-ready-recipes .dish-starter-card-label{display:flex;align-items:center;gap:5px;font-size:10px;font-weight:800;letter-spacing:.04em;color:#087d6c}
+.dish-catalog .dish-ready-recipes .dish-starter-card strong{font-size:15px;line-height:1.35}
+.dish-catalog .dish-ready-recipes .dish-starter-card p{margin:0;color:#667785;font-size:12px;line-height:1.5;flex:1}
+.dish-catalog .dish-ready-recipes .dish-starter-card small{font-size:11px;color:#586b77}
+.dish-catalog .dish-ready-recipes .dish-starter-card-action{color:#087e6c;font-size:12px;font-weight:750}
+@media(max-width:920px){.dish-catalog .dish-ready-recipes .dish-starter-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:580px){.dish-catalog .dish-ready-recipes{padding:14px}.dish-catalog .dish-ready-recipes .dish-starter-list{grid-template-columns:1fr}}

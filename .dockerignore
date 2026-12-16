@@ -1,0 +1,13 @@
+# Root context for Dockerfile.railway. Never send credentials or user data.
+.git
+.github
+school-food-safety-main
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+**/*.log
+**/*.dump
+**/backups
+**/coverage
+**/.DS_Store

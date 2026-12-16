@@ -98,3 +98,7 @@ jobs:
         run: npm run build
       - name: Verify production Docker image can be built
         run: docker build --file Dockerfile --tag cantinso-api:ci .
+      - name: Verify Railway monorepo Docker image
+        run: docker build --file ../Dockerfile.railway --tag cantinso-railway:ci ..
+      - name: Assert Railway container startup file exists
+        run: docker run --rm --entrypoint sh cantinso-railway:ci -c 'test -f /app/dist/main.js'
