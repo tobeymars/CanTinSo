@@ -228,3 +228,50 @@
 .dish-catalog .dish-kitchen-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}
 .dish-catalog .dish-kitchen-actions>.dish-secondary{display:inline-flex;align-items:center;gap:7px;padding:10px 13px;white-space:nowrap}
 @media(max-width:680px){.dish-catalog .dish-kitchen-actions{justify-content:flex-start}}
+
+
+/* Keep kitchen actions level in the catalog header on desktop. */
+.dish-catalog .dish-catalog-hero > .dish-kitchen-actions{
+  display:flex;
+  flex-direction:row;
+  align-items:center;
+  justify-content:flex-end;
+  flex-wrap:nowrap;
+  gap:10px;
+  width:auto;
+  min-width:max-content;
+  justify-self:end;
+}
+.dish-catalog .dish-catalog-hero > .dish-kitchen-actions > .dish-secondary,
+.dish-catalog .dish-catalog-hero > .dish-kitchen-actions .dish-create-btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  height:40px;
+  min-height:40px;
+  margin:0;
+  padding:9px 14px;
+  white-space:nowrap;
+  font-size:12px;
+  line-height:1.2;
+}
+@media(max-width:900px){
+  .dish-catalog .dish-catalog-hero{
+    grid-template-columns:minmax(0,1fr);
+  }
+  .dish-catalog .dish-catalog-hero > .dish-kitchen-actions{
+    justify-self:start;
+    justify-content:flex-start;
+    min-width:0;
+    width:100%;
+  }
+}
+@media(max-width:430px){
+  .dish-catalog .dish-catalog-hero > .dish-kitchen-actions{
+    flex-wrap:wrap;
+  }
+  .dish-catalog .dish-catalog-hero > .dish-kitchen-actions > .dish-secondary,
+  .dish-catalog .dish-catalog-hero > .dish-kitchen-actions .dish-create-btn{
+    width:auto;
+  }
+}
