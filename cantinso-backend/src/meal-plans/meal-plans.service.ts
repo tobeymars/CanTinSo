@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { MealPlanApprovalEventType, MealPlanRevisionStatus, Prisma } from '@prisma/client';
 import { AuthUser } from '../common/current-user.decorator';
 import { PrismaService } from '../prisma/prisma.service';
@@ -13,7 +13,72 @@ type PlanInput = {
 };
 
 @Injectable()
-export class MealPlansService {
+export class MealPlansService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(MealPlansService.name);
+  private weeklyLockTimer?: ReturnType<typeof setInterval>;
+  private sweepInProgress = false;
+
+  onModuleInit() {
+    // Run on startup (recovery after downtime) and once every minute.
+    // Database UNIQUE(meal_plan_id) makes retries / multiple API replicas safe.
+    void this.autoLockDuePlans();
+    this.weeklyLockTimer = setInterval(() => void this.autoLockDuePlans(), 60_000);
+    this.weeklyLockTimer.unref?.();
+  }
+
+  onModuleDestroy() {
+    if (this.weeklyLockTimer) clearInterval(this.weeklyLockTimer);
+  }
+
+  private async autoLockDuePlans() {
+    if (this.sweepInProgress) return;
+    this.sweepInProgress = true;
+    try {
+      const now = new Date();
+      const localToday = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit',
+      }).format(now);
+      const start = new Date(localToday + 'T00:00:00.000Z');
+      const end = new Date(start);
+      end.setUTCDate(end.getUTCDate() + 8);
+      // Missed cutoffs catch up while the meal is still in the future.
+      const plans = await this.prisma.mealPlan.findMany({
+        where: {
+          kitchenId: { not: null }, serviceDate: { gt: start, lt: end },
+          servingLock: { is: null },
+          revisions: { some: { status: 'APPROVED' } },
+        },
+        select: { id: true, kitchenId: true, serviceDate: true },
+      });
+      for (const plan of plans) {
+        if (!plan.kitchenId || mealChoiceDeadline(plan.serviceDate) > now) continue;
+        try {
+          const demand = await this.demandForKitchen(plan.kitchenId, plan.id);
+          if (demand.locked) continue;
+          const snapshot: Prisma.InputJsonValue = {
+            date: demand.date, mealType: demand.mealType,
+            totalSelected: demand.totalSelected, items: demand.items,
+            ingredients: demand.ingredients, note: demand.note,
+            excludedSelections: demand.excludedSelections, deadline: demand.deadline,
+            automaticallyLocked: true,
+          };
+          await this.prisma.mealServingLock.create({
+            data: { mealPlanId: plan.id, snapshot },
+          });
+          this.logger.log('Automatically locked servings for meal plan ' + plan.id);
+        } catch (error) {
+          // Another worker may have locked it. Do not overwrite the immutable snapshot.
+          if ((error as { code?: string }).code !== 'P2002')
+            this.logger.error('Automatic serving lock failed for plan ' + plan.id, error);
+        }
+      }
+    } catch (error) {
+      this.logger.error('Weekly meal serving lock sweep failed', error);
+    } finally {
+      this.sweepInProgress = false;
+    }
+  }
+
   constructor(private readonly prisma: PrismaService,private readonly notifications:NotificationsService) {}
 
   async listAgeGroups() {
@@ -289,7 +354,7 @@ export class MealPlansService {
     const weekday = (day.getUTCDay() + 6) % 7;
     day.setUTCDate(day.getUTCDate() - weekday + 7);
     if (date < day) throw new BadRequestException('Thực đơn phải được lên trước cho tuần kế tiếp hoặc các tuần tương lai.');
-    if (!canChangeMealChoice(date)) throw new BadRequestException('Đã qua hạn đăng ký của bữa ăn này; không thể công bố hoặc đổi thực đơn lúc phụ huynh đã hết thời gian chọn món.');
+    if (!canChangeMealChoice(date)) throw new BadRequestException('Đã qua 20:00 thứ Bảy trước tuần phục vụ; không thể công bố hoặc đổi thực đơn của tuần đã khóa.');
     const kitchen = await this.prisma.kitchen.findFirst({
       where: { id: kitchenId, isActive: true },
       select: { type: true, schoolId: true },
@@ -370,7 +435,7 @@ export class MealPlansService {
     });
     if (!plan || !plan.revisions[0]) throw new NotFoundException('Chưa có thực đơn được công bố cho bữa này.');
     if (plan.servingLock || !canChangeMealChoice(plan.serviceDate))
-      throw new BadRequestException('Hết hạn đăng ký hoặc bữa ăn đã được Bếp chốt. Hạn: 15:00 ngày làm việc trước khi phục vụ.');
+      throw new BadRequestException('Đã hết hạn chọn món: 20:00 thứ Bảy trước tuần phục vụ. Hệ thống tự chốt số suất.');
     const monday = new Date(plan.serviceDate);
     monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
     const weekView = await this.parentWeek(user, input.studentId, monday.toISOString().slice(0, 10));
@@ -387,7 +452,10 @@ export class MealPlansService {
 
   /** Published menu demand preview is derived only from verified guardian selections. */
   async servingDemand(user: AuthUser, mealPlanId: string) {
-    const kitchenId = this.kitchenId(user);
+    return this.demandForKitchen(this.kitchenId(user), mealPlanId);
+  }
+
+  private async demandForKitchen(kitchenId: string, mealPlanId: string) {
     const plan = await this.prisma.mealPlan.findFirst({
       where: { id: mealPlanId, kitchenId },
       select: {
@@ -460,34 +528,8 @@ export class MealPlansService {
       locked: !!plan.servingLock, lock: plan.servingLock,
       totalSelected: total, items, ingredients: [...ingredientMap.values()],
       excludedSelections,
-      note: 'Chỉ tính lượt chọn hợp lệ; chưa cộng học sinh chưa chọn, nghỉ học hoặc suất dự phòng. Chốt không tự động trừ kho.',
+      note: 'Chỉ tính lượt chọn hợp lệ; chưa cộng học sinh chưa chọn, nghỉ học hoặc suất dự phòng. Hệ thống tự chốt lúc 20:00 thứ Bảy; không tự động trừ kho.',
     };
-  }
-
-  async lockServings(user: AuthUser, mealPlanId: string) {
-    const kitchenId = this.kitchenId(user);
-    // Preview is recomputed from the database at lock time, and uniqueness
-    // prevents duplicate snapshots. No warehouse stock mutation is performed.
-    const demand = await this.servingDemand(user, mealPlanId);
-    if (demand.locked) throw new BadRequestException('Bữa ăn đã được chốt trước đó.');
-    if (!demand.canLock) throw new BadRequestException('Chỉ được chốt từ 15:00 ngày làm việc liền trước ngày phục vụ.');
-    const servingStart = new Date(demand.date + 'T00:00:00+07:00');
-    if (Date.now() >= servingStart.getTime())
-      throw new BadRequestException('Đã đến ngày phục vụ; không thể chốt hồi tố. Cần xử lý bằng hồ sơ vận hành thực tế.');
-    const snapshot: Prisma.InputJsonValue = {
-      date: demand.date, mealType: demand.mealType, totalSelected: demand.totalSelected,
-      items: demand.items, ingredients: demand.ingredients,
-      note: demand.note, deadline: demand.deadline,
-    };
-    try {
-      return await this.prisma.mealServingLock.create({
-        data: { mealPlanId, lockedById: user.sub, snapshot },
-      });
-    } catch (error) {
-      if ((error as { code?: string }).code === 'P2002')
-        throw new BadRequestException('Bữa ăn vừa được một tài khoản Bếp khác chốt.');
-      throw error;
-    }
   }
 
   async submit(user: AuthUser, revisionId: string) {
