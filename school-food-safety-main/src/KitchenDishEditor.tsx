@@ -28,14 +28,14 @@ const bandFor = (proposal: KitchenDishProposal | null, school: School): SchoolAg
 const gradeForAgeBand = (band: SchoolAgeBand): 'KINDERGARTEN' | 'PRIMARY' | 'SECONDARY' | 'HIGH_SCHOOL' => band === 'KINDERGARTEN_UNSPECIFIED' ? 'KINDERGARTEN' : ['GRADES_1_2', 'GRADES_3_4', 'GRADES_5', 'GRADES_3_5'].includes(band) ? 'PRIMARY' : ['AGES_10_11', 'GRADES_6_9'].includes(band) ? 'SECONDARY' : 'HIGH_SCHOOL'
 const newIngredient = (): IngredientDraft => ({ key: uid(), inventoryItemId: '', name: '', amount: '', unit: 'g' })
 
-export default function KitchenDishEditor({ school, role, value, initialTemplate, onClose, onSaved }: {
-  school: School; role: ViewRole; value: KitchenDishProposal | null; initialTemplate?: ReturnType<typeof suggestMeals>[number]; onClose: () => void; onSaved: (name: string, edited: boolean, submitted: boolean) => void
+export default function KitchenDishEditor({ school, role, value, initialTemplate, initialAgeBand, onClose, onSaved }: {
+  school: School; role: ViewRole; value: KitchenDishProposal | null; initialTemplate?: ReturnType<typeof suggestMeals>[number]; initialAgeBand?: SchoolAgeBand; onClose: () => void; onSaved: (name: string, edited: boolean, submitted: boolean) => void
 }) {
   const [step, setStep] = useState<Step>(0)
   const [name, setName] = useState(value?.name ?? initialTemplate?.title ?? '')
   const [description, setDescription] = useState(value?.description ?? initialTemplate?.description ?? '')
-  const [mealType, setMealType] = useState<BoardingMealType>(value?.mealType ?? 'LUNCH')
-  const [ageBand, setAgeBand] = useState<SchoolAgeBand>(() => bandFor(value, school))
+  const [mealType, setMealType] = useState<BoardingMealType>(value?.mealType ?? initialTemplate?.mealType ?? 'LUNCH')
+  const [ageBand, setAgeBand] = useState<SchoolAgeBand>(() => initialAgeBand ?? bandFor(value, school))
   const [weight, setWeight] = useState(String(value?.portionWeightGrams ?? (initialTemplate ? Math.round(initialTemplate.ingredients.reduce((sum, food) => sum + food.amount, 0)) : 320)))
   const [servings, setServings] = useState(String(value?.expectedQuantity ?? 485))
   const [priority, setPriority] = useState(String(value?.priority ?? 1))
