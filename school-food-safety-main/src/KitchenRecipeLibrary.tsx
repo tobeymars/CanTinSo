@@ -91,7 +91,7 @@ export default function KitchenRecipeLibrary({ mealType, ageBand, ingredientCata
 
   return <section className="kitchen-recipe-library" aria-label="Thư viện công thức của Bếp">
     <div className="kitchen-recipes-header">
-      <div><strong>Công thức có sẵn của Bếp (không phải AI)</strong>
+      <div><strong>Công thức có sẵn của Bếp</strong>
         <small>Công thức do Bếp tự lưu, dùng lại cho nhiều món. Chọn công thức để tự điền thông tin.</small></div>
       <button type="button" className="dish-secondary" onClick={beginCreate}><Plus size={15}/> Tạo công thức</button>
     </div>
