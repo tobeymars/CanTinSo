@@ -129,3 +129,103 @@
 .header-account-password p[role=alert]{font-size:12px;color:#b42332}
 .header-account-notice{padding:8px 12px;color:#20714b;font-size:12px}
 @media(max-width:760px){.header-account-menu{right:-4px;top:calc(100% + 10px)}}
+
+
+/* Only used at first application entry or when session validation needs retry.
+   Regular route changes keep the workspace mounted and never show this screen. */
+.auth-session-screen{
+  display:grid;
+  place-items:center;
+  min-height:100dvh;
+  padding:24px;
+  background:var(--canvas,#fff8e8);
+  color:var(--text,#17233d);
+}
+.auth-session-card{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  width:min(420px,100%);
+  gap:10px;
+  padding:36px 30px;
+  border:1px solid var(--border,#e0e7ef);
+  border-radius:20px;
+  background:var(--surface,#fff);
+  text-align:center;
+  box-shadow:var(--shadow,0 8px 28px #1737690d);
+}
+.auth-session-brand{
+  margin-bottom:6px;
+  color:var(--primary-dark,#0649a6);
+  font-weight:850;
+  font-size:15px;
+  letter-spacing:.025em;
+}
+.auth-session-symbol{
+  display:grid;
+  place-items:center;
+  width:54px;
+  height:54px;
+  margin:3px 0 5px;
+  border-radius:16px;
+  background:var(--primary-soft,#eaf2ff);
+  color:var(--primary-dark,#0649a6);
+  font-size:28px;
+  line-height:1;
+}
+.auth-session-card h1{
+  margin:0;
+  color:var(--text,#17233d);
+  font-size:20px;
+  font-weight:800;
+  letter-spacing:-.4px;
+}
+.auth-session-card p{
+  margin:0;
+  max-width:305px;
+  color:var(--text,#17233d);
+  opacity:.7;
+  font-size:12px;
+  line-height:1.65;
+  font-weight:600;
+}
+.auth-session-progress{
+  width:150px;
+  height:4px;
+  margin-top:17px;
+  overflow:hidden;
+  border-radius:20px;
+  background:var(--primary-soft,#eaf2ff);
+}
+.auth-session-progress span{
+  display:block;
+  width:40%;
+  height:100%;
+  border-radius:20px;
+  background:var(--primary-dark,#0649a6);
+  animation:auth-session-travel 1.3s ease-in-out infinite alternate;
+}
+@keyframes auth-session-travel{from{transform:translateX(0)}to{transform:translateX(225%)}}
+.auth-session-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:17px}
+.auth-session-actions button{
+  min-height:40px;
+  padding:10px 17px;
+  border:1px solid var(--primary-dark,#0649a6);
+  border-radius:10px;
+  background:var(--primary-dark,#0649a6);
+  color:#fff;
+  font-weight:750;
+  font-size:12px;
+}
+.auth-session-actions .auth-session-signout{
+  border-color:var(--border,#e0e7ef);
+  background:var(--surface-alt,#f5f8fc);
+  color:var(--text,#17233d);
+}
+@media(max-width:480px){
+  .auth-session-screen{padding:14px}
+  .auth-session-card{padding:28px 20px}
+}
+@media(prefers-reduced-motion:reduce){
+  .auth-session-progress span{animation:none;width:100%}
+}
