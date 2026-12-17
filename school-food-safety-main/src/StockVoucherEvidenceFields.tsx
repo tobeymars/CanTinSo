@@ -24,11 +24,11 @@ export const emptyInspection=():StockInspection=>({
 export function StockInspectionFields({kind,value,onChange,derivedChecks={}}:{kind:'RECEIPT'|'ISSUE'|'RETURN';value:StockInspection;onChange:(value:StockInspection)=>void;derivedChecks?:Partial<Record<'packaging'|'sensory',boolean>>}){
  const set=(patch:Partial<StockInspection>)=>onChange({...value,...patch})
  const fields=kind==='RECEIPT'?[
-  {key:'documents' as const,label:'Nguồn gốc và chứng từ đã đối chiếu'},
-  {key:'packaging' as const,label:'Bao gói, nhãn hàng hóa đạt'},
-  {key:'sensory' as const,label:'Cảm quan nguyên liệu đạt'},
-  {key:'transport' as const,label:'Điều kiện vận chuyển/bảo quản đạt'},
-  {key:'quantity' as const,label:'Số lượng và chủng loại thực nhận khớp'},
+  {key:'documents' as const,label:'Nguồn gốc và chứng từ'},
+  {key:'packaging' as const,label:'Bao gói và nhãn hàng hóa'},
+  {key:'sensory' as const,label:'Cảm quan nguyên liệu'},
+  {key:'transport' as const,label:'Điều kiện vận chuyển / bảo quản'},
+  {key:'quantity' as const,label:'Số lượng và chủng loại thực nhận'},
  ]:kind==='ISSUE'?[
   {key:'packaging' as const,label:'Lô và bao gói còn phù hợp'},
   {key:'quantity' as const,label:'Số lượng thực xuất đã kiểm đếm'},
@@ -41,14 +41,15 @@ export function StockInspectionFields({kind,value,onChange,derivedChecks={}}:{ki
  ]
  return <fieldset className={`stock-audit-fieldset${kind==='RECEIPT'?' stock-audit-fieldset--receipt':''}`}>
   <legend>Biên bản {kind==='RECEIPT'?'kiểm nhận nguyên liệu':kind==='RETURN'?'kiểm nhận nguyên liệu hoàn':'kiểm xuất nguyên liệu'}</legend>
-  <div className="supply-form-grid">
+  <div className="stock-audit-subheading"><strong>Thông tin người kiểm nhận</strong><span>Ghi nhận theo thực tế</span></div>
+  <div className="supply-form-grid stock-audit-personnel">
    <label>Người kiểm tra *<input required minLength={2} maxLength={120} value={value.inspector} onChange={e=>set({inspector:e.target.value})} placeholder="Họ tên người kiểm"/></label>
    <label>{kind==='RECEIPT'?'Người giao hàng *':kind==='RETURN'?'Người hoàn nguyên liệu *':'Người nhận nguyên liệu *'}<input required minLength={2} maxLength={120} value={value.counterparty} onChange={e=>set({counterparty:e.target.value})}/></label>
    <label>Khu vực kiểm nhận *<input required minLength={2} maxLength={160} value={value.location} onChange={e=>set({location:e.target.value})} placeholder="Khu vực giao nhận / nơi cân"/></label>
    <label>Giờ thực tế *<input required type="time" value={value.actualTime} onChange={e=>set({actualTime:e.target.value})}/></label>
    <label>Nhiệt độ đo (°C, nếu cần)<input type="number" min="-40" max="120" step="0.1" value={value.temperatureC} onChange={e=>set({temperatureC:e.target.value})}/></label>
   </div>
-  <p className="muted stock-audit-guidance">Chọn kết quả kiểm tra thực tế cho từng tiêu chí. Hàng không đạt không được ghi nhập hoặc xuất như hàng đạt; cần xử lý riêng.</p>
+  <div className="stock-audit-subheading stock-audit-subheading--criteria"><strong>Kết quả kiểm nhận</strong><span>Đánh giá từng tiêu chí theo tình trạng thực tế</span></div>
   <div className="stock-audit-checks stock-audit-checks--results">
    {fields.map(field=>{
     const derived=field.key==='packaging'||field.key==='sensory'?derivedChecks[field.key]:undefined
@@ -65,7 +66,7 @@ export function StockInspectionFields({kind,value,onChange,derivedChecks={}}:{ki
     </div>
    })}
   </div>
-  <label>Ghi chú kiểm tra / điều kiện bảo quản<textarea maxLength={1000} rows={2} value={value.remarks} onChange={e=>set({remarks:e.target.value})}/></label>
+  <label className="stock-audit-notes">Ghi chú kiểm tra / điều kiện bảo quản<textarea maxLength={1000} rows={2} value={value.remarks} onChange={e=>set({remarks:e.target.value})}/></label>
  </fieldset>
 }
 export function StockEvidenceFields({kind,value,onChange}:{kind:'RECEIPT'|'ISSUE'|'RETURN';value:StockEvidenceInput[];onChange:(value:StockEvidenceInput[])=>void}){
