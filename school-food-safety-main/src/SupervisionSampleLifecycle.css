@@ -1,0 +1,40 @@
+/* Short sample-safety actions: modal rather than expanding the page layout. */
+.sif-action-dialog{
+ width:min(510px,calc(100vw - 28px));
+ max-height:min(90dvh,740px);
+ margin:auto;
+ padding:0;
+ border:1px solid var(--border,#dce5ef);
+ border-radius:16px;
+ background:var(--surface,#fff);
+ color:var(--text,#17233d);
+ box-shadow:0 24px 72px rgba(16,36,70,.24);
+ overflow:auto;
+}
+.sif-action-dialog::backdrop{background:rgba(13,28,48,.55);backdrop-filter:blur(2px)}
+.sif-action-dialog>header{
+ display:flex;align-items:start;justify-content:space-between;gap:12px;
+ padding:18px 21px;border-bottom:1px solid var(--border,#e4eaf2);
+}
+.sif-action-dialog>header div{display:grid;gap:5px}
+.sif-action-dialog>header small{font-size:10px;font-weight:800;letter-spacing:.08em;color:var(--primary-dark,#0649a6)}
+.sif-action-dialog>header h2{margin:0;font-size:18px;line-height:1.35;color:var(--text,#17233d)}
+.sif-action-dialog-close{
+ display:grid;place-items:center;width:32px;height:32px;flex-shrink:0;
+ border:1px solid var(--border,#e4eaf2);border-radius:8px;
+ background:var(--surface-alt,#f5f8fc);color:var(--text,#17233d);
+ font-size:24px;cursor:pointer;
+}
+.sif-action-dialog>.sif-lifecycle-form{
+ margin:0;padding:20px 21px;max-width:none;border:0;box-shadow:none;
+ background:var(--surface,#fff);border-radius:0;
+}
+.sif-action-dialog>.sif-lifecycle-form>strong:first-child{display:none}
+.sif-action-dialog .sif-action-dialog-footer{
+ display:flex;justify-content:flex-end;align-items:center;gap:10px;
+ flex-wrap:wrap;margin-top:6px;
+}
+@media(max-width:480px){
+ .sif-action-dialog>header,.sif-action-dialog>.sif-lifecycle-form{padding:15px}
+ .sif-action-dialog .sif-action-dialog-footer>button{flex:1}
+}
