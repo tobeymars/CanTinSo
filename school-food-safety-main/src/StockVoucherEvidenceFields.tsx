@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { ChangeEvent } from 'react'
 import type { StockEvidenceInput,StockInspection } from './lib/supplyApi'
+import { getStoredUser } from './lib/authApi'
 
 const rules={
  RECEIPT:[
@@ -17,7 +18,7 @@ const rules={
  ],
 }
 export const emptyInspection=():StockInspection=>({
- inspector:'',counterparty:'',location:'',documentNumber:'',actualTime:new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'}),
+ inspector:typeof window==='undefined'?'':getStoredUser()?.fullName??'',counterparty:'',location:'',documentNumber:'',actualTime:new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'}),
  temperatureC:'',documents:'PENDING',packaging:'PENDING',sensory:'PENDING',transport:'PENDING',quantity:'PENDING',weighing:'PENDING',remarks:'',
 })
 export function StockInspectionFields({kind,value,onChange,derivedChecks={}}:{kind:'RECEIPT'|'ISSUE'|'RETURN';value:StockInspection;onChange:(value:StockInspection)=>void;derivedChecks?:Partial<Record<'packaging'|'sensory',boolean>>}){
