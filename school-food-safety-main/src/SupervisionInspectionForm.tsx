@@ -19,8 +19,15 @@ const blankLine=(dishId:string,servings:number):InspectionLine=>({
   platedAt:'',servedAt:'',utensils:'',
   foodType:'',amount:'',temperature:'',takenAt:'',container:'',sealCode:'',storedAt:'',sampledBy:'',qualityNote:'',
 })
-export function newInspectionDraft(menu:NonNullable<SupervisionContext['menu']>,previous?:unknown):InspectionDraft{
+export function newInspectionDraft(menu:NonNullable<SupervisionContext['menu']>,previous?:unknown,serviceDate?:string):InspectionDraft{
   const original=isDetailedInspection(previous)?previous:undefined
+  // One unique internal label per dish/sample, generated once when opening
+  // the report. The actual container must carry the same label.
+  const sampleLabel=()=>{
+    const day=/^\d{4}-\d{2}-\d{2}$/.test(serviceDate??'')
+      ? serviceDate!.replaceAll('-','') : new Date().toISOString().slice(0,10).replaceAll('-','')
+    return 'CTS-LM-'+day+'-'+crypto.randomUUID().replaceAll('-','').slice(0,12).toUpperCase()
+  }
   return {
     inspector:typeof original?.inspector==='string'?original.inspector:'',
     location:typeof original?.location==='string'?original.location:'',
@@ -28,9 +35,12 @@ export function newInspectionDraft(menu:NonNullable<SupervisionContext['menu']>,
     dishes:menu.dishes.map(dish=>{
       const found=original?.dishes.find(line=>line.dishId===dish.id)
       const base=blankLine(dish.id,menu.servings)
+      base.sealCode=sampleLabel()
       if(!found)return base
-      return Object.fromEntries(Object.keys(base).map(key=>[key,key==='dishId'?dish.id:
-        found[key]===undefined?'':String(found[key])])) as InspectionLine
+      return Object.fromEntries(Object.keys(base).map(key=>[key==='dishId'?key:key,
+        key==='dishId'?dish.id:key==='sealCode'
+          ? (typeof found.sealCode==='string'&&found.sealCode.trim()?found.sealCode:base.sealCode)
+          : found[key]===undefined?'':String(found[key])])) as InspectionLine
     }),
   }
 }
@@ -50,7 +60,7 @@ export function InspectionEditor({kind,menu,value,onChange}:{
   const field=(dishId:string,key:keyof InspectionLine,label:string,props:{type?:string;placeholder?:string;min?:string;max?:string;step?:string}={})=>{
     const row=value.dishes.find(item=>item.dishId===dishId)
     return <label key={key}>{label} *
-      <input required type={props.type??'text'} min={props.min} max={props.max} step={props.step} placeholder={props.placeholder} value={row?.[key]??''} onChange={e=>change(dishId,key,e.target.value)}/>
+      <input required readOnly={key==='sealCode'} type={props.type??'text'} min={props.min} max={props.max} step={props.step} placeholder={props.placeholder} value={row?.[key]??''} onChange={key==='sealCode'?undefined:e=>change(dishId,key,e.target.value)}/>
     </label>
   }
   const evaluation=(dishId:string,key:keyof InspectionLine,label:string)=>{
@@ -90,7 +100,8 @@ export function InspectionEditor({kind,menu,value,onChange}:{
             {field(dish.id,'takenAt','Thời gian lấy mẫu',{type:'datetime-local'})}
             {field(dish.id,'temperature','Nhiệt độ bảo quản (°C)',{type:'number',min:'2',max:'8',step:'any'})}
             {field(dish.id,'container','Dụng cụ lưu mẫu',{placeholder:'Hộp sạch, kín nắp'})}
-            {field(dish.id,'sealCode','Mã niêm phong / nhãn mẫu')}
+            {field(dish.id,'sealCode','Mã niêm phong / nhãn mẫu (tự động)')}
+            <p className="sif-guidance">Mã nhãn nội bộ do CanTinSo cấp riêng cho từng món. Dán/ghi đúng mã này trên hộp mẫu thực tế; không thay thế thao tác niêm phong.</p>
             {field(dish.id,'storedAt','Vị trí lưu mẫu',{placeholder:'Tủ mẫu, ngăn, địa điểm'})}
             {field(dish.id,'sampledBy','Người lấy / lưu mẫu')}
             {field(dish.id,'qualityNote','Ghi chú tình trạng/chất lượng mẫu')}
