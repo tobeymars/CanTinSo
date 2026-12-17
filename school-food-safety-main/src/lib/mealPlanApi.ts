@@ -119,3 +119,8 @@ export type MealServingDemand = {
 };
 export const getMealServingDemand = (mealPlanId: string) =>
   request<MealServingDemand>(`/meal-plans/${encodeURIComponent(mealPlanId)}/serving-demand`);
+
+/** Kitchen confirms an early serving lock; Saturday automatic lock remains active. */
+export const manuallyLockMealServings = (mealPlanId: string) =>
+  request<{ id: string; lockedAt: string; lockedById: string | null }>(
+    `/meal-plans/${encodeURIComponent(mealPlanId)}/lock-servings`, { method: 'POST' });
