@@ -33,10 +33,10 @@ test('passing receiving inspection records only verified checks',()=>{
  assert.equal(res.checks.documents,'PASS');
 });
 test('cannot accept unchecked or failed receiving conditions',()=>{
- assert.throws(()=>validateStockInspection({...inspection(),sensory:'PENDING'},'RECEIPT'),/sensory/);
+ assert.throws(()=>validateStockInspection({...inspection(),sensory:'PENDING'},'RECEIPT'),/Cảm quan nguyên liệu/);
 });
 test('cannot issue without actual weighing',()=>{
- assert.throws(()=>validateStockInspection({...inspection(),weighing:'PENDING'},'ISSUE'),/weighing/);
+ assert.throws(()=>validateStockInspection({...inspection(),weighing:'PENDING'},'ISSUE'),/Kết quả cân thực tế/);
 });
 test('reject invalid time and non numeric measured temperature',()=>{
  assert.throws(()=>validateStockInspection({...inspection(),actualTime:'99:99'},'RECEIPT'),/HH:mm/);
@@ -53,7 +53,7 @@ test('return requires photo of unused stock and weighing proof',()=>{
  assert.throws(()=>validateStockEvidence(receiptFiles(),'RETURN'),/RETURN_PHOTO/);
 });
 test('return inspection must verify storage and safe handling',()=>{
- assert.throws(()=>validateStockInspection({...inspection(),transport:'PENDING'},'RETURN'),/transport/);
+ assert.throws(()=>validateStockInspection({...inspection(),transport:'PENDING'},'RETURN'),/Điều kiện vận chuyển\/bảo quản/);
  assert.equal(validateStockInspection(inspection(),'RETURN').checks.transport,'PASS');
 });
 
