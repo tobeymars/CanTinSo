@@ -3607,3 +3607,42 @@ dialog.supply-receipt-modal.supply-receipt-modal--wide:not([open]){
  .supply-workspace .supply-minimum-launch>button{width:100%;justify-content:center}
  .supply-receipt-modal__content .supply-modal-short-form .supply-form-actions>button{flex:1}
 }
+
+
+/* Inspection outcomes: no misleading all-required checkboxes.
+   Read-only results are inherited from the already checked receipt lines. */
+.stock-audit-checks--results{grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:10px}
+.stock-audit-checks--results .stock-audit-result{
+ display:grid;align-content:start;gap:11px;padding:13px 14px;
+ border:1px solid var(--border,#dce5f0);border-radius:11px;
+ background:var(--surface-alt,#f7faff);min-width:0;
+}
+.stock-audit-checks--results .stock-audit-result>strong{
+ font-size:12px;color:var(--text,#17233d);line-height:1.55;font-weight:750;
+}
+.stock-audit-checks--results .stock-audit-result__choices{
+ display:flex;gap:8px;flex-wrap:wrap;
+}
+.stock-audit-checks--results .stock-audit-result__choices label{
+ display:inline-flex;align-items:center;gap:7px;padding:8px 11px;
+ border:1px solid var(--border,#dce5f0);border-radius:8px;
+ background:var(--surface,#fff);font-size:12px;font-weight:700;
+ cursor:pointer;min-height:38px;
+}
+.stock-audit-checks--results .stock-audit-result__choices label:has(input:checked){
+ border-color:var(--primary-dark,#0649a6);
+ background:var(--primary-soft,#eaf2ff);color:var(--primary-dark,#0649a6);
+}
+.stock-audit-checks--results .stock-audit-result__choices label:has(input:checked):last-child{
+ color:var(--danger,#a9272a);background:#fff2f2;border-color:#e3a7a9;
+}
+.stock-audit-checks--results .stock-audit-result__choices input{accent-color:var(--primary-dark,#0649a6);margin:0}
+.stock-audit-result__derived{
+ display:flex;align-items:center;min-height:38px;font-size:12px;font-weight:700;
+ color:var(--text-muted,#5f6e80);
+}
+.stock-audit-result__derived.is-pass{color:var(--success,#1f7047)}
+.stock-audit-result__warning{color:var(--danger,#a9272a);font-size:11px;line-height:1.55;font-weight:650}
+@media(max-width:520px){
+ .stock-audit-checks--results{grid-template-columns:1fr}
+}
