@@ -58,6 +58,14 @@ export type SupplyApprovedRequirements={
  locked:boolean;lockedAt:string|null;totalServings:number|null;dishes:Array<{dishVersionId:string;name:string;servings:number}>;
  ageGroups:Array<{name:string;plannedServings:number}>;items:SupplyIngredientRequirement[];warnings:string[];
 }
+export type SupplyWeeklyIngredientPlan={
+ week:string;through:string;publishedMeals:number;lockedMeals:number;totalServings:number;schools:number;
+ meals:Array<{id:string;schoolId:string;schoolName:string;date:string;mealType:string;locked:boolean;servings:number|null}>;
+ items:Array<{ingredientId:string;name:string;unit:string;plannedQuantity:number;issueQuantity:number;stockAvailable:number;shortage:number}>;
+ warnings:string[];
+};
+export const getSupplyWeeklyIngredientPlan=(kitchenId:string,week:string)=>
+ request<SupplyWeeklyIngredientPlan>(kitchenPath(kitchenId)+'/ingredient-week?week='+encodeURIComponent(week));
 export const getSupplyApprovedPlans=(kitchenId:string)=>request<SupplyApprovedPlan[]>(kitchenPath(kitchenId)+'/approved-plans')
 export const getSupplyIngredientRequirements=(kitchenId:string,revisionId:string)=>request<SupplyApprovedRequirements>(kitchenPath(kitchenId)+'/approved-plans/'+encodeURIComponent(revisionId)+'/requirements')
 export const issueSupplyLot=(kitchenId:string,lotId:string,input:{quantity:number;unit:string;note:string;schoolId:string;serviceDate:string;mealType:'BREAKFAST'|'LUNCH'|'DINNER'|'SNACK';voucherNumber:string;inspection:StockInspection;evidences:StockEvidenceInput[];mealPlanRevisionId?:string;ingredientId?:string})=>request<{lotId:string;quantity:number;remainingQty:number}>(kitchenPath(kitchenId)+'/lots/'+encodeURIComponent(lotId)+'/issues',{method:'POST',body:JSON.stringify(input)})
