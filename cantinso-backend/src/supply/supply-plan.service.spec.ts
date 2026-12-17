@@ -26,6 +26,7 @@ function setup(revision:unknown=locked,options?:{vouchers?:Array<{kind:string;lo
   mealPlan:{findMany:async()=>[]},
   mealPlanRevision:{findFirst:async()=>revision},
   ingredient:{findMany:async()=>[{id:ingredientId,name:'Thịt heo',unit:'kg'}]},
+  dishVersion:{findMany:async()=>[{id:'dish-version-1',ingredients:[{ingredientId,unitCode:'g',quantity:50}]}]},
   inventoryLot:{findMany:async()=>[{id:lotId,ingredientId,remainingQty:4,expiryDate:null,lotCode:'L-001'}]},
   stockVoucher:{findMany:async()=>options?.vouchers??[
    {kind:'ISSUE',lotId,quantity:1.5},
