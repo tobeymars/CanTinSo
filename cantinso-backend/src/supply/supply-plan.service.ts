@@ -84,17 +84,20 @@ export class SupplyPlanService {
         select:{id:true,ingredientId:true,remainingQty:true,expiryDate:true}}),
       this.prisma.stockVoucher.findMany({where:{kitchenId,kind:{in:['ISSUE','RETURN']},
         serviceDate:{gte:start,lt:end}},
-        select:{kind:true,lotId:true,quantity:true}}),
+        select:{kind:true,lotId:true,quantity:true,schoolId:true,serviceDate:true,mealType:true}}),
     ]);
+    const includedScopes=new Set(lockedPlans.map(p=>p.schoolId+':'+p.serviceDate.toISOString().slice(0,10)+':'+p.mealType));
+    const matchingVouchers=vouchers.filter(v=>v.schoolId&&v.serviceDate&&v.mealType&&includedScopes.has(
+      v.schoolId+':'+v.serviceDate.toISOString().slice(0,10)+':'+v.mealType));
     const lotToIngredient=new Map(lots.map(l=>[l.id,l.ingredientId]));
     // Include consumed/depleted lots too so earlier issues are not lost.
     const oldLots=await this.prisma.inventoryLot.findMany({
-      where:{kitchenId,id:{in:vouchers.map(v=>v.lotId).filter((x):x is string=>!!x)}},
+      where:{kitchenId,id:{in:matchingVouchers.map(v=>v.lotId).filter((x):x is string=>!!x)}},
       select:{id:true,ingredientId:true},
     });
     oldLots.forEach(l=>lotToIngredient.set(l.id,l.ingredientId));
     const issued=new Map<string,number>();
-    for(const voucher of vouchers){
+    for(const voucher of matchingVouchers){
       const id=voucher.lotId?lotToIngredient.get(voucher.lotId):undefined;
       if(!id)continue;
       issued.set(id,(issued.get(id)??0)+(voucher.kind==='ISSUE'?1:-1)*Number(voucher.quantity??0));
