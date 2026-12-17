@@ -145,31 +145,70 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   const location = useLocation();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [checking, setChecking] = useState(true);
+  const [sessionError, setSessionError] = useState('');
+  const [validationAttempt, setValidationAttempt] = useState(0);
   const isPublicTrace = location.pathname.startsWith("/truy-xuat-suat/");
-  const isParentActivation=location.pathname==="/kich-hoat-phu-huynh";
+  const isParentActivation = location.pathname === "/kich-hoat-phu-huynh";
   const setRole = useUI(state => state.setRole);
   const hasWorkspace = !!user && !!workspaceByBackendRole[user.role];
 
   useEffect(() => {
     let active = true;
-    if (isPublicTrace||isParentActivation) { setChecking(false); return; }
-    if (!getAccessToken()) { setUser(null); setChecking(false); return; }
+    if (isPublicTrace || isParentActivation) {
+      setChecking(false);
+      return;
+    }
+    if (!getAccessToken()) {
+      setUser(null);
+      setSessionError('');
+      setChecking(false);
+      return;
+    }
     setChecking(true);
+    setSessionError('');
     validateSession()
       .then(value => {
-        if (active) {
-          setUser(value);
-          applyWorkspace(value, setRole);
-        }
+        if (!active) return;
+        setUser(value);
+        applyWorkspace(value, setRole);
       })
-      .catch(() => { if (active) { clearSession(); setUser(null); } })
+      .catch(error => {
+        if (!active) return;
+        if (!getAccessToken()) {
+          // Invalid/expired token: the auth endpoint returned 401/403.
+          setUser(null);
+          return;
+        }
+        // Network/server failure: preserve the token and offer retry rather
+        // than clearing a valid login or displaying a misleading login screen.
+        setSessionError(error instanceof Error ? error.message : 'Không thể kết nối máy chủ.');
+      })
       .finally(() => { if (active) setChecking(false); });
     return () => { active = false; };
-  }, [location.pathname, isPublicTrace, isParentActivation, setRole]);
+    // Only transitions to/from public routes or an explicit retry revalidate.
+    // Internal navigation must never unmount the authenticated workspace.
+  }, [isPublicTrace, isParentActivation, setRole, validationAttempt]);
 
-  if (isParentActivation) return <ParentActivationPage/>;
+  if (isParentActivation) return <ParentActivationPage />;
   if (isPublicTrace) return <>{children}</>;
-  if (checking) return <div className="login-loading">Đang kiểm tra phiên đăng nhập...</div>;
+
+  if (checking || sessionError) {
+    return <main className="auth-session-screen" aria-busy={checking}>
+      <section className="auth-session-card" role={sessionError ? 'alert' : 'status'}>
+        <span className="auth-session-brand">CanTinSo</span>
+        <span className="auth-session-symbol" aria-hidden="true">✦</span>
+        <h1>{sessionError ? 'Chưa thể kết nối hệ thống' : 'Đang mở không gian làm việc'}</h1>
+        <p>{sessionError
+          ? 'Phiên đăng nhập của bạn vẫn được giữ. Kiểm tra kết nối rồi thử lại.'
+          : 'Đang xác nhận tài khoản để truy cập dữ liệu an toàn.'}</p>
+        {checking ? <div className="auth-session-progress" aria-hidden="true"><span /></div>
+          : <div className="auth-session-actions">
+              <button type="button" onClick={() => setValidationAttempt(value => value + 1)}>Thử lại</button>
+              <button type="button" className="auth-session-signout" onClick={() => { clearSession(); setUser(null); setSessionError(''); }}>Đăng xuất</button>
+            </div>}
+      </section>
+    </main>;
+  }
   if (!user) return <LoginPage onSuccess={value => { setUser(value); applyWorkspace(value, setRole); }} />;
   if (!hasWorkspace) {
     return (
@@ -181,7 +220,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     );
   }
   return (
-    <SessionContext.Provider value={{user,signOut:()=>{clearSession();setUser(null);}}}>
+    <SessionContext.Provider value={{ user, signOut: () => { clearSession(); setUser(null); } }}>
       {children}
     </SessionContext.Provider>
   );
