@@ -25,7 +25,7 @@ test('system locks due meals and stores a frozen summary without kitchen actor o
   };
   const prisma = {
     mealPlan: { findMany: async () => [{ id: planId, kitchenId, serviceDate }] },
-    $transaction: async (fn: (tx: typeof tx) => Promise<unknown>) => fn(tx),
+    $transaction: async (fn: (client: typeof tx) => Promise<unknown>) => fn(tx),
   };
   const service = new MealPlansService(
     prisma as unknown as PrismaService,
@@ -64,7 +64,7 @@ test('parallel worker unique conflict does not crash weekly sweep', async () => 
   };
   const prisma = {
     mealPlan: { findMany: async () => [{ id: 'p', kitchenId: 'k', serviceDate }] },
-    $transaction: async (fn: (tx: typeof tx) => Promise<unknown>) => fn(tx),
+    $transaction: async (fn: (client: typeof tx) => Promise<unknown>) => fn(tx),
   };
   const service = new MealPlansService(prisma as unknown as PrismaService, {} as NotificationsService);
   (service as unknown as { demandForKitchen: (...args: unknown[]) => Promise<unknown> }).demandForKitchen =
@@ -88,7 +88,7 @@ test('kitchen can manually close a future published meal before weekly automatic
     mealPlan:{findFirst:async()=>({serviceDate,servingLock:null})},
     mealServingLock:{create:async({data}:{data:Record<string,unknown>})=>{writes.push(data);return {id:'saved'};}},
   };
-  const db={$transaction:async(fn:(tx:typeof tx)=>Promise<unknown>)=>fn(tx)};
+  const db={$transaction:async(fn:(client:typeof tx)=>Promise<unknown>)=>fn(tx)};
   const service=new MealPlansService(db as unknown as PrismaService,{} as NotificationsService);
   (service as unknown as {demandForKitchen:(...args:unknown[])=>Promise<unknown>}).demandForKitchen=
     async()=>({
@@ -112,7 +112,7 @@ test('kitchen cannot manually close a meal already locked',async()=>{
     $queryRaw:async()=>[{id:mealPlanId}],
     mealPlan:{findFirst:async()=>({serviceDate:new Date('2099-12-21T00:00:00.000Z'),servingLock:{id:'locked'}})},
   };
-  const db={$transaction:async(fn:(tx:typeof tx)=>Promise<unknown>)=>fn(tx)};
+  const db={$transaction:async(fn:(client:typeof tx)=>Promise<unknown>)=>fn(tx)};
   const service=new MealPlansService(db as unknown as PrismaService,{} as NotificationsService);
   await assert.rejects(()=>service.manualLockServings({
     sub:'cccccccc-cccc-4ccc-cccc-cccccccccccc',
