@@ -3564,3 +3564,46 @@ dialog.supply-receipt-modal.supply-receipt-modal--wide:not([open]){
  content:"";height:1px;background:var(--border,#e2e8f0);flex:1
 }
 .supply-production-plan .supply-plan-empty{padding:12px}
+
+
+/* Compact warehouse actions belong in dialogs, never expand the table page. */
+.supply-workspace .supply-minimum-launch{
+ display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;
+ gap:12px;padding:14px 17px;margin:3px 0 13px;
+ border:1px solid var(--supply-line,#dce5ef);border-radius:12px;
+ background:var(--surface,#fff);
+}
+.supply-workspace .supply-minimum-launch>div{display:grid;gap:4px}
+.supply-workspace .supply-minimum-launch strong{font-size:13px;color:var(--text,#17233d)}
+.supply-workspace .supply-minimum-launch small{font-size:11px;color:var(--text-muted,#65758a)}
+.supply-receipt-modal__content .supply-modal-short-form{
+ display:grid;grid-template-columns:minmax(0,1fr);gap:16px;
+ max-width:none;min-width:0;margin:0;padding:0;
+ background:transparent;border:0;box-shadow:none;
+}
+.supply-receipt-modal__content .supply-modal-short-form.supply-minimum-form{
+ display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+ padding:0!important;gap:16px!important;align-items:stretch!important;
+}
+.supply-receipt-modal__content .supply-modal-short-form>p{
+ margin:0;padding:11px 13px;border-radius:10px;
+ background:var(--surface-alt,#f5f8fc);
+ color:var(--text,#17233d);font-size:12px;line-height:1.6;
+}
+.supply-receipt-modal__content .supply-modal-short-form>label{
+ display:grid;gap:8px;min-width:0;font-size:12px;font-weight:750;
+ color:var(--text,#17233d);
+}
+.supply-receipt-modal__content .supply-modal-short-form :is(input,select){
+ width:100%;min-width:0;min-height:42px;box-sizing:border-box;
+ padding:9px 12px;border:1px solid var(--border,#ccd8e5);
+ border-radius:9px;background:var(--surface,#fff);color:var(--text,#17233d);
+}
+.supply-receipt-modal__content .supply-modal-short-form .supply-form-actions{
+ display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap;margin-top:3px;
+ padding-top:14px;border-top:1px solid var(--border,#e2e8f0);
+}
+@media(max-width:480px){
+ .supply-workspace .supply-minimum-launch>button{width:100%;justify-content:center}
+ .supply-receipt-modal__content .supply-modal-short-form .supply-form-actions>button{flex:1}
+}
