@@ -43,6 +43,12 @@ export class MealPlansController {
     return this.mealPlans.servingDemand(user, id);
   }
 
+  @Post(':mealPlanId/lock-servings')
+  @Roles('CENTRAL_KITCHEN', 'SCHOOL_KITCHEN')
+  manualLockServings(@CurrentUser() user: AuthUser, @Param('mealPlanId') id: string) {
+    return this.mealPlans.manualLockServings(user, id);
+  }
+
   @Get('age-groups')
   @Roles('CENTRAL_KITCHEN', 'SCHOOL_KITCHEN', 'SCHOOL_ADMIN', 'UBND_ADMIN')
   ageGroups() { return this.mealPlans.listAgeGroups(); }
