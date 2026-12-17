@@ -537,24 +537,34 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
       </form>}
       {section==='issues'&&canEdit&&<section className="supply-panel supply-production-plan supply-production-plan--refined">
         <div className="supply-section-heading">
-          <div><h3><ClipboardList size={18}/> Dự trù nguyên liệu</h3>
-            <p className="muted">Nhu cầu nguyên liệu theo thực đơn đã duyệt.</p></div>
+          <div><h3><ClipboardList size={18}/> Kế hoạch nguyên liệu</h3>
+            <p className="muted">Theo thực đơn đã công bố và số suất được hệ thống tự chốt lúc 20:00 thứ Bảy. Dự trù không tự trừ kho.</p></div>
           <button type="button" className="outline" onClick={()=>{void approvedPlans.refetch();void requirements.refetch()}}><RefreshCw size={15}/> Làm mới</button>
         </div>
-        <label className="supply-plan-selector">Chọn thực đơn đã duyệt
+        <label className="supply-plan-selector">Chọn ngày, bữa và trường phục vụ
           <select value={planRevisionId} onChange={e=>{setSelectedPlanRevisionId(e.target.value);setIssueLot(null);setIssuePlanLink(null)}}>
-            {!approvedPlans.data?.length&&<option value="">Chưa có thực đơn được duyệt</option>}
+            {!approvedPlans.data?.length&&<option value="">Chưa có thực đơn đã công bố</option>}
             {approvedPlans.data?.map(p=><option key={p.revisionId} value={p.revisionId}>
-              {p.schoolName} · {p.serviceDate} · {p.mealType} · phiên bản {p.revisionNo}
+              {p.schoolName} · {p.serviceDate} · {{BREAKFAST:'Ăn sáng',LUNCH:'Ăn trưa',SNACK:'Ăn xế',DINNER:'Ăn tối'}[p.mealType]} · {p.locked?'Đã chốt '+(p.totalServings??0)+' suất':'Chờ tự chốt'}
             </option>)}
           </select>
         </label>
-        {approvedPlans.isLoading&&<p className="muted">Đang tải thực đơn đã duyệt…</p>}
+        {approvedPlans.isLoading&&<p className="muted">Đang tải thực đơn đã công bố…</p>}
         {approvedPlans.isError&&<p className="error">Không tải được danh sách thực đơn: {approvedPlans.error.message}</p>}
-        {requirements.isLoading&&planRevisionId&&<p className="muted">Đang tính nguyên liệu theo công thức…</p>}
-        {requirements.isError&&<p className="error">Không tính được dự trù: {requirements.error.message}</p>}
+        {requirements.isLoading&&planRevisionId&&<p className="muted">Đang đối chiếu nguyên liệu và tồn kho…</p>}
+        {requirements.isError&&<p className="error">Không tính được kế hoạch: {requirements.error.message}</p>}
         {requirements.data&&<>
-          <div className="supply-plan-meta"><span>{requirements.data.ageGroups.map(a=>a.name+' · '+a.plannedServings+' suất').join(' / ')||'Chưa có số suất'}</span><span>Phiên bản {requirements.data.revisionNo}</span></div>
+          <div className="supply-plan-kpis" role="status">
+            <div><small>Trạng thái</small><strong className={requirements.data.locked?'supply-plan-kpi-good':''}>{requirements.data.locked?'Đã tự chốt':'Chờ tự chốt'}</strong></div>
+            <div><small>Số suất đã chốt</small><strong>{requirements.data.locked?fmt(requirements.data.totalServings??0)+' suất':'—'}</strong></div>
+            <div><small>Nguyên liệu cần dùng</small><strong>{requirements.data.items.length} loại</strong></div>
+            <div><small>Nguyên liệu thiếu</small><strong className={requirements.data.items.some(i=>i.shortage>0)?'supply-plan-kpi-alert':''}>{requirements.data.items.filter(i=>i.shortage>0).length} loại</strong></div>
+          </div>
+          {requirements.data.locked&&requirements.data.dishes.length>0&&<div className="supply-plan-dish-breakdown">
+            <strong>Món phụ huynh đã chọn</strong>
+            <div>{requirements.data.dishes.filter(d=>d.servings>0).map((dish,index)=><span key={dish.dishVersionId+'-'+index}>{dish.name} <b>{fmt(dish.servings)} suất</b></span>)}</div>
+          </div>}
+          <div className="supply-plan-meta"><span>{requirements.data.locked?'Nhu cầu đã chốt · '+(requirements.data.lockedAt?new Date(requirements.data.lockedAt).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}):'Đã chốt'):'Dự trù chính thức sẽ xuất hiện khi hệ thống chốt tuần'}</span><span>Phiên bản {requirements.data.revisionNo}</span></div>
           <div className="supply-table-scroll supply-plan-table-scroll"><table className="supply-table supply-plan-table">
             <thead><tr><th>Nguyên liệu</th><th>Dự trù</th><th>Đã xuất</th><th>Tồn kho</th><th>Còn cần</th></tr></thead>
             <tbody>{requirements.data.items.map(item=>{
@@ -567,7 +577,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
               </tr>
             })}</tbody>
           </table></div>
-          {!requirements.data.items.length&&<p className="muted">Không có nguyên liệu có thể dự trù; kiểm tra lại định lượng công thức và nhóm tuổi.</p>}
+          {!requirements.data.items.length&&<p className="muted">Không có nhu cầu nguyên liệu đã chốt. Nếu số suất lớn hơn 0, hãy kiểm tra định lượng và đơn vị của công thức.</p>}
           {requirements.data.warnings.map((warning,index)=><p className="supply-plan-warning" key={index} role="note">{warning}</p>)}
         </>}
       </section>}
@@ -611,7 +621,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
           <h3><ClipboardList size={18}/>Xuất kho · {issueLot.lotCode} ({readableStockQuantity(issueLot.remainingQty,issueLot.unit)} còn lại)</h3>
           <p className="muted">Chỉ ghi trừ tồn khi có đủ chứng từ và kiểm xuất đạt. Mã phiếu không được trùng trong kho.</p>
           {!issuePlanLink&&<p className="supply-plan-warning" role="note">Xuất lô độc lập: chỉ được ghi vào “Đã xuất ròng” của dự trù nếu trường, ngày, bữa và nguyên liệu trùng chính xác. Để tránh nhầm, nên xuất qua nút “Chọn lô để xuất” trong bảng dự trù.</p>}
-          {issuePlanLink&&<p className="supply-plan-link"><strong>Liên kết thực đơn đã duyệt:</strong> {requirements.data?.schoolName} · {requirements.data?.serviceDate} · {requirements.data?.mealType} · phiên bản {requirements.data?.revisionNo}. Khối lượng thực xuất phải được cân lại; không tự trừ theo dự trù.</p>}
+          {issuePlanLink&&<p className="supply-plan-link"><strong>Liên kết thực đơn đã công bố:</strong> {requirements.data?.schoolName} · {requirements.data?.serviceDate} · {requirements.data?.mealType} · phiên bản {requirements.data?.revisionNo}. Khối lượng thực xuất phải được cân lại; không tự trừ theo dự trù.</p>}
           <label>Mã phiếu xuất (tự động)<input readOnly disabled value="Tự sinh khi lưu"/></label>
           <div style={{display:'grid',gridTemplateColumns:'minmax(160px,1fr) minmax(95px,140px)',gap:10}}>
             <label>Số lượng xuất *<input type="number" required min="0.000001" step="any" max={convertReceiptQuantity(issueLot.remainingQty,issueLot.unit,issue.unit||issueLot.unit)??undefined} value={issue.quantity} onChange={e=>setIssue(v=>({...v,quantity:e.target.value}))}/></label>
@@ -801,11 +811,11 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
                 <p>{selectedVoucher.schoolId!==requirements.data.schoolId?'Khác trường nhận.':
                   selectedVoucher.serviceDate?.slice(0,10)!==requirements.data.serviceDate?'Khác ngày sử dụng.':
                   selectedVoucher.mealType!==requirements.data.mealType?'Khác bữa sử dụng.':
-                  !requirements.data.items.some(row=>row.ingredientId===selectedVoucher.lot?.ingredientId)?'Nguyên liệu này không nằm trong danh sách dự trù mặc định.':
+                  !requirements.data.items.some(row=>row.ingredientId===selectedVoucher.lot?.ingredientId)?'Nguyên liệu này không nằm trong nhu cầu từ suất ăn đã chốt.':
                   'Đúng trường, ngày, bữa và nguyên liệu. Phiếu này phải được tính trong Đã xuất ròng (trừ các phiếu nhập hoàn liên quan).'}</p>
               </div>}
               {selectedVoucher.inspection.approvedPlan&&<div className="supply-voucher-detail__notice">
-                <strong>Liên kết thực đơn đã duyệt</strong>
+                <strong>Liên kết thực đơn đã công bố</strong>
                 <p>Phiên bản thực đơn: {selectedVoucher.inspection.approvedPlan.revisionId}</p>
                 <p>Mã nguyên liệu: {selectedVoucher.inspection.approvedPlan.ingredientId}</p>
                 <p>{selectedVoucher.inspection.approvedPlan.dishVersionIds.length} phiên bản món liên quan. Dữ liệu được lưu cùng phiếu.</p>
