@@ -225,3 +225,20 @@
   line-height:1.5!important;
 }
 .supervision-inspection-modal .sif-chronology-tip strong{font-weight:800}
+
+
+/* CanTinSo-generated reference/food-sample labels are intentionally read-only. */
+.supervision-edit-form .supervision-reference-field input[readonly],
+.sif-form input[readonly]{
+  background:var(--primary-soft,#eaf2ff);
+  border-color:color-mix(in srgb,var(--primary-dark,#0649a6) 25%,#d8e2ed);
+  color:var(--primary-dark,#0649a6);
+  font-weight:750;
+  letter-spacing:.025em;
+  cursor:default;
+}
+.supervision-edit-form .supervision-reference-field input[readonly]:focus-visible,
+.sif-form input[readonly]:focus-visible{
+  outline:2px solid var(--primary-dark,#0649a6);
+  outline-offset:2px;
+}
