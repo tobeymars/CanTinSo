@@ -58,8 +58,16 @@ export function validateStockInspection(value:unknown,kind:'RECEIPT'|'ISSUE'|'RE
   const actualTime=typeof v.actualTime==='string'?v.actualTime.trim():'';
   if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(actualTime))throw new BadRequestException('Giờ kiểm nhận/kiểm xuất phải theo HH:mm.');
   const checks=kind==='RECEIPT'?['documents','packaging','sensory','transport','quantity']:kind==='ISSUE'?['packaging','quantity','weighing']:['packaging','quantity','weighing','transport'];
+  const fieldNames:Record<string,string>={
+    documents:'Nguồn gốc và chứng từ',packaging:'Bao gói, nhãn hàng hóa',
+    sensory:'Cảm quan nguyên liệu',transport:'Điều kiện vận chuyển/bảo quản',
+    quantity:'Số lượng, chủng loại',weighing:'Kết quả cân thực tế',
+  };
   for(const name of checks){
-    if(v[name]!=='PASS')throw new BadRequestException('Chưa kiểm tra đạt: '+name+'. Hàng không đạt phải cách ly và lập biên bản riêng.');
+    if(v[name]==='FAIL')
+      throw new BadRequestException('Không đạt: '+fieldNames[name]+'. Không thể ghi nhận phiếu đạt; cần cách ly, trả hàng hoặc xử lý riêng.');
+    if(v[name]!=='PASS')
+      throw new BadRequestException('Chưa đánh giá: '+fieldNames[name]+'. Vui lòng kiểm tra và chọn Đạt hoặc Không đạt.');
   }
   const temperatureC=v.temperatureC===''||v.temperatureC===null||v.temperatureC===undefined?null:Number(v.temperatureC);
   if(temperatureC!==null&&(!Number.isFinite(temperatureC)||temperatureC< -40||temperatureC>120))
