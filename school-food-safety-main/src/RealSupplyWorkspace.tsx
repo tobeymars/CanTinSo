@@ -150,7 +150,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
   const [selectedWeek,setSelectedWeek]=useState('')
   const planWeeks=[...new Set((approvedPlans.data??[]).map(p=>serviceMonday(p.serviceDate)))].sort().reverse()
   const currentWeek=serviceMonday(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()))
-  const weekId=selectedWeek&&planWeeks.includes(selectedWeek)?selectedWeek:(planWeeks.find(w=>w>=currentWeek)??planWeeks[0]??'')
+  const weekId=selectedWeek&&planWeeks.includes(selectedWeek)?selectedWeek:([...planWeeks].sort().find(w=>w>=currentWeek)??planWeeks[0]??'')
   const weeklyPlan=useQuery({queryKey:['supply-weekly-plan',activeId,weekId],
     queryFn:()=>getSupplyWeeklyIngredientPlan(activeId,weekId),
     enabled:!!activeId&&!!weekId&&mode==='warehouse'&&canEdit})
