@@ -56,3 +56,10 @@ test('return inspection must verify storage and safe handling',()=>{
  assert.throws(()=>validateStockInspection({...inspection(),transport:'PENDING'},'RETURN'),/transport/);
  assert.equal(validateStockInspection(inspection(),'RETURN').checks.transport,'PASS');
 });
+
+test('stock inspection reports the exact unchecked criterion instead of forcing checked boxes',()=>{
+  assert.throws(()=>validateStockInspection({...inspection(),documents:'PENDING'},'RECEIPT'),/Chưa đánh giá: Nguồn gốc và chứng từ/);
+});
+test('stock inspection records a failed criterion but forbids posting an accepted voucher',()=>{
+  assert.throws(()=>validateStockInspection({...inspection(),sensory:'FAIL'},'RECEIPT'),/Không đạt: Cảm quan nguyên liệu/);
+});
