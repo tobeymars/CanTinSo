@@ -15,6 +15,11 @@ export class SupplyController {
   constructor(private readonly service:SupplyService,private readonly vouchers:StockVoucherService,private readonly plans:SupplyPlanService,private readonly publicTrace:IngredientPublicTraceService){}
   @Get('ingredient-trace')
   ingredientTrace(@CurrentUser() user:AuthUser,@Query('lotCode') lotCode:string,@Query('ingredientName') ingredientName:string){return this.publicTrace.find(user,lotCode,ingredientName);}
+  @Get(':kitchenId/ingredient-week')
+  @Roles('CENTRAL_KITCHEN','SCHOOL_KITCHEN')
+  ingredientWeek(@CurrentUser() user:AuthUser,@Param('kitchenId') kitchenId:string,@Query('week') week:string){
+    return this.plans.week(user,kitchenId,week);
+  }
   @Get(':kitchenId/approved-plans')
   @Roles('CENTRAL_KITCHEN','SCHOOL_KITCHEN')
   approvedPlans(@CurrentUser() user:AuthUser,@Param('kitchenId') kitchenId:string){return this.plans.list(user,kitchenId);}
