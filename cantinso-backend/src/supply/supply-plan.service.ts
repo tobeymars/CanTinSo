@@ -33,6 +33,104 @@ export class SupplyPlanService {
         ? p.servingLock.snapshot.totalSelected : null,
     }));
   }
+  /** Consolidated procurement demand for a kitchen's entire service week.
+   * All assigned schools share ONE warehouse stock balance (not one balance
+   * per school/meal). No inventory mutation takes place here.
+   */
+  async week(user:AuthUser,kitchenId:string,week:string){
+    await this.supply.permitted(user,kitchenId,true);
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(week??''))
+      throw new BadRequestException('Ngày bắt đầu tuần phải có dạng YYYY-MM-DD.');
+    const start=new Date(week+'T00:00:00.000Z');
+    if(Number.isNaN(start.getTime())||start.toISOString().slice(0,10)!==week||start.getUTCDay()!==1)
+      throw new BadRequestException('Ngày bắt đầu tuần phải là thứ Hai hợp lệ.');
+    const end=new Date(start);
+    end.setUTCDate(end.getUTCDate()+7);
+    const plans=await this.prisma.mealPlan.findMany({
+      where:{kitchenId,serviceDate:{gte:start,lt:end},revisions:{some:{status:'APPROVED'}}},
+      select:{id:true,schoolId:true,serviceDate:true,mealType:true,
+        servingLock:{select:{lockedAt:true,snapshot:true}},
+        school:{select:{name:true}}},
+    });
+    const lockedPlans=plans.filter(p=>p.servingLock);
+    const summaries=plans.map(p=>{
+      const raw=p.servingLock?.snapshot;
+      const snap=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw as Record<string,unknown>:null;
+      return {id:p.id,schoolId:p.schoolId,schoolName:p.school.name,
+        date:p.serviceDate.toISOString().slice(0,10),mealType:p.mealType,
+        locked:!!p.servingLock,servings:typeof snap?.totalSelected==='number'?snap.totalSelected:null};
+    });
+    const quantityByIngredient=new Map<string,Array<{amount:number;unit:string}>>();
+    for(const plan of lockedPlans){
+      const raw=plan.servingLock!.snapshot;
+      if(!raw||typeof raw!=='object'||Array.isArray(raw))continue;
+      const ingredients=(raw as Record<string,unknown>).ingredients;
+      if(!Array.isArray(ingredients))continue;
+      for(const row of ingredients){
+        if(!row||typeof row!=='object'||Array.isArray(row))continue;
+        const item=row as Record<string,unknown>;
+        if(typeof item.ingredientId!=='string'||typeof item.unitCode!=='string'
+          ||typeof item.quantity!=='number'||!Number.isFinite(item.quantity)||item.quantity<=0)continue;
+        const previous=quantityByIngredient.get(item.ingredientId)??[];
+        previous.push({amount:item.quantity,unit:item.unitCode});
+        quantityByIngredient.set(item.ingredientId,previous);
+      }
+    }
+    const ids=[...quantityByIngredient.keys()];
+    const [materials,lots,vouchers]=await Promise.all([
+      this.prisma.ingredient.findMany({where:{id:{in:ids}},select:{id:true,name:true,unit:true}}),
+      this.prisma.inventoryLot.findMany({where:{kitchenId,ingredientId:{in:ids},
+        status:'AVAILABLE',remainingQty:{gt:0}},
+        select:{id:true,ingredientId:true,remainingQty:true,expiryDate:true}}),
+      this.prisma.stockVoucher.findMany({where:{kitchenId,kind:{in:['ISSUE','RETURN']},
+        serviceDate:{gte:start,lt:end}},
+        select:{kind:true,lotId:true,quantity:true}}),
+    ]);
+    const lotToIngredient=new Map(lots.map(l=>[l.id,l.ingredientId]));
+    // Include consumed/depleted lots too so earlier issues are not lost.
+    const oldLots=await this.prisma.inventoryLot.findMany({
+      where:{kitchenId,id:{in:vouchers.map(v=>v.lotId).filter((x):x is string=>!!x)}},
+      select:{id:true,ingredientId:true},
+    });
+    oldLots.forEach(l=>lotToIngredient.set(l.id,l.ingredientId));
+    const issued=new Map<string,number>();
+    for(const voucher of vouchers){
+      const id=voucher.lotId?lotToIngredient.get(voucher.lotId):undefined;
+      if(!id)continue;
+      issued.set(id,(issued.get(id)??0)+(voucher.kind==='ISSUE'?1:-1)*Number(voucher.quantity??0));
+    }
+    const warnings:string[]=[];
+    const rows=materials.flatMap(material=>{
+      let demand=0;
+      for(const entry of quantityByIngredient.get(material.id)??[]){
+        try{demand+=canonicalQuantity(entry.amount,entry.unit,material.unit).quantity;}
+        catch{warnings.push('Không quy đổi được '+material.name+' từ '+entry.unit+' sang '+material.unit+'.');}
+      }
+      const issuedQty=Math.max(0,issued.get(material.id)??0);
+      // Conservative week planning: lots must remain valid on the last
+      // serving day. The actual issue operation rechecks each lot.
+      const finalDay=new Date(end);
+      finalDay.setUTCDate(finalDay.getUTCDate()-1);
+      const available=lots.filter(l=>l.ingredientId===material.id&&
+        (!l.expiryDate||l.expiryDate>=finalDay))
+        .reduce((total,l)=>total+Number(l.remainingQty),0);
+      return [{ingredientId:material.id,name:material.name,unit:material.unit,
+        plannedQuantity:round3(demand),issueQuantity:round3(issuedQty),
+        stockAvailable:round3(available),
+        shortage:round3(Math.max(0,demand-issuedQty-available))}];
+    }).sort((a,b)=>a.name.localeCompare(b.name,'vi'));
+    if(ids.some(id=>!materials.some(m=>m.id===id)))
+      warnings.push('Một số nguyên liệu trong bản chốt không còn trong danh mục; cần kiểm tra công thức.');
+    if(plans.length>lockedPlans.length)
+      warnings.push((plans.length-lockedPlans.length)+' bữa chưa có bản chốt. Tổng nguyên liệu chưa bao gồm những bữa này.');
+    warnings.push('Tồn khả dụng theo các lô còn hạn đến hết tuần, không thay thế kiểm tra lô khi xuất. Chưa cộng hao hụt hoặc suất dự phòng; không tự trừ kho.');
+    return {week,through:new Date(end.getTime()-86400000).toISOString().slice(0,10),
+      publishedMeals:plans.length,lockedMeals:lockedPlans.length,
+      totalServings:summaries.reduce((sum,p)=>sum+(p.servings??0),0),
+      schools:[...new Set(summaries.map(p=>p.schoolId))].length,
+      meals:summaries,items:rows,warnings};
+  }
+
   async detail(user:AuthUser,kitchenId:string,revisionId:string){
     await this.supply.permitted(user,kitchenId,true);
     if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(revisionId))
