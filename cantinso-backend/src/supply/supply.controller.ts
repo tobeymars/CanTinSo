@@ -38,6 +38,11 @@ export class SupplyController {
   @Get(':kitchenId/vouchers/:voucherId/evidences/:evidenceId') voucherEvidence(@CurrentUser() user:AuthUser,@Param('kitchenId') kitchenId:string,@Param('voucherId') voucherId:string,@Param('evidenceId') evidenceId:string){return this.vouchers.evidence(user,kitchenId,voucherId,evidenceId);}
   @Get('kitchens') kitchens(@CurrentUser() user:AuthUser){return this.service.kitchens(user);}
   @Get(':kitchenId/schools') schools(@CurrentUser() user:AuthUser,@Param('kitchenId') kitchenId:string){return this.service.schools(user,kitchenId);}
+  @Get(':kitchenId/recipe-ingredients')
+  @Roles('CENTRAL_KITCHEN','SCHOOL_KITCHEN')
+  recipeIngredients(@CurrentUser() user:AuthUser,@Param('kitchenId') kitchenId:string){
+    return this.service.recipeIngredientIds(user,kitchenId);
+  }
   @Get(':kitchenId/ingredients') ingredients(@CurrentUser() user:AuthUser,@Param('kitchenId') kitchenId:string){return this.service.ingredients(user,kitchenId);}
   @Put(':kitchenId/ingredients/:ingredientId/default-price')
   @Roles('CENTRAL_KITCHEN','SCHOOL_KITCHEN')
