@@ -100,6 +100,13 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
     setRestored(false)
     setDraftError('')
   }
+  // Only one physical inspection per lot. The receipt-level summary reuses
+  // packaging and sensory findings from all lines instead of asking again.
+  const allPackagingChecked=lines.length>0&&lines.every(line=>line.packagingStatus==='PASS')
+  const allSensoryChecked=lines.length>0&&lines.every(line=>line.sensoryStatus==='PASS')
+  const inspectionForReceipt={...inspection,
+    packaging:allPackagingChecked?'PASS' as const:'PENDING' as const,
+    sensory:allSensoryChecked?'PASS' as const:'PENDING' as const}
   const sum=lines.reduce((total,line)=>total+Math.round((Number(line.quantity)||0)*(Number(line.unitPrice)||0)),0)
   function change(key:number,patch:Partial<Line>){setLines(rows=>rows.map(line=>line.key===key?{...line,...patch}:line))}
   function importRows(parsed:Line[]){
@@ -159,7 +166,7 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
         if(Number(line.deliveredQuantity)>Number(line.quantity)&&line.rejectionReason.trim().length<10)throw new Error('Cần nêu lý do chênh lệch hàng giao và thực nhập tối thiểu 10 ký tự.')
       }
       await createSupplyPurchase(kitchenId,{number:'',supplierId,description,
-        inspection:{...inspection,documentNumber:''},evidences,
+        inspection:{...inspectionForReceipt,documentNumber:''},evidences,
         lines:lines.map(line=>({ingredientId:line.ingredientId,lotCode:lotCodeFor(line),manufacturerLotCode:line.manufacturerLotCode,quantity:Number(line.quantity),deliveredQuantity:Number(line.deliveredQuantity),rejectionReason:line.rejectionReason,origin:line.origin,producer:line.producer,packagingStatus:line.packagingStatus,sensoryStatus:line.sensoryStatus,unit:line.unit,
           unitPrice:Number(line.unitPrice),expiryDate:line.expiryDate,storageLocation:line.storageLocation}))})
       // Only clear the local draft after the server has committed the receipt.
@@ -243,7 +250,7 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
     </section>
     <section className="receipt-design-card receipt-design-card--inspection">
       <div className="receipt-design-card__heading"><span className="receipt-design-card__step">04</span><div><h4>Biên bản & minh chứng</h4><p>Đối chiếu điều kiện nhận hàng và bổ sung chứng từ trước khi ghi sổ.</p></div></div>
-    <StockInspectionFields kind="RECEIPT" value={inspection} onChange={setInspection}/>
+    <StockInspectionFields kind="RECEIPT" value={inspectionForReceipt} onChange={setInspection} derivedChecks={{packaging:allPackagingChecked,sensory:allSensoryChecked}}/>
     <StockEvidenceFields kind="RECEIPT" value={evidences} onChange={setEvidences}/>
     </section>
     <div className="supply-form-footer receipt-design-footer">
