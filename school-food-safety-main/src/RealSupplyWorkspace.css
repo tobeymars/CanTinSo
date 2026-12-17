@@ -3957,3 +3957,247 @@ dialog.receipt-ingredient-picker .receipt-ingredient-picker__footer button{
   flex:1!important;
  }
 }
+
+
+/* Receipt audit redesign: a compact, readable inspection rather than a grid
+   of large, stretched cards. Scoped to receipt so issue/return stay intact. */
+.supply-workspace .receipt-design-card--inspection{
+ gap:15px!important;
+}
+.supply-workspace .receipt-design-card--inspection .stock-audit-fieldset--receipt{
+ display:grid!important;
+ gap:13px!important;
+ min-width:0;
+ padding:17px 18px 18px!important;
+ margin:0!important;
+ border:1px solid var(--border,#dce5ef)!important;
+ background:var(--surface,#fff)!important;
+ border-radius:12px!important;
+}
+.supply-workspace .receipt-design-card--inspection .stock-audit-fieldset--receipt legend{
+ padding:0 9px!important;
+ font-size:13px!important;
+ font-weight:800!important;
+ color:var(--heading,#063f99)!important;
+}
+.supply-workspace .receipt-design-card--inspection .stock-audit-subheading{
+ display:flex!important;
+ align-items:center!important;
+ justify-content:space-between!important;
+ gap:6px 18px!important;
+ flex-wrap:wrap!important;
+ padding:0 0 9px!important;
+ margin:0!important;
+ border-bottom:1px solid var(--border,#e7edf4)!important;
+}
+.supply-workspace .receipt-design-card--inspection .stock-audit-subheading strong{
+ color:var(--text,#18263d)!important;
+ font-size:12px!important;
+ font-weight:800!important;
+}
+.supply-workspace .receipt-design-card--inspection .stock-audit-subheading span{
+ color:var(--text-muted,#65758a)!important;
+ font-size:11px!important;
+ font-weight:550!important;
+}
+.supply-workspace .receipt-design-card--inspection .stock-audit-fieldset--receipt .stock-audit-personnel{
+ display:grid!important;
+ grid-template-columns:repeat(6,minmax(0,1fr))!important;
+ column-gap:12px!important;
+ row-gap:13px!important;
+ align-items:end!important;
+}
+.supply-workspace .receipt-design-card--inspection .stock-audit-personnel>label{
+ display:flex!important;
+ flex-direction:column!important;
+ align-items:stretch!important;
+ justify-content:flex-end!important;
+ min-width:0!important;
+ width:100%!important;
+ gap:7px!important;
+ margin:0!important;
+ color:var(--text,#18263d)!important;
+ font-size:12px!important;
+ font-weight:700!important;
+ line-height:1.4!important;
+}
+.supply-workspace .receipt-design-card--inspection .stock-audit-personnel>label:nth-child(-n+3){
+ grid-column:span 2!important;
+}
+.supply-workspace .receipt-design-card--inspection .stock-audit-personnel>label:nth-child(4),
+.supply-workspace .receipt-design-card--inspection .stock-audit-personnel>label:nth-child(5){
+ grid-column:span 3!important;
+}
+.supply-workspace .receipt-design-card--inspection .stock-audit-personnel input{
+ min-height:40px!important;
+ height:40px!important;
+ width:100%!important;
+ margin:0!important;
+ padding:7px 12px!important;
+ border-radius:9px!important;
+ background:var(--surface,#fff)!important;
+ border:1px solid var(--border,#d5e0eb)!important;
+ font-size:12px!important;
+ box-shadow:none!important;
+}
+.supply-workspace .receipt-design-card--inspection .stock-audit-personnel input:focus-visible{
+ outline:2px solid var(--primary-dark,#0649a6);
+ outline-offset:1px;
+}
+.supply-workspace .receipt-design-card--inspection .stock-audit-fieldset--receipt .stock-audit-checks--results{
+ display:grid!important;
+ grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ gap:9px!important;
+ align-items:start!important;
+}
+.supply-workspace .receipt-design-card--inspection .stock-audit-fieldset--receipt .stock-audit-result{
+ display:flex!important;
+ flex-direction:column!important;
+ align-items:stretch!important;
+ justify-content:space-between!important;
+ min-height:86px!important;
+ height:auto!important;
+ gap:9px!important;
+ padding:12px 14px!important;
+ border:1px solid var(--border,#dde7f1)!important;
+ border-radius:10px!important;
+ background:var(--surface-alt,#f6f9fc)!important;
+ box-shadow:none!important;
+}
+.supply-workspace .receipt-design-card--inspection .stock-audit-fieldset--receipt .stock-audit-result>strong{
+ font-size:12px!important;
+ font-weight:760!important;
+ line-height:1.45!important;
+ color:var(--text,#18263d)!important;
+}
+.supply-workspace .receipt-design-card--inspection .stock-audit-fieldset--receipt .stock-audit-result__choices{
+ display:flex!important;
+ flex-direction:row!important;
+ align-items:center!important;
+ justify-content:flex-start!important;
+ flex-wrap:wrap!important;
+ gap:9px!important;
+}
+.supply-workspace .receipt-design-card--inspection .stock-audit-fieldset--receipt .stock-audit-result__choices label{
+ display:inline-flex!important;
+ flex-direction:row!important;
+ align-items:center!important;
+ justify-content:center!important;
+ width:auto!important;
+ min-height:32px!important;
+ padding:6px 12px!important;
+ border:1px solid var(--border,#dce5ef)!important;
+ border-radius:8px!important;
+ background:var(--surface,#fff)!important;
+ gap:8px!important;
+ font-size:11px!important;
+ font-weight:750!important;
+ line-height:1.3!important;
+ cursor:pointer;
+ white-space:nowrap;
+}
+.supply-workspace .receipt-design-card--inspection .stock-audit-fieldset--receipt .stock-audit-result__choices label:has(input:checked){
+ color:var(--success,#1f7047)!important;
+ border-color:color-mix(in srgb,var(--success,#1f7047) 40%,var(--border,#dce5ef))!important;
+ background:color-mix(in srgb,var(--success,#1f7047) 9%,var(--surface,#fff))!important;
+}
+.supply-workspace .receipt-design-card--inspection .stock-audit-fieldset--receipt .stock-audit-result__choices label:has(input:checked):last-child{
+ color:var(--danger,#b12d32)!important;
+ border-color:#e6b5b7!important;
+ background:#fff1f1!important;
+}
+.supply-workspace .receipt-design-card--inspection .stock-audit-result__choices input[type="radio"]{
+ appearance:auto!important;
+ -webkit-appearance:radio!important;
+ display:block!important;
+ flex:0 0 15px!important;
+ position:static!important;
+ width:15px!important;
+ min-width:15px!important;
+ max-width:15px!important;
+ height:15px!important;
+ min-height:15px!important;
+ padding:0!important;
+ margin:0!important;
+ border-radius:50%!important;
+ accent-color:var(--primary-dark,#0649a6);
+}
+.supply-workspace .receipt-design-card--inspection .stock-audit-result__derived{
+ display:flex!important;
+ align-items:center!important;
+ min-height:30px!important;
+ font-size:11px!important;
+ line-height:1.45!important;
+ font-weight:750!important;
+}
+.supply-workspace .receipt-design-card--inspection .stock-audit-result__derived.is-pass{
+ color:var(--success,#1f7047)!important;
+}
+.supply-workspace .receipt-design-card--inspection .stock-audit-notes{
+ display:grid!important;
+ gap:7px!important;
+ margin-top:3px!important;
+ font-size:12px!important;
+ font-weight:750!important;
+ color:var(--text,#18263d)!important;
+}
+.supply-workspace .receipt-design-card--inspection .stock-audit-notes textarea{
+ display:block!important;
+ width:100%!important;
+ min-height:72px!important;
+ height:72px!important;
+ padding:10px 12px!important;
+ resize:vertical!important;
+ line-height:1.5!important;
+ border:1px solid var(--border,#d5e0eb)!important;
+ border-radius:9px!important;
+ background:var(--surface,#fff)!important;
+ color:var(--text,#18263d)!important;
+}
+.supply-workspace .receipt-design-card--inspection .stock-audit-fieldset--receipt-evidence{
+ margin:0!important;
+ padding:16px 18px!important;
+ border:1px solid var(--border,#dce5ef)!important;
+ border-radius:12px!important;
+ background:var(--surface,#fff)!important;
+}
+.supply-workspace .receipt-design-card--inspection .stock-audit-fieldset--receipt-evidence .supply-form-grid{
+ display:grid!important;
+ grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ gap:12px!important;
+}
+.supply-workspace .receipt-design-card--inspection .stock-audit-fieldset--receipt-evidence label{
+ min-width:0!important;
+ font-size:12px!important;
+}
+@media(max-width:900px){
+ .supply-workspace .receipt-design-card--inspection .stock-audit-fieldset--receipt .stock-audit-personnel{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ }
+ .supply-workspace .receipt-design-card--inspection .stock-audit-personnel>label:nth-child(n){
+  grid-column:span 1!important;
+ }
+ .supply-workspace .receipt-design-card--inspection .stock-audit-personnel>label:nth-child(3){
+  grid-column:span 2!important;
+ }
+}
+@media(max-width:650px){
+ .supply-workspace .receipt-design-card--inspection .stock-audit-fieldset--receipt{
+  padding:13px!important;
+ }
+ .supply-workspace .receipt-design-card--inspection .stock-audit-fieldset--receipt .stock-audit-checks--results,
+ .supply-workspace .receipt-design-card--inspection .stock-audit-fieldset--receipt-evidence .supply-form-grid{
+  grid-template-columns:minmax(0,1fr)!important;
+ }
+}
+@media(max-width:480px){
+ .supply-workspace .receipt-design-card--inspection .stock-audit-fieldset--receipt .stock-audit-personnel{
+  grid-template-columns:minmax(0,1fr)!important;
+ }
+ .supply-workspace .receipt-design-card--inspection .stock-audit-personnel>label:nth-child(n){
+  grid-column:1/-1!important;
+ }
+ .supply-workspace .receipt-design-card--inspection .stock-audit-result{
+  min-height:74px!important;
+ }
+}
