@@ -20,7 +20,7 @@ export const emptyInspection=():StockInspection=>({
  inspector:'',counterparty:'',location:'',documentNumber:'',actualTime:new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'}),
  temperatureC:'',documents:'PENDING',packaging:'PENDING',sensory:'PENDING',transport:'PENDING',quantity:'PENDING',weighing:'PENDING',remarks:'',
 })
-export function StockInspectionFields({kind,value,onChange}:{kind:'RECEIPT'|'ISSUE'|'RETURN';value:StockInspection;onChange:(value:StockInspection)=>void}){
+export function StockInspectionFields({kind,value,onChange,derivedChecks={}}:{kind:'RECEIPT'|'ISSUE'|'RETURN';value:StockInspection;onChange:(value:StockInspection)=>void;derivedChecks?:Partial<Record<'packaging'|'sensory',boolean>>}){
  const set=(patch:Partial<StockInspection>)=>onChange({...value,...patch})
  const fields=kind==='RECEIPT'?[
   {key:'documents' as const,label:'Nguồn gốc và chứng từ đã đối chiếu'},
@@ -47,9 +47,22 @@ export function StockInspectionFields({kind,value,onChange}:{kind:'RECEIPT'|'ISS
    <label>Giờ thực tế *<input required type="time" value={value.actualTime} onChange={e=>set({actualTime:e.target.value})}/></label>
    <label>Nhiệt độ đo (°C, nếu cần)<input type="number" min="-40" max="120" step="0.1" value={value.temperatureC} onChange={e=>set({temperatureC:e.target.value})}/></label>
   </div>
-  <p className="muted stock-audit-guidance">Chỉ xác nhận khi tất cả tiêu chí đạt. Hàng không đạt phải xử lý cách ly hoặc trả hàng riêng.</p>
-  <div className="stock-audit-checks">
-   {fields.map(field=><label key={field.key}><input type="checkbox" required checked={value[field.key]==='PASS'} onChange={e=>set({[field.key]:e.target.checked?'PASS':'PENDING'})}/>{field.label} *</label>)}
+  <p className="muted stock-audit-guidance">Chọn kết quả kiểm tra thực tế cho từng tiêu chí. Hàng không đạt không được ghi nhập hoặc xuất như hàng đạt; cần xử lý riêng.</p>
+  <div className="stock-audit-checks stock-audit-checks--results">
+   {fields.map(field=>{
+    const derived=field.key==='packaging'||field.key==='sensory'?derivedChecks[field.key]:undefined
+    const status=derived===undefined?value[field.key]:derived?'PASS':'PENDING'
+    return <div className="stock-audit-result" key={field.key}>
+      <strong>{field.label} *</strong>
+      {derived!==undefined?<span className={'stock-audit-result__derived'+(derived?' is-pass':' is-pending')}>
+        {derived?'Đạt · Đã kiểm tra ở danh sách nguyên liệu':'Chưa xác nhận đủ các lô'}
+      </span>:<div className="stock-audit-result__choices" role="group" aria-label={field.label}>
+        <label><input type="radio" name={'inspection-'+kind+'-'+field.key} checked={status==='PASS'} onChange={()=>set({[field.key]:'PASS'})}/> Đạt</label>
+        <label><input type="radio" name={'inspection-'+kind+'-'+field.key} checked={status==='FAIL'} onChange={()=>set({[field.key]:'FAIL'})}/> Không đạt</label>
+      </div>}
+      {status==='FAIL'&&<small className="stock-audit-result__warning" role="alert">Không đạt — không thể xác nhận phiếu này. Cần lập hồ sơ xử lý/cách ly hoặc trả hàng.</small>}
+    </div>
+   })}
   </div>
   <label>Ghi chú kiểm tra / điều kiện bảo quản<textarea maxLength={1000} rows={2} value={value.remarks} onChange={e=>set({remarks:e.target.value})}/></label>
  </fieldset>
