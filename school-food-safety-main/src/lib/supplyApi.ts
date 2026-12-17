@@ -48,13 +48,14 @@ export type ReportStockVoucher=Pick<StockVoucher,'id'|'number'|'kind'|'status'|'
 export const getReportStockVouchers=(kitchenId:string,from:string,to:string)=>request<ReportStockVoucher[]>(kitchenPath(kitchenId)+'/report-vouchers?'+new URLSearchParams({from,to}).toString())
 export const downloadStockVoucherEvidence=(kitchenId:string,voucherId:string,evidenceId:string)=>request<{filename:string;mimeType:string;sha256:string;base64:string}>(kitchenPath(kitchenId)+'/vouchers/'+encodeURIComponent(voucherId)+'/evidences/'+encodeURIComponent(evidenceId))
 export const receiveSupplyLot=(kitchenId:string,input:{lotCode:string;ingredientId:string;supplierId:string;quantity:number;unit?:string;expiryDate:string;storageLocation:string;note:string})=>request<SupplyLot>(kitchenPath(kitchenId)+'/receipts',{method:'POST',body:JSON.stringify(input)})
-export type SupplyApprovedPlan={id:string;revisionId:string;revisionNo:number;schoolId:string;schoolName:string;serviceDate:string;mealType:'BREAKFAST'|'LUNCH'|'DINNER'|'SNACK';approvedAt:string|null}
+export type SupplyApprovedPlan={id:string;revisionId:string;revisionNo:number;schoolId:string;schoolName:string;serviceDate:string;mealType:'BREAKFAST'|'LUNCH'|'DINNER'|'SNACK';approvedAt:string|null;locked:boolean;lockedAt:string|null;totalServings:number|null}
 export type SupplyIngredientRequirement={
  ingredientId:string;name:string;unit:string;plannedQuantity:number;issueQuantity:number;stockAvailable:number;shortage:number;
  dishes:Array<{dishVersionId:string;name:string;quantity:number}>;
 }
 export type SupplyApprovedRequirements={
  revisionId:string;revisionNo:number;schoolId:string;schoolName:string;serviceDate:string;mealType:string;
+ locked:boolean;lockedAt:string|null;totalServings:number|null;dishes:Array<{dishVersionId:string;name:string;servings:number}>;
  ageGroups:Array<{name:string;plannedServings:number}>;items:SupplyIngredientRequirement[];warnings:string[];
 }
 export const getSupplyApprovedPlans=(kitchenId:string)=>request<SupplyApprovedPlan[]>(kitchenPath(kitchenId)+'/approved-plans')
