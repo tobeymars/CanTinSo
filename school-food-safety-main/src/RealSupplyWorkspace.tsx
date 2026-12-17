@@ -646,7 +646,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
            lotVisualState(lot)==='depleted'?'Đã hết':
            lotVisualState(lot)==='available'?'Khả dụng':'Cách ly / tạm ngưng'}
         </span></td><td><div style={{display:'flex',gap:5,flexWrap:'wrap'}}>
-          {canEdit&&lot.status!=='DEPLETED'&&<button type="button" className="outline" onClick={()=>{setMoveLot(lot);setNewLocation(lot.storageLocation??'');setMoveReason('');setError('');setSection('transfers')}}>Chuyển vị trí</button>}
+          {canEdit&&lot.status!=='DEPLETED'&&<button type="button" className="outline" onClick={()=>{setMoveLot(lot);setNewLocation(lot.storageLocation??'');setMoveReason('');setError('')}}>Chuyển vị trí</button>}
           {canEdit&&lot.remainingQty>0&&(lot.status==='AVAILABLE'||(lot.status==='QUARANTINED'&&!expired(lot.expiryDate)))&&<button type="button" className="outline" onClick={()=>{setStatusLot(lot);setStatusReason('');setError('')}}>{lot.status==='QUARANTINED'?'Mở cách ly':'Cách ly'}</button>}
           {canEdit&&lot.remainingQty>0&&expired(lot.expiryDate)&&['QUARANTINED','EXPIRED'].includes(lot.status)&&<button type="button" className="outline" onClick={()=>{
             setDisposalLot(lot);setDisposalFiles([]);setDisposalForm({number:'',quantity:lot.remainingQty,reason:'Nguyên liệu hết hạn sử dụng',method:'',evidenceReference:'',handlerName:''});setError('');setSection('lots')
