@@ -52,7 +52,7 @@ export class SupplyService {
   }
   async ingredients(user:AuthUser,kitchenId:string) {
     await this.permitted(user,kitchenId);
-    const items=await this.prisma.ingredient.findMany({select:{id:true,code:true,name:true,unit:true,category:true},orderBy:{name:'asc'},take:1000});
+    const items=await this.prisma.ingredient.findMany({select:{id:true,code:true,name:true,unit:true,category:true},orderBy:{name:'asc'}});
     const prices=await this.prisma.kitchenMaterialPrice.findMany({where:{kitchenId},select:{ingredientId:true,unitPrice:true}});
     const byId=new Map(prices.map(price=>[price.ingredientId,price.unitPrice.toString()]));
     return items.map(item=>({...item,defaultUnitPrice:byId.get(item.id)??null}));
