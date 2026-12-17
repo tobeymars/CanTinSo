@@ -37,7 +37,7 @@ export function newInspectionDraft(menu:NonNullable<SupervisionContext['menu']>,
       const base=blankLine(dish.id,menu.servings)
       base.sealCode=sampleLabel()
       if(!found)return base
-      return Object.fromEntries(Object.keys(base).map(key=>[key==='dishId'?key:key,
+      return Object.fromEntries(Object.keys(base).map(key=>[key,
         key==='dishId'?dish.id:key==='sealCode'
           ? (typeof found.sealCode==='string'&&found.sealCode.trim()?found.sealCode:base.sealCode)
           : found[key]===undefined?'':String(found[key])])) as InspectionLine
