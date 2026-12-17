@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { FormEvent } from 'react'
-import { createSupplyPurchase, getNextSupplyReceiptNumber, getSupplyLotCodePreviews } from './lib/supplyApi'
+import { createSupplyPurchase, getNextSupplyReceiptNumber, getSupplyLotCodePreviews, getSupplyRecipeIngredientIds } from './lib/supplyApi'
 import type { StockEvidenceInput } from './lib/supplyApi'
 import { StockEvidenceFields,StockInspectionFields,emptyInspection } from './StockVoucherEvidenceFields'
 import type { SupplyIngredient,SupplySupplier,SupplyLot } from './lib/supplyApi'
-import { convertReceiptQuantity } from './lib/supervisionUnits'
+import { convertReceiptQuantity,preferredReceiptUnit } from './lib/supervisionUnits'
 import { ReceiptBulkImportPanel } from './ReceiptBulkImportPanel'
 import { ReceiptBulkTable } from './ReceiptBulkTable'
+import ReceiptIngredientPicker from './ReceiptIngredientPicker'
 import { MAX_RECEIPT_LINES,blankReceiptLine } from './receipt-bulk-import'
 import type { ReceiptLine } from './receipt-bulk-import'
 import { currentReceiptDraftKey, deleteReceiptDraft, loadReceiptDraft, saveReceiptDraft } from './receipt-draft-storage'
@@ -40,6 +41,12 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
   const [inspection,setInspection]=useState(()=>initialDraft?.inspection??emptyInspection())
   const [evidences,setEvidences]=useState<StockEvidenceInput[]>([])
   const [lines,setLines]=useState<Line[]>(()=>initialDraft?.lines??[blank(1)])
+  const recipeCatalog=useQuery({
+    queryKey:['supply-recipe-ingredients',kitchenId],
+    queryFn:()=>getSupplyRecipeIngredientIds(kitchenId),
+    enabled:!!kitchenId&&canEdit,
+  })
+  const [ingredientPickerOpen,setIngredientPickerOpen]=useState(false)
   const [showTools,setShowTools]=useState(false)
   const [commonOrigin,setCommonOrigin]=useState('')
   const [commonProducer,setCommonProducer]=useState('')
@@ -109,6 +116,36 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
     sensory:allSensoryChecked?'PASS' as const:'PENDING' as const}
   const sum=lines.reduce((total,line)=>total+Math.round((Number(line.quantity)||0)*(Number(line.unitPrice)||0)),0)
   function change(key:number,patch:Partial<Line>){setLines(rows=>rows.map(line=>line.key===key?{...line,...patch}:line))}
+  function addCatalogIngredients(ids:string[]){
+    const catalog=new Map(ingredients.map(item=>[item.id,item]))
+    setLines(rows=>{
+      const next=rows.map(item=>({...item}))
+      const existing=new Set(next.map(row=>row.ingredientId).filter(Boolean))
+      const usedKeys=new Set(next.map(row=>row.key))
+      for(const id of ids){
+        const ingredient=catalog.get(id)
+        if(!ingredient||existing.has(id))continue
+        let blankRow=next.find(row=>!row.ingredientId)
+        if(!blankRow){
+          if(next.length>=MAX_RECEIPT_LINES)break
+          const key=Array.from({length:MAX_RECEIPT_LINES},(_,index)=>index+1).find(value=>!usedKeys.has(value))
+          if(!key)break
+          blankRow=blank(key)
+          next.push(blankRow)
+          usedKeys.add(key)
+        }
+        const unit=preferredReceiptUnit(ingredient.unit)
+        const factor=convertReceiptQuantity(1,unit,ingredient.unit)
+        const price=ingredient.defaultUnitPrice&&factor!==null
+          ?String(Number((Number(ingredient.defaultUnitPrice)*factor).toFixed(6))):''
+        Object.assign(blankRow,{ingredientId:ingredient.id,unit,unitPrice:price,
+          quantity:'',deliveredQuantity:'',lotCode:''})
+        existing.add(id)
+      }
+      return next
+    })
+    setIngredientPickerOpen(false)
+  }
   function importRows(parsed:Line[]){
     setLines(parsed.map((line,index)=>({...line,key:index+1,
       lotCode:existingLots.some(lot=>lot.lotCode===line.lotCode)?line.lotCode:''})))
@@ -203,7 +240,7 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
     </div>
     </section>
     <section className="receipt-design-card receipt-design-card--lines">
-      <div className="receipt-design-card__heading"><span className="receipt-design-card__step">02</span><div><h4>Danh sách nguyên vật liệu</h4><p>Nhập số lượng, hạn dùng và đơn giá. Số lô được cấp tự động; thông tin riêng nằm tại “Ngoại lệ”.</p></div></div>
+      <div className="receipt-design-card__heading"><span className="receipt-design-card__step">02</span><div><h4>Danh sách nguyên vật liệu</h4><p>Mở danh mục nguyên liệu trong các món ăn, chọn những loại thực sự nhập rồi điền số lượng và giá.</p></div></div>
     <div className="receipt-simple__intro">
       <p>Chọn nguyên liệu, nhập số lượng và đơn giá trực tiếp trên bảng. <strong>Số lô tự sinh</strong> nếu để trống.</p>
       <button type="button" className="outline" onClick={()=>setShowTools(current=>!current)}>
@@ -213,6 +250,7 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
     {showTools&&<ReceiptBulkImportPanel ingredients={ingredients} count={lines.length}
       onImport={importRows}/>}
     <ReceiptBulkTable lines={lines} ingredients={ingredients} existingLots={existingLots} supplierId={supplierId}
+      onBrowse={()=>setIngredientPickerOpen(true)}
       lotCodes={activeLotCodes} onChange={change}
       onDelete={key=>setLines(items=>items.filter(item=>item.key!==key))}
       onAdd={()=>{
@@ -223,6 +261,11 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
           return free?[...items,blank(free)]:items
         })
       }}/>
+    {ingredientPickerOpen&&<ReceiptIngredientPicker
+      ingredients={ingredients} recipeIds={recipeCatalog.data?.ingredientIds??[]}
+      recipeLoading={recipeCatalog.isLoading} alreadySelected={lines.map(row=>row.ingredientId).filter(Boolean)}
+      maxAdd={MAX_RECEIPT_LINES-lines.filter(row=>row.ingredientId).length}
+      onAdd={addCatalogIngredients} onClose={()=>setIngredientPickerOpen(false)}/>}
     {lotPreviews.isError&&!activeLotCodes.length&&<p role="alert" className="receipt-simple__hint">Không lấy được mã lô tự động. Bản nháp vẫn được giữ trên thiết bị; hãy kết nối mạng rồi thử lại trước khi lưu.</p>}
     <p className="receipt-simple__hint">Mỗi lô mới được cấp mã tự động; số lượng hàng giao mặc định bằng số lượng nhập. Chỉ dùng <strong>Ngoại lệ</strong> khi một dòng có thông tin riêng hoặc cần nhập bổ sung lô cũ.</p>
     </section>
