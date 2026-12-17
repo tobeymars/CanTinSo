@@ -3531,3 +3531,36 @@ dialog.supply-receipt-modal.supply-receipt-modal--wide:not([open]){
  .supply-production-plan .supply-plan-kpis strong{font-size:14px}
  .supply-production-plan .supply-plan-dish-breakdown>div{grid-template-columns:1fr}
 }
+
+
+/* Kitchen-wide weekly procurement summary (all schools share the same stock). */
+.supply-production-plan .supply-plan-week-heading{
+ display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;
+ padding:14px 16px;border:1px solid var(--border,#dce5ef);
+ border-radius:12px;background:var(--surface-alt,#f5f8fc);
+}
+.supply-production-plan .supply-plan-week-heading>div{display:grid;gap:5px;min-width:190px;flex:1}
+.supply-production-plan .supply-plan-week-heading>div>strong{
+ color:var(--heading,#063f99);font-size:13px
+}
+.supply-production-plan .supply-plan-week-heading>div>small{
+ color:var(--text,#17233d);opacity:.72;font-size:11px;line-height:1.6
+}
+.supply-production-plan .supply-plan-week-heading label{
+ display:grid;gap:5px;color:var(--text,#17233d);
+ font-size:11px;font-weight:750;min-width:min(100%,190px);
+}
+.supply-production-plan .supply-plan-week-heading select{
+ min-height:40px;padding:8px 10px;border:1px solid var(--border,#dce5ef);
+ border-radius:9px;background:var(--surface,#fff);color:var(--text,#17233d)
+}
+.supply-production-plan .supply-weekly-result{display:grid;gap:12px;margin:12px 0 20px}
+.supply-production-plan .supply-weekly-result .supply-plan-kpis{margin:0}
+.supply-production-plan .supply-plan-detail-divider{
+ display:flex;align-items:center;gap:10px;margin:20px 0 12px;
+ color:var(--heading,#063f99);font-size:12px;font-weight:850;
+}
+.supply-production-plan .supply-plan-detail-divider:after{
+ content:"";height:1px;background:var(--border,#e2e8f0);flex:1
+}
+.supply-production-plan .supply-plan-empty{padding:12px}
