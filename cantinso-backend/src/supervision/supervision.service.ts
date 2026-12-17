@@ -394,7 +394,19 @@ export class SupervisionService {
       }
       if (action === 'check_report') {
         if (checks[itemId] && !['revision_requested'].includes(checks[itemId].status)) throw new ConflictException('Mục đã báo cáo.');
-        if (typeof body.evidenceRef !== 'string' || !body.evidenceRef.trim()) throw new BadRequestException('Thiếu tham chiếu hồ sơ.');
+        // Internal CanTinSo inspection reference. Do not claim it is an external
+        // laboratory sample number or an officially issued certificate.
+        // Older clients may omit it; the server then allocates one from the
+        // already-unique event UUID, with no extra counter or DB migration.
+        const kindTag:Record<string,string>={
+          ingredient_receipt:'KT1',processing:'KT2',before_serving:'KT3',food_sample:'LM',
+        };
+        const generatedRef='CTS-'+(kindTag[itemId]??'GS')+'-'+s.serviceDate.toISOString().slice(0,10).replaceAll('-','')
+          +'-'+eventId.replaceAll('-','').slice(0,12).toUpperCase();
+        const evidenceReference=typeof body.evidenceRef==='string'&&body.evidenceRef.trim()
+          ? body.evidenceRef.trim():generatedRef;
+        if(evidenceReference.length>180)
+          throw new BadRequestException('Mã hồ sơ vượt độ dài cho phép.');
         if (itemId === 'ingredient_receipt') {
           if (!Array.isArray(body.ingredientReceipts) || body.ingredientReceipts.length === 0 || body.ingredientReceipts.length > 100)
             throw new BadRequestException('Cần chọn nguyên liệu tiếp nhận từ kho.');
@@ -584,7 +596,7 @@ export class SupervisionService {
         const inventoryReceiptFlags=itemId==='ingredient_receipt'
           ? {inventoryWorkflow:'VOUCHER_AT_DISPATCH',inventoryPosted:false,...intakeContext}
           : {};
-        const evidence={evidenceRef:body.evidenceRef.trim(),ingredientReceipts:body.ingredientReceipts??[],...(inspection?{inspection}:{}),...(ingredientPass!==undefined?{ingredientPass}:{}),...inventoryReceiptFlags};
+        const evidence={evidenceRef:evidenceReference,ingredientReceipts:body.ingredientReceipts??[],...(inspection?{inspection}:{}),...(ingredientPass!==undefined?{ingredientPass}:{}),...inventoryReceiptFlags};
         if (checks[itemId] && checks[itemId].status !== 'revision_requested')
           throw new ConflictException('Hồ sơ đã được lưu. Hãy mở điều chỉnh và ghi lý do trước khi cập nhật.');
         const hasIssue=ingredientPass===false || inspection?.isPass===false;
