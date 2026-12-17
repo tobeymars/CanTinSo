@@ -169,7 +169,7 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
     setSkipSample(!!(action==='report' && id==='food_sample' && (previousInspection as {notApplicable?:boolean}|undefined)?.notApplicable))
     setSkipReason(typeof (previousInspection as {reason?:string}|undefined)?.reason==='string'?(previousInspection as {reason:string}).reason:'')
     setInspectionDraft(inspectionKind && action==='report' && contextQuery.data?.menu
-      ? newInspectionDraft(contextQuery.data.menu,previousInspection) : null)
+      ? newInspectionDraft(contextQuery.data.menu,previousInspection,date) : null)
     setIngredientRows(id === 'ingredient_receipt' && action === 'report'
       ? Array.isArray(previousIngredients) && previousIngredients.length > 0
         ? previousIngredients.map(item => createIngredientRow(item.itemId, String(item.displayQuantity ?? item.quantity), item.displayUnit ?? item.unit, item.documentsStatus ?? '', item.sensoryStatus ?? '', item.storageCondition ?? '', item.handling ?? ''))
