@@ -64,6 +64,7 @@ export function ReceiptBulkTable({lines,ingredients,existingLots,supplierId,lotC
  return <section className="receipt-simple">
   <div className="receipt-simple__toolbar">
    <div><strong>Chi tiết hàng hóa</strong><span>{lines.length} dòng · {complete} dòng đã kiểm nhận đầy đủ</span></div>
+   <button type="button" className="primary receipt-simple__browse" onClick={onBrowse}><Search size={15}/> Chọn nguyên liệu từ các món ăn</button>
    <label className="receipt-simple__search"><Search size={15}/>
     <input value={search} onChange={event=>{setSearch(event.target.value);setPage(1)}}
      placeholder="Tìm hàng hóa trong phiếu..." aria-label="Tìm hàng hóa trong phiếu"/>
@@ -130,10 +131,7 @@ export function ReceiptBulkTable({lines,ingredients,existingLots,supplierId,lotC
    </tbody>
   </table></div>
   <div className="receipt-simple__bottom">
-   <div className="receipt-simple__add-actions">
-    <button type="button" className="primary" onClick={onBrowse}><Search size={15}/> Chọn nguyên liệu từ các món ăn</button>
-    <button type="button" className="outline" onClick={onAdd}><Plus size={15}/> Thêm dòng nguyên liệu</button>
-   </div>
+   <button type="button" className="outline" onClick={onAdd}><Plus size={15}/> Thêm dòng nguyên liệu</button>
    <div className="receipt-simple__pages">
     <span>Trang {current}/{totalPages} · {matching.length} dòng</span>
     <button type="button" disabled={current===1} onClick={()=>setPage(current-1)}>Trước</button>
