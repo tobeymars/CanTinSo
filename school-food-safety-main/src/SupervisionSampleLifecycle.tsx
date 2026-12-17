@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import type { FormEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { FormEvent, ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import type { SupervisionScope } from './lib/supervisionStatus'
 import type { ServerSupervision } from './lib/supervisionApi'
@@ -7,6 +7,29 @@ import { writeServerSupervision } from './lib/supervisionApi'
 import { isDetailedInspection } from './SupervisionInspectionForm'
 import type { ViewRole } from './lib/store'
 import { getStoredUser } from './lib/authApi'
+
+import './SupervisionSampleLifecycle.css'
+
+function SampleActionDialog({title,busy,onClose,children}:{title:string;busy:boolean;onClose:()=>void;children:ReactNode}){
+  const ref=useRef<HTMLDialogElement>(null)
+  useEffect(()=>{
+    const dialog=ref.current
+    if(!dialog)return
+    if(typeof dialog.showModal==='function'){
+      try{if(!dialog.open)dialog.showModal()}
+      catch{dialog.setAttribute('open','')}
+    }else dialog.setAttribute('open','')
+    return ()=>{if(dialog.open&&typeof dialog.close==='function')dialog.close()}
+  },[])
+  return <dialog ref={ref} className="sif-action-dialog" aria-label={title}
+    onCancel={event=>{event.preventDefault();if(!busy)onClose()}}
+    onMouseDown={event=>{if(event.target===event.currentTarget&&!busy)onClose()}}>
+    <header><div><small>GIÁM SÁT & AN TOÀN</small><h2>{title}</h2></div>
+      <button type="button" className="sif-action-dialog-close" aria-label="Đóng" disabled={busy} onClick={onClose}>×</button>
+    </header>
+    {children}
+  </dialog>
+}
 
 export default function SupervisionSampleLifecycle({scope,data,role}:{
   scope:SupervisionScope;data:ServerSupervision;role:ViewRole
@@ -58,8 +81,8 @@ export default function SupervisionSampleLifecycle({scope,data,role}:{
       })}
     </div>
     {canHold&&holds.length===0&&disposed.length===0&&<button type="button" className="outline" onClick={()=>{setActive('hold');setError('')}}>Ghi nhận yêu cầu giữ mẫu (nghi ngờ ngộ độc / cơ quan yêu cầu)</button>}
-    {active&&<form onSubmit={send} className="sif-lifecycle-form">
-      <strong>{label}</strong>
+    {active&&<SampleActionDialog title={label} busy={busy} onClose={()=>{setActive('');setError('')}}>
+      <form onSubmit={send} className="sif-lifecycle-form">
       {active!=='hold'&&<><label>Người trực tiếp hủy mẫu *<input required minLength={2} maxLength={200} value={fullName} onChange={e=>setFullName(e.target.value)} placeholder="Họ tên người thực hiện"/></label>
         <label className="sif-checkbox"><input type="checkbox" required checked={safe} onChange={e=>setSafe(e.target.checked)}/> Tôi xác nhận hiện không có nghi ngờ ngộ độc thực phẩm hoặc yêu cầu giữ mẫu của cơ quan có thẩm quyền.</label></>}
       <label>{active==='hold'?'Lý do và căn cứ yêu cầu giữ mẫu':'Ghi chú hủy / tình trạng mẫu'} *
@@ -67,8 +90,9 @@ export default function SupervisionSampleLifecycle({scope,data,role}:{
       </label>
       {active==='hold'&&<p className="sif-warning">Sau khi ghi nhận giữ mẫu, tính năng hủy sẽ bị khóa. Việc giải tỏa giữ mẫu cần quy trình đối chiếu văn bản riêng.</p>}
       {error&&<p role="alert" className="error">{error}</p>}
-      <div><button type="button" className="outline" onClick={()=>setActive('')}>Hủy</button><button className="primary" type="submit" disabled={busy}>{busy?'Đang lưu…':label}</button></div>
-    </form>}
+      <div className="sif-action-dialog-footer"><button type="button" className="outline" disabled={busy} onClick={()=>{setActive('');setError('')}}>Hủy</button><button className="primary" type="submit" disabled={busy}>{busy?'Đang lưu…':label}</button></div>
+      </form>
+    </SampleActionDialog>}
     {disposed.length>0&&<details className="sif-report-details"><summary>Xem lịch sử hủy mẫu ({disposed.length})</summary><ol>{disposed.map(row=><li key={row.id}>{row.payload.dishName} · {new Date(row.payload.disposedAt??row.createdAt).toLocaleString('vi-VN')} · {row.payload.disposedBy} · {row.payload.note}</li>)}</ol></details>}
   </section>
 }
