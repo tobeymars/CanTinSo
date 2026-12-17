@@ -203,13 +203,14 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
   const [disposalFiles,setDisposalFiles]=useState<File[]>([])
 
   const [statusReason,setStatusReason]=useState('')
+  const [minimumDialogOpen,setMinimumDialogOpen]=useState(false)
   const [thresholdIngredient,setThresholdIngredient]=useState('')
   const [thresholdQty,setThresholdQty]=useState('')
   const [thresholdUnit,setThresholdUnit]=useState('')
   const [error,setError]=useState('')
   const [notice,setNotice]=useState('')
   const [busy,setBusy]=useState(false)
-  useEffect(()=>{setEditingVendor(null);setVendor(emptySupplier());setIssueLot(null);setIssuePlanLink(null);setSelectedPlanRevisionId('');setViewingSupplier(null);setVendorDialogOpen(false);setFinanceDialogOpen(false);setStatusTarget(null);setImportDraft(null);setSupplierPage(1);setMoveLot(null);setStatusLot(null);setDisposalLot(null);setDisposalFiles([]);setSection('overview');setReceiptFormOpen(false);setReceiptViewId(null);setReceiptSearch('');setReceiptPage(1);setSelectedVoucher(null);setReturnOpen(false);setIssueInspection(emptyInspection());setIssueEvidences([]);setError('');setNotice('')},[activeId])
+  useEffect(()=>{setEditingVendor(null);setVendor(emptySupplier());setIssueLot(null);setIssuePlanLink(null);setSelectedPlanRevisionId('');setViewingSupplier(null);setVendorDialogOpen(false);setFinanceDialogOpen(false);setStatusTarget(null);setImportDraft(null);setSupplierPage(1);setMoveLot(null);setStatusLot(null);setDisposalLot(null);setDisposalFiles([]);setSection('overview');setMinimumDialogOpen(false);setReceiptFormOpen(false);setReceiptViewId(null);setReceiptSearch('');setReceiptPage(1);setSelectedVoucher(null);setReturnOpen(false);setIssueInspection(emptyInspection());setIssueEvidences([]);setError('');setNotice('')},[activeId])
   async function refresh(){
     await Promise.all([
       qc.invalidateQueries({queryKey:['supply-suppliers',activeId]}),
@@ -532,7 +533,9 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
       </nav>
       {section==='materials'&&<MaterialCatalog kitchenId={activeId} items={ingredients.data??[]} canEdit={canEdit} onCreated={async()=>{await qc.invalidateQueries({queryKey:['supply-ingredients',activeId]})}}/>}
       {section==='overview'&&<RealWarehouseOverview lots={lots.data??[]} movements={movements.data??[]} vouchers={vouchers.data??[]} ingredients={ingredients.data??[]} finance={finance.data} minimums={minimums.data??[]} onOpen={setSection}/>}
-      {section==='stock'&&canEdit&&<form className="card supply-panel supply-minimum-form" onSubmit={e=>{e.preventDefault();if(!thresholdIngredient)return;void execute(async()=>{await setSupplyMinimum(activeId,thresholdIngredient,Number(thresholdQty),thresholdUnit||ingredients.data?.find(row=>row.id===thresholdIngredient)?.unit||'');setThresholdIngredient('');setThresholdQty('');setThresholdUnit('')},'Đã cập nhật định mức tồn kho của bếp.')}} >
+      {section==='stock'&&canEdit&&<div className="supply-minimum-launch"><div><strong>Định mức tồn kho</strong><small>Thiết lập ngưỡng cảnh báo cho từng nguyên liệu.</small></div><button type="button" className="outline" onClick={()=>setMinimumDialogOpen(true)}><Plus size={15}/> Thiết lập định mức</button></div>}
+      {minimumDialogOpen&&canEdit&&<SupplyDialog title="Thiết lập định mức tồn kho" eyebrow="QUẢN LÝ KHO · ĐỊNH MỨC" description="Cập nhật ngưỡng cảnh báo tồn kho theo từng nguyên liệu." busy={busy} onClose={()=>setMinimumDialogOpen(false)}>
+      <form className="supply-minimum-form supply-modal-short-form" onSubmit={e=>{e.preventDefault();if(!thresholdIngredient)return;void execute(async()=>{await setSupplyMinimum(activeId,thresholdIngredient,Number(thresholdQty),thresholdUnit||ingredients.data?.find(row=>row.id===thresholdIngredient)?.unit||'');setThresholdIngredient('');setThresholdQty('');setThresholdUnit('');setMinimumDialogOpen(false)},'Đã cập nhật định mức tồn kho của bếp.')}} >
         <label>Nguyên liệu cần đặt định mức<select required value={thresholdIngredient} onChange={e=>{setThresholdIngredient(e.target.value);const base=ingredients.data?.find(item=>item.id===e.target.value)?.unit??''
           const preferred=preferredReceiptUnit(base)
           const stored=minimums.data?.find(item=>item.ingredientId===e.target.value)?.minimumQty
@@ -546,8 +549,8 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
           setThresholdUnit(e.target.value)
           if(thresholdQty&&value!==null)setThresholdQty(String(value))
         }}>{receiptUnitOptions(ingredients.data?.find(item=>item.id===thresholdIngredient)?.unit??'').map(unit=><option key={unit} value={unit}>{unit}</option>)}</select></label>
-        <button className="primary" type="submit" disabled={busy}>Lưu định mức</button>
-      </form>}
+        <div className="supply-form-actions"><button type="button" className="outline" disabled={busy} onClick={()=>setMinimumDialogOpen(false)}>Hủy</button><button className="primary" type="submit" disabled={busy}>Lưu định mức</button></div>
+      </form></SupplyDialog>}
       {section==='issues'&&canEdit&&<section className="supply-panel supply-production-plan supply-production-plan--refined">
         <div className="supply-section-heading">
           <div><h3><ClipboardList size={18}/> Kế hoạch nguyên liệu</h3>
@@ -955,11 +958,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
         <h3>Chuyển vị trí bảo quản nội bộ</h3>
         <p className="muted">Chỉ thay đổi vị trí bảo quản của nguyên lô trong cùng bếp và lưu nhật ký; không phải chuyển hàng giữa hai bếp.</p>
         {canEdit&&<label>Chọn lô hàng <select value={moveLot?.id??''} onChange={e=>{const lot=lots.data?.find(row=>row.id===e.target.value)??null;setMoveLot(lot);setNewLocation(lot?.storageLocation??'')}}><option value="">Chọn lô cần chuyển</option>{lots.data?.filter(row=>row.status!=='DEPLETED').map(row=><option key={row.id} value={row.id}>{row.lotCode} · {row.ingredient.name}</option>)}</select></label>}
-        {moveLot&&canEdit&&<form className="supply-form-grid" onSubmit={confirmMove}>
-          <label>Vị trí mới *<input required maxLength={120} value={newLocation} onChange={e=>setNewLocation(e.target.value)}/></label>
-          <label>Lý do / chứng từ *<input required maxLength={500} value={moveReason} onChange={e=>setMoveReason(e.target.value)}/></label>
-          <button className="primary" type="submit" disabled={busy}>Xác nhận chuyển vị trí</button>
-        </form>}
+
       </div>}
 
       {section==='lots'&&<section className="card supply-panel">
@@ -1023,11 +1022,20 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
         <div className="supply-disposal-modal-footer"><button className="outline" type="button" disabled={busy} onClick={()=>{setDisposalLot(null);setDisposalFiles([]);setError('')}}>Hủy</button><button className="primary" type="submit" disabled={busy}>{busy?'Đang lưu…':'Lưu phiếu nháp'}</button></div>
       </form>
       </SupplyDialog>}
-      {statusLot&&canEdit&&<form onSubmit={confirmStatus} className="card supply-panel supply-status-form">
-        <h3>{statusLot.status==='QUARANTINED'?'Mở cách ly':'Cách ly'} · {statusLot.lotCode}</h3>
-        <label>Lý do và căn cứ *<input required maxLength={500} value={statusReason} onChange={e=>setStatusReason(e.target.value)}/></label>
-        <div style={{display:'flex',gap:10}}><button type="submit" className="primary" disabled={busy}>Lưu trạng thái</button><button type="button" className="outline" onClick={()=>setStatusLot(null)}>Hủy</button></div>
-      </form>}
+      {moveLot&&canEdit&&<SupplyDialog title={`Chuyển vị trí · ${moveLot.lotCode}`} eyebrow="QUẢN LÝ KHO · CHUYỂN VỊ TRÍ" description="Chuyển vị trí bảo quản trong cùng bếp; hệ thống lưu lịch sử thay đổi." busy={busy} onClose={()=>{setMoveLot(null);setMoveReason('')}}>
+        <form className="supply-modal-short-form" onSubmit={confirmMove}>
+          <p><strong>{moveLot.ingredient.name}</strong> · Vị trí hiện tại: {moveLot.storageLocation||'Chưa cập nhật'}</p>
+          <label>Vị trí mới *<input required maxLength={120} value={newLocation} onChange={e=>setNewLocation(e.target.value)}/></label>
+          <label>Lý do / chứng từ *<input required maxLength={500} value={moveReason} onChange={e=>setMoveReason(e.target.value)}/></label>
+          <div className="supply-form-actions"><button type="button" className="outline" disabled={busy} onClick={()=>{setMoveLot(null);setMoveReason('')}}>Hủy</button><button className="primary" type="submit" disabled={busy}>Xác nhận chuyển vị trí</button></div>
+        </form>
+      </SupplyDialog>}
+      {statusLot&&canEdit&&<SupplyDialog title={`${statusLot.status==='QUARANTINED'?'Mở cách ly':'Cách ly'} · ${statusLot.lotCode}`} eyebrow="QUẢN LÝ KHO · TRẠNG THÁI LÔ" description="Ghi nhận lý do và căn cứ thay đổi trạng thái lô nguyên liệu." busy={busy} onClose={()=>{setStatusLot(null);setStatusReason('')}}>
+        <form onSubmit={confirmStatus} className="supply-modal-short-form supply-status-form">
+          <label>Lý do và căn cứ *<input required autoFocus maxLength={500} value={statusReason} onChange={e=>setStatusReason(e.target.value)}/></label>
+          <div className="supply-form-actions"><button type="button" className="outline" disabled={busy} onClick={()=>{setStatusLot(null);setStatusReason('')}}>Hủy</button><button type="submit" className="primary" disabled={busy}>Lưu trạng thái</button></div>
+        </form>
+      </SupplyDialog>}
     </>}
   </section>
 }
