@@ -13,16 +13,19 @@ test('system locks due meals and stores a frozen summary without kitchen actor o
   const writes: Array<Record<string, unknown>> = [];
   const planId = 'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa';
   const kitchenId = 'bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb';
-  const prisma = {
-    mealPlan: {
-      findMany: async () => [{ id: planId, kitchenId, serviceDate }],
-    },
+  const tx = {
+    $queryRaw: async () => [{ id: planId }],
+    mealPlan: { findFirst: async () => ({ serviceDate, servingLock: null }) },
     mealServingLock: {
       create: async ({ data }: { data: Record<string, unknown> }) => {
         writes.push(data);
         return { id: 'created' };
       },
     },
+  };
+  const prisma = {
+    mealPlan: { findMany: async () => [{ id: planId, kitchenId, serviceDate }] },
+    $transaction: async (fn: (tx: typeof tx) => Promise<unknown>) => fn(tx),
   };
   const service = new MealPlansService(
     prisma as unknown as PrismaService,
@@ -41,7 +44,7 @@ test('system locks due meals and stores a frozen summary without kitchen actor o
   await (service as unknown as { autoLockDuePlans: () => Promise<void> }).autoLockDuePlans();
   assert.equal(writes.length, 1);
   assert.equal(writes[0]?.mealPlanId, planId);
-  assert.equal(Object.hasOwn(writes[0]!, 'lockedById'), false);
+  assert.equal(writes[0]?.lockedById, null);
   const snapshot = writes[0]?.snapshot as Record<string, unknown>;
   assert.equal(snapshot.totalSelected, 2);
   assert.equal(snapshot.automaticallyLocked, true);
@@ -54,9 +57,14 @@ test('parallel worker unique conflict does not crash weekly sweep', async () => 
   }).format(new Date());
   const serviceDate = new Date(today + 'T00:00:00.000Z');
   serviceDate.setUTCDate(serviceDate.getUTCDate() + 1);
+  const tx = {
+    $queryRaw: async () => [{ id: 'p' }],
+    mealPlan: { findFirst: async () => ({ serviceDate, servingLock: null }) },
+    mealServingLock: { create: async () => { throw { code: 'P2002' }; } },
+  };
   const prisma = {
     mealPlan: { findMany: async () => [{ id: 'p', kitchenId: 'k', serviceDate }] },
-    mealServingLock: { create: async () => { throw { code: 'P2002' }; } },
+    $transaction: async (fn: (tx: typeof tx) => Promise<unknown>) => fn(tx),
   };
   const service = new MealPlansService(prisma as unknown as PrismaService, {} as NotificationsService);
   (service as unknown as { demandForKitchen: (...args: unknown[]) => Promise<unknown> }).demandForKitchen =
@@ -68,4 +76,46 @@ test('parallel worker unique conflict does not crash weekly sweep', async () => 
   await assert.doesNotReject(
     (service as unknown as { autoLockDuePlans: () => Promise<void> }).autoLockDuePlans(),
   );
+});
+
+test('kitchen can manually close a future published meal before weekly automatic deadline',async()=>{
+  const kitchenId='bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb';
+  const mealPlanId='aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa';
+  const serviceDate=new Date('2099-12-21T00:00:00.000Z');
+  const writes:Array<Record<string,unknown>>=[];
+  const tx={
+    $queryRaw:async()=>[{id:mealPlanId}],
+    mealPlan:{findFirst:async()=>({serviceDate,servingLock:null})},
+    mealServingLock:{create:async({data}:{data:Record<string,unknown>})=>{writes.push(data);return {id:'saved'};}},
+  };
+  const db={$transaction:async(fn:(tx:typeof tx)=>Promise<unknown>)=>fn(tx)};
+  const service=new MealPlansService(db as unknown as PrismaService,{} as NotificationsService);
+  (service as unknown as {demandForKitchen:(...args:unknown[])=>Promise<unknown>}).demandForKitchen=
+    async()=>({
+      locked:false,date:'2099-12-21',mealType:'BREAKFAST',deadline:'2099-12-19T13:00:00.000Z',
+      totalSelected:3,excludedSelections:0,
+      items:[{revisionItemId:'r',name:'Cháo',servings:3}],
+      ingredients:[],note:'Không tự trừ kho',
+    });
+  await service.manualLockServings({
+    sub:'cccccccc-cccc-4ccc-cccc-cccccccccccc',role:'CENTRAL_KITCHEN',kitchenId,
+  } as import('../common/current-user.decorator').AuthUser,mealPlanId);
+  assert.equal(writes.length,1);
+  assert.equal(writes[0]?.lockedById,'cccccccc-cccc-4ccc-cccc-cccccccccccc');
+  const snapshot=writes[0]?.snapshot as Record<string,unknown>;
+  assert.equal(snapshot.automaticallyLocked,false);
+  assert.equal(snapshot.totalSelected,3);
+});
+test('kitchen cannot manually close a meal already locked',async()=>{
+  const mealPlanId='aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa';
+  const tx={
+    $queryRaw:async()=>[{id:mealPlanId}],
+    mealPlan:{findFirst:async()=>({serviceDate:new Date('2099-12-21T00:00:00.000Z'),servingLock:{id:'locked'}})},
+  };
+  const db={$transaction:async(fn:(tx:typeof tx)=>Promise<unknown>)=>fn(tx)};
+  const service=new MealPlansService(db as unknown as PrismaService,{} as NotificationsService);
+  await assert.rejects(()=>service.manualLockServings({
+    sub:'cccccccc-cccc-4ccc-cccc-cccccccccccc',
+    role:'CENTRAL_KITCHEN',kitchenId:'bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb',
+  } as import('../common/current-user.decorator').AuthUser,mealPlanId),/đã được chốt/);
 });
