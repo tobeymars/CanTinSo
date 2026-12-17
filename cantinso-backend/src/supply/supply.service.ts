@@ -57,6 +57,18 @@ export class SupplyService {
     const byId=new Map(prices.map(price=>[price.ingredientId,price.unitPrice.toString()]));
     return items.map(item=>({...item,defaultUnitPrice:byId.get(item.id)??null}));
   }
+  // Distinct recipe ingredients for this kitchen, including legacy shared dishes.
+  // The receiving form uses the IDs only for catalog filtering; the user
+  // decides which materials and quantities to put on the actual receipt.
+  async recipeIngredientIds(user:AuthUser,kitchenId:string) {
+    await this.permitted(user,kitchenId);
+    const rows=await this.prisma.dishIngredient.findMany({
+      where:{dishVersion:{dish:{OR:[{kitchenId},{kitchenId:null}]}}},
+      select:{ingredientId:true},
+      distinct:['ingredientId'],
+    });
+    return {ingredientIds:rows.map(row=>row.ingredientId)};
+  }
   async saveMaterialPrice(user:AuthUser,kitchenId:string,ingredientId:string,body:unknown) {
     await this.permitted(user,kitchenId,true);
     if(!uuid(ingredientId))throw new BadRequestException('Mã nguyên vật liệu không hợp lệ.');
