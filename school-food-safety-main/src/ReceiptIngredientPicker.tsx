@@ -6,8 +6,8 @@ const PAGE_SIZE=30
 const normalize=(text:string)=>text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLocaleLowerCase('vi')
 type Filter='recipes'|'all'
 
-export default function ReceiptIngredientPicker({ingredients,recipeIds,recipeLoading,alreadySelected,maxAdd,onAdd,onClose}:{
- ingredients:SupplyIngredient[];recipeIds:string[];recipeLoading:boolean;
+export default function ReceiptIngredientPicker({ingredients,recipeIds,recipeLoading,recipeError,alreadySelected,maxAdd,onAdd,onClose}:{
+ ingredients:SupplyIngredient[];recipeIds:string[];recipeLoading:boolean;recipeError:boolean;
  alreadySelected:string[];maxAdd:number;onAdd:(ids:string[])=>void;onClose:()=>void
 }){
  const ref=useRef<HTMLDialogElement>(null)
@@ -86,7 +86,7 @@ export default function ReceiptIngredientPicker({ingredients,recipeIds,recipeLoa
       {inReceipt?<em>Đã có trong phiếu</em>:checked?<Check size={17} aria-hidden="true"/>:null}
      </label>
     })}
-    {!visible.length&&<p className="receipt-ingredient-picker__empty">{recipeLoading?'Đang tải danh sách nguyên liệu…':mode==='recipes'&&!recipeIds.length?'Chưa có nguyên liệu trong công thức món ăn của Bếp. Hãy chọn “Toàn bộ danh mục”.':'Không có nguyên liệu phù hợp bộ lọc.'}</p>}
+    {!visible.length&&<p className="receipt-ingredient-picker__empty">{recipeLoading?'Đang tải danh sách nguyên liệu…':recipeError&&mode==='recipes'?'Không tải được nguyên liệu từ công thức. Chọn “Toàn bộ danh mục” để tiếp tục.':mode==='recipes'&&!recipeIds.length?'Chưa có nguyên liệu trong công thức món ăn của Bếp. Hãy chọn “Toàn bộ danh mục”.':'Không có nguyên liệu phù hợp bộ lọc.'}</p>}
    </div>
    <nav className="receipt-ingredient-picker__pages" aria-label="Phân trang danh sách nguyên liệu">
     <span>Trang {current}/{pages}</span>
