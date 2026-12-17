@@ -62,18 +62,7 @@ export class MealPlansService implements OnModuleInit, OnModuleDestroy {
       for (const plan of plans) {
         if (!plan.kitchenId || mealChoiceDeadline(plan.serviceDate) > now) continue;
         try {
-          const demand = await this.demandForKitchen(plan.kitchenId, plan.id);
-          if (demand.locked) continue;
-          const snapshot: Prisma.InputJsonValue = {
-            date: demand.date, mealType: demand.mealType,
-            totalSelected: demand.totalSelected, items: demand.items,
-            ingredients: demand.ingredients, note: demand.note,
-            excludedSelections: demand.excludedSelections, deadline: demand.deadline,
-            automaticallyLocked: true,
-          };
-          await this.prisma.mealServingLock.create({
-            data: { mealPlanId: plan.id, snapshot },
-          });
+          await this.saveServingLock(plan.kitchenId, plan.id, null);
           this.logger.log('Automatically locked servings for meal plan ' + plan.id);
         } catch (error) {
           // Another worker may have locked it. Do not overwrite the immutable snapshot.
@@ -452,11 +441,71 @@ export class MealPlansService implements OnModuleInit, OnModuleDestroy {
     const allowed = visibleDays.some(day =>
       day.mealPlanId === input.mealPlanId && day.dishes.some(item => item.id === input.revisionItemId));
     if (!allowed) throw new ForbiddenException('Món không phù hợp nhóm lớp của học sinh.');
-    return this.prisma.parentMealChoice.upsert({
-      where: { studentId_mealPlanId: { studentId: input.studentId, mealPlanId: input.mealPlanId } },
-      create: { studentId: input.studentId, mealPlanId: input.mealPlanId, revisionItemId: input.revisionItemId, recordedById: user.sub },
-      update: { revisionItemId: input.revisionItemId, recordedById: user.sub },
+    // Serialize parent edits and all serving locks on the same meal-plan row.
+    // An in-flight selection must either finish before the snapshot or be
+    // rejected after the snapshot; it cannot silently change a frozen total.
+    return this.prisma.$transaction(async tx => {
+      await tx.$queryRaw`SELECT "id" FROM "meal_plans" WHERE "id" = ${input.mealPlanId}::uuid FOR UPDATE`;
+      const state = await tx.mealPlan.findUnique({
+        where: { id: input.mealPlanId },
+        select: { serviceDate: true, servingLock: { select: { id: true } } },
+      });
+      if (!state || state.servingLock || !canChangeMealChoice(state.serviceDate))
+        throw new BadRequestException('Đăng ký đã được Bếp chốt hoặc hết hạn lúc 20:00 thứ Bảy. Không thể đổi món.');
+      return tx.parentMealChoice.upsert({
+        where: { studentId_mealPlanId: { studentId: input.studentId, mealPlanId: input.mealPlanId } },
+        create: { studentId: input.studentId, mealPlanId: input.mealPlanId, revisionItemId: input.revisionItemId, recordedById: user.sub },
+        update: { revisionItemId: input.revisionItemId, recordedById: user.sub },
+      });
     });
+  }
+
+  /**
+   * The kitchen may close a published meal before the weekly deadline.
+   * If nobody closes it, the existing Saturday 20:00 sweeper calls the same
+   * transaction. Both mechanisms write the same immutable snapshot.
+   */
+  async manualLockServings(user: AuthUser, mealPlanId: string) {
+    const kitchenId = this.kitchenId(user);
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(mealPlanId))
+      throw new BadRequestException('Mã thực đơn không hợp lệ.');
+    return this.saveServingLock(kitchenId, mealPlanId, user.sub);
+  }
+
+  private async saveServingLock(kitchenId: string, mealPlanId: string, actorId: string | null) {
+    try {
+      return await this.prisma.$transaction(async tx => {
+        // Same lock as the guardian choice writer, across all API replicas.
+        await tx.$queryRaw`SELECT "id" FROM "meal_plans" WHERE "id" = ${mealPlanId}::uuid FOR UPDATE`;
+        const plan = await tx.mealPlan.findFirst({
+          where: { id: mealPlanId, kitchenId, revisions: { some: { status: 'APPROVED' } } },
+          select: { serviceDate: true, servingLock: { select: { id: true } } },
+        });
+        if (!plan) throw new NotFoundException('Không tìm thấy thực đơn đã công bố thuộc Bếp.');
+        if (plan.servingLock)
+          throw new BadRequestException('Bữa ăn đã được chốt, không thể chốt lần thứ hai.');
+        const startOfService = new Date(plan.serviceDate.toISOString().slice(0, 10) + 'T00:00:00+07:00');
+        if (Date.now() >= startOfService.getTime())
+          throw new BadRequestException('Đã đến ngày phục vụ; không được chốt số suất hồi tố.');
+        if (!actorId && canChangeMealChoice(plan.serviceDate))
+          throw new BadRequestException('Chưa đến thời điểm tự chốt 20:00 thứ Bảy.');
+        const demand = await this.demandForKitchen(kitchenId, mealPlanId, tx);
+        const snapshot: Prisma.InputJsonValue = {
+          date: demand.date, mealType: demand.mealType,
+          totalSelected: demand.totalSelected, items: demand.items,
+          ingredients: demand.ingredients, note: demand.note,
+          excludedSelections: demand.excludedSelections, deadline: demand.deadline,
+          automaticallyLocked: !actorId,
+        };
+        return tx.mealServingLock.create({
+          data: { mealPlanId, lockedById: actorId, snapshot },
+        });
+      });
+    } catch (error) {
+      if ((error as { code?: string }).code === 'P2002')
+        throw new BadRequestException('Bữa ăn vừa được một tài khoản Bếp khác hoặc hệ thống chốt.');
+      throw error;
+    }
   }
 
   /** Published menu demand preview is derived only from verified guardian selections. */
@@ -464,8 +513,8 @@ export class MealPlansService implements OnModuleInit, OnModuleDestroy {
     return this.demandForKitchen(this.kitchenId(user), mealPlanId);
   }
 
-  private async demandForKitchen(kitchenId: string, mealPlanId: string) {
-    const plan = await this.prisma.mealPlan.findFirst({
+  private async demandForKitchen(kitchenId: string, mealPlanId: string, db: Prisma.TransactionClient | PrismaService = this.prisma) {
+    const plan = await db.mealPlan.findFirst({
       where: { id: mealPlanId, kitchenId },
       select: {
         id: true, schoolId: true, serviceDate: true, mealType: true,
