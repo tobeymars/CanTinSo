@@ -263,7 +263,7 @@ export default function RealPurchaseReceipt({kitchenId,ingredients,suppliers,exi
       }}/>
     {ingredientPickerOpen&&<ReceiptIngredientPicker
       ingredients={ingredients} recipeIds={recipeCatalog.data?.ingredientIds??[]}
-      recipeLoading={recipeCatalog.isLoading} alreadySelected={lines.map(row=>row.ingredientId).filter(Boolean)}
+      recipeLoading={recipeCatalog.isLoading} recipeError={recipeCatalog.isError} alreadySelected={lines.map(row=>row.ingredientId).filter(Boolean)}
       maxAdd={MAX_RECEIPT_LINES-lines.filter(row=>row.ingredientId).length}
       onAdd={addCatalogIngredients} onClose={()=>setIngredientPickerOpen(false)}/>}
     {lotPreviews.isError&&!activeLotCodes.length&&<p role="alert" className="receipt-simple__hint">Không lấy được mã lô tự động. Bản nháp vẫn được giữ trên thiết bị; hãy kết nối mạng rồi thử lại trước khi lưu.</p>}
