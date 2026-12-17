@@ -26,7 +26,7 @@ export default function ReceiptIngredientPicker({ingredients,recipeIds,recipeLoa
   }else dialog.setAttribute('open','')
   return ()=>{if(dialog.open&&typeof dialog.close==='function')dialog.close()}
  },[])
- const categories=useMemo(()=>[...new Set(ingredients.map(item=>item.category?.trim()||'Khác'))].sort((a,b)=>a.localeCompare(b,'vi')),[ingredients])
+ const categories=useMemo(()=>[...new Set(ingredients.filter(item=>mode==='all'||inRecipes.has(item.id)).map(item=>item.category?.trim()||'Khác'))].sort((a,b)=>a.localeCompare(b,'vi')),[ingredients,mode,recipeIds])
  const available=useMemo(()=>ingredients.filter(item=>mode==='all'||inRecipes.has(item.id)),[ingredients,mode,recipeIds])
  const filtered=useMemo(()=>available.filter(item=>
   (!category||(item.category?.trim()||'Khác')===category)&&
@@ -57,7 +57,7 @@ export default function ReceiptIngredientPicker({ingredients,recipeIds,recipeLoa
   onCancel={event=>{event.preventDefault();onClose()}}
   onMouseDown={event=>{if(event.target===event.currentTarget)onClose()}}>
   <header className="receipt-ingredient-picker__head">
-   <div><small>DANH MỤC NGUYÊN VẬT LIỆU</small><h2>Chọn nguyên liệu cần nhập</h2><p>Chọn loại hàng Bếp thực sự nhập. Không bắt buộc nhập tất cả nguyên liệu có trong món ăn.</p></div>
+   <div><small>QUẢN LÝ KHO / NHẬP NGUYÊN LIỆU</small><h2>Chọn nguyên liệu cần nhập</h2><p>Tích chọn các nguyên liệu để thêm vào phiếu nhập.</p></div>
    <button type="button" className="receipt-ingredient-picker__close" onClick={onClose} aria-label="Đóng"><X size={18}/></button>
   </header>
   <div className="receipt-ingredient-picker__body">
@@ -66,14 +66,14 @@ export default function ReceiptIngredientPicker({ingredients,recipeIds,recipeLoa
     <button type="button" className={mode==='all'?'active':''} aria-pressed={mode==='all'} onClick={()=>{setMode('all');setCategory('');setPage(1)}}>Toàn bộ danh mục ({ingredients.length})</button>
    </div>
    <div className="receipt-ingredient-picker__filters">
-    <label><Search size={16}/><input autoFocus value={search} onChange={event=>{setSearch(event.target.value);setPage(1)}} placeholder="Tìm mã hoặc tên nguyên liệu..." aria-label="Tìm nguyên liệu"/></label>
+    <div className="receipt-ingredient-picker__search"><Search size={17} aria-hidden="true"/><input autoFocus value={search} onChange={event=>{setSearch(event.target.value);setPage(1)}} placeholder="Tìm theo tên hoặc mã nguyên liệu..." aria-label="Tìm nguyên liệu"/></div>
     <select aria-label="Lọc nhóm nguyên liệu" value={category} onChange={event=>{setCategory(event.target.value);setPage(1)}}>
      <option value="">Tất cả nhóm nguyên liệu</option>
      {categories.map(name=><option value={name} key={name}>{name}</option>)}
     </select>
    </div>
    <div className="receipt-ingredient-picker__meta">
-    <span>{recipeLoading&&mode==='recipes'?'Đang tải nguyên liệu từ công thức…':`${filtered.length} nguyên liệu · Đã chọn ${selected.length}/${maxAdd}`}</span>
+    <span>{recipeLoading&&mode==='recipes'?'Đang tải nguyên liệu từ công thức…':`${filtered.length} nguyên liệu · Đã chọn ${selected.length}`}</span>
     <button type="button" disabled={!selectable.length||(!allShownSelected&&selected.length>=maxAdd)} onClick={selectPage}>{allShownSelected?'Bỏ chọn trang này':'Chọn tất cả trang này'}</button>
    </div>
    <div className="receipt-ingredient-picker__list" role="group" aria-label="Danh sách nguyên liệu">
@@ -82,7 +82,7 @@ export default function ReceiptIngredientPicker({ingredients,recipeIds,recipeLoa
      const checked=selectedSet.has(item.id)
      return <label key={item.id} className={'receipt-ingredient-picker__item'+(checked?' selected':'')+(inReceipt?' already-added':'')}>
       <input type="checkbox" disabled={inReceipt||(!checked&&selected.length>=maxAdd)} checked={checked||inReceipt} onChange={event=>change(item.id,event.target.checked)}/>
-      <span><strong>{item.name}</strong><small>{item.code} · {item.unit}{item.category?' · '+item.category:''}</small></span>
+      <span className="receipt-ingredient-picker__item-info"><strong>{item.name}</strong><small>{item.code} <span aria-hidden="true">·</span> {item.unit}{item.category?' · '+item.category:''}</small></span>
       {inReceipt?<em>Đã có trong phiếu</em>:checked?<Check size={17} aria-hidden="true"/>:null}
      </label>
     })}
@@ -95,7 +95,7 @@ export default function ReceiptIngredientPicker({ingredients,recipeIds,recipeLoa
    </nav>
   </div>
   <footer className="receipt-ingredient-picker__footer">
-   <span>Đã chọn <strong>{selected.length}</strong> nguyên liệu</span>
+   <span>Đã chọn <strong>{selected.length}</strong> nguyên liệu <small>(tối đa {maxAdd} loại)</small></span>
    <div><button type="button" className="outline" onClick={onClose}>Hủy</button>
     <button type="button" className="primary" disabled={!selected.length} onClick={()=>onAdd(selected)}>Thêm {selected.length} nguyên liệu vào phiếu</button>
    </div>
