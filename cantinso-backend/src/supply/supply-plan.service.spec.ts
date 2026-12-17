@@ -87,3 +87,45 @@ test('posted voucher supersedes matching step-one trace to prevent double counti
  ]}).detail(user,kitchenId,revisionId);
  assert.equal(result.items[0].issueQuantity,1);
 });
+
+test('weekly kitchen plan sums two schools but counts shared stock only once',async()=>{
+  const a={id:'plan-1',schoolId:'school-a',serviceDate:new Date('2026-12-21T00:00:00.000Z'),mealType:'BREAKFAST',
+    school:{name:'Trường A'},servingLock:{lockedAt:now,snapshot:{totalSelected:40,
+      ingredients:[{ingredientId,unitCode:'g',quantity:2000}]}}};
+  const b={id:'plan-2',schoolId:'school-b',serviceDate:new Date('2026-12-22T00:00:00.000Z'),mealType:'BREAKFAST',
+    school:{name:'Trường B'},servingLock:{lockedAt:now,snapshot:{totalSelected:60,
+      ingredients:[{ingredientId,unitCode:'kg',quantity:3}]}}};
+  const db={
+    mealPlan:{findMany:async()=>[a,b]},
+    ingredient:{findMany:async()=>[{id:ingredientId,name:'Thịt heo',unit:'kg'}]},
+    inventoryLot:{findMany:async({where}:{where:{id?:{in:string[]}}})=>where.id
+      ?[{id:lotId,ingredientId}]:[{id:lotId,ingredientId,remainingQty:4,expiryDate:null}]},
+    stockVoucher:{findMany:async()=>[]},
+  };
+  const service=new SupplyPlanService(db as unknown as PrismaService,
+    {permitted:async()=>({id:kitchenId})} as unknown as SupplyService);
+  const result=await service.week(user,kitchenId,'2026-12-21');
+  assert.equal(result.lockedMeals,2);
+  assert.equal(result.totalServings,100);
+  assert.equal(result.schools,2);
+  assert.equal(result.items[0].plannedQuantity,5);
+  assert.equal(result.items[0].stockAvailable,4);
+  assert.equal(result.items[0].shortage,1);
+});
+test('weekly plan ignores published meals without a serving lock',async()=>{
+  const a={id:'plan-1',schoolId:'school-a',serviceDate:new Date('2026-12-21T00:00:00.000Z'),
+    mealType:'BREAKFAST',school:{name:'Trường A'},servingLock:null};
+  const db={
+    mealPlan:{findMany:async()=>[a]},
+    ingredient:{findMany:async()=>[]},
+    inventoryLot:{findMany:async()=>[]},
+    stockVoucher:{findMany:async()=>[]},
+  };
+  const service=new SupplyPlanService(db as unknown as PrismaService,
+    {permitted:async()=>({id:kitchenId})} as unknown as SupplyService);
+  const result=await service.week(user,kitchenId,'2026-12-21');
+  assert.equal(result.totalServings,0);
+  assert.equal(result.lockedMeals,0);
+  assert.deepEqual(result.items,[]);
+  assert.ok(result.warnings.some(w=>w.includes('chưa có bản chốt')));
+});
