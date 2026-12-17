@@ -87,6 +87,16 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
   const [editing, setEditing] = useState<Editing | null>(null)
   const [note, setNote] = useState('')
   const [lateReason,setLateReason] = useState('')
+  // Internal inspection record ID; not an external certificate/sample number.
+  // Create once when the dialog opens so saving/retrying preserves the preview.
+  const makeInspectionCode=(kind:CheckId)=>{
+    const tag:Record<string,string>={
+      ingredient_receipt:'KT1',processing:'KT2',before_serving:'KT3',food_sample:'LM',
+    }
+    const datePart=date.replaceAll('-','')
+    const suffix=crypto.randomUUID().replaceAll('-','').slice(0,12).toUpperCase()
+    return 'CTS-'+(tag[kind]??'GS')+'-'+datePart+'-'+suffix
+  }
   const [evidenceRef, setEvidenceRef] = useState('')
   const [ingredientRows, setIngredientRows] = useState<IngredientDraftRow[]>([])
   const [lotSearch,setLotSearch]=useState('')
@@ -149,7 +159,7 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
     setError('')
     setNote('')
     setLateReason('')
-    setEvidenceRef('')
+    setEvidenceRef(serverMode && action==='report' ? makeInspectionCode(id) : '')
     setLotSearch('')
     setLotPage(1)
     setIntakeStorage('');setIntakeHandling('');setExpandedLotId(null)
@@ -290,8 +300,8 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
           <div className="dialog-head"><div className="supervision-edit-heading">{editing.id==='ingredient_receipt'&&editing.action==='report'&&<small>KIỂM THỰC BA BƯỚC · BƯỚC 1</small>}<h2 id="supervision-edit-title">{editing.action === 'report' ? (editing.id==='ingredient_receipt'?'Tiếp nhận nguyên liệu':'Bếp ghi nhận kiểm thực') : editing.action === 'confirm' ? 'Xác nhận trạng thái' : editing.action === 'reopen' ? 'Bếp mở điều chỉnh kiểm thực' : 'Yêu cầu bổ sung'}</h2>{editing.id==='ingredient_receipt'&&editing.action==='report'&&<p>Đối chiếu lô nguyên liệu, số lượng thực nhận, chứng từ và cảm quan.</p>}</div><button type="button" className="icon-button" aria-label="Đóng" onClick={() => setEditing(null)}><X size={20}/></button></div>
           <p className="supervision-edit-context">{school.name} · {date} · {mealLabel} · <strong>{selected.label}</strong></p>
           <form onSubmit={submit} className="supervision-edit-form">
-            {editing.action === 'report' && <label className="supervision-reference-field"><span className="supervision-field-caption">Mã sổ / mã mẫu / tham chiếu hồ sơ <span aria-hidden="true">*</span></span>
-              {serverMode ? <input required maxLength={180} value={evidenceRef} onChange={event => setEvidenceRef(event.target.value)} placeholder="Nhập mã hồ sơ thực tế đã đối chiếu" /> : <Select label="Tham chiếu hồ sơ" required searchable value={evidenceRef} options={evidenceOptions} placeholder={evidenceOptions.length ? 'Tìm và chọn hồ sơ' : 'Chưa có hồ sơ phù hợp'} searchPlaceholder="Tìm theo mã, loại hồ sơ hoặc nguyên liệu…" onValueChange={setEvidenceRef}/>}
+            {editing.action === 'report' && <label className="supervision-reference-field"><span className="supervision-field-caption">{serverMode?'Mã hồ sơ kiểm thực (tự động)':'Mã sổ / mã mẫu / tham chiếu hồ sơ'} <span aria-hidden="true">*</span></span>
+              {serverMode ? <><input required readOnly maxLength={180} value={evidenceRef} aria-label="Mã hồ sơ kiểm thực tự sinh" title="Mã hồ sơ nội bộ được hệ thống tự sinh; không phải mã chứng từ do cơ quan ngoài cấp." /><small className="supervision-reference-empty">Hệ thống tự sinh mã khi mở biểu mẫu. Đây là mã quản lý nội bộ, không thay thế số chứng từ hoặc mã mẫu thực tế của đơn vị kiểm nghiệm.</small></> : <Select label="Tham chiếu hồ sơ" required searchable value={evidenceRef} options={evidenceOptions} placeholder={evidenceOptions.length ? 'Tìm và chọn hồ sơ' : 'Chưa có hồ sơ phù hợp'} searchPlaceholder="Tìm theo mã, loại hồ sơ hoặc nguyên liệu…" onValueChange={setEvidenceRef}/>}
               {!serverMode && evidenceOptions.length === 0 && <small className="supervision-reference-empty">Chưa có hồ sơ thuộc đúng trường, ngày và bữa để liên kết.</small>}
             </label>}
             {editing.action !== 'report' && <p className="supervision-edit-guidance">{editing.action === 'confirm' ? 'BGH xác nhận đã đối chiếu nội dung báo cáo.' : 'Mục này chuyển sang trạng thái đang điều chỉnh. Bản cũ, lý do, người thực hiện và thời điểm vẫn được giữ trong lịch sử.'}</p>}
