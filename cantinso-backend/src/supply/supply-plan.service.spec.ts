@@ -10,21 +10,22 @@ const schoolId='bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb';
 const revisionId='cccccccc-cccc-4ccc-cccc-cccccccccccc';
 const ingredientId='dddddddd-dddd-4ddd-dddd-dddddddddddd';
 const lotId='eeeeeeee-eeee-4eee-eeee-eeeeeeeeeeee';
-const now=new Date('2026-11-30T00:00:00.000Z');
+const now=new Date('2026-12-21T00:00:00.000Z');
 const user={sub:'ffffffff-ffff-4fff-ffff-ffffffffffff',role:'CENTRAL_KITCHEN',kitchenId} as AuthUser;
-const approved={
- id:revisionId,revisionNo:3,
- mealPlan:{schoolId,school:{name:'Trường kiểm thử'},serviceDate:now,mealType:'LUNCH'},
- ageGroups:[{ageGroupId:'age-1',plannedServings:100,ageGroup:{name:'Nhóm 1–2'}}],
- items:[{isDefault:true,mealSlot:'LUNCH',portions:[],
-   dishVersion:{id:'dish-version-1',recipeSnapshot:{},dish:{name:'Thịt kho'},
-     ingredients:[{ingredientId,quantity:0.05,unitCode:'kg',
-       ingredient:{name:'Thịt heo',unit:'kg'}}]}}],
+const snapshot={totalSelected:80,excludedSelections:0,
+ items:[{revisionItemId:'item-1',dishVersionId:'dish-version-1',name:'Cháo thịt',servings:80},
+        {revisionItemId:'item-2',dishVersionId:'dish-version-2',name:'Phở bò',servings:0}],
+ ingredients:[{ingredientId,name:'Thịt heo',unitCode:'g',quantity:4000}],
 };
-function setup(revision:unknown=approved,options?:{vouchers?:Array<{kind:string;lotId:string;quantity:number}>;intakes?:Array<{lotId:string;metadata:unknown}>}){
+const locked={id:revisionId,revisionNo:3,
+ mealPlan:{schoolId,school:{name:'Trường kiểm thử'},serviceDate:now,mealType:'BREAKFAST',
+   servingLock:{lockedAt:new Date('2026-12-19T13:00:00.000Z'),snapshot}},
+};
+function setup(revision:unknown=locked,options?:{vouchers?:Array<{kind:string;lotId:string;quantity:number}>;intakes?:Array<{lotId:string;metadata:unknown}>}){
  const db={
   mealPlan:{findMany:async()=>[]},
   mealPlanRevision:{findFirst:async()=>revision},
+  ingredient:{findMany:async()=>[{id:ingredientId,name:'Thịt heo',unit:'kg'}]},
   inventoryLot:{findMany:async()=>[{id:lotId,ingredientId,remainingQty:4,expiryDate:null,lotCode:'L-001'}]},
   stockVoucher:{findMany:async()=>options?.vouchers??[
    {kind:'ISSUE',lotId,quantity:1.5},
@@ -32,49 +33,57 @@ function setup(revision:unknown=approved,options?:{vouchers?:Array<{kind:string;
   ]},
   traceEvent:{findMany:async()=>options?.intakes??[]},
  };
- const scope={permitted:async()=>({id:kitchenId})};
- return new SupplyPlanService(db as unknown as PrismaService,scope as unknown as SupplyService);
+ return new SupplyPlanService(db as unknown as PrismaService,
+   {permitted:async()=>({id:kitchenId})} as unknown as SupplyService);
 }
-test('approved recipe multiplies per-serving quantity and subtracts actual net issues',async()=>{
+test('locked parent-selected servings become exact ingredient forecast and subtract actual net issues',async()=>{
  const result=await setup().detail(user,kitchenId,revisionId);
+ assert.equal(result.locked,true);
+ assert.equal(result.totalServings,80);
+ assert.equal(result.dishes[0].name,'Cháo thịt');
  assert.equal(result.items.length,1);
- assert.equal(result.items[0].plannedQuantity,5);
+ assert.equal(result.items[0].plannedQuantity,4);
  assert.equal(result.items[0].issueQuantity,1);
  assert.equal(result.items[0].stockAvailable,4);
  assert.equal(result.items[0].shortage,0);
- assert.equal(result.items[0].dishes[0].name,'Thịt kho');
  assert.equal(result.revisionNo,3);
 });
-test('no approved revision cannot create a demand forecast',async()=>{
- await assert.rejects(()=>setup(null).detail(user,kitchenId,revisionId),/được BGH duyệt/);
+test('unlocked published menu has no fabricated demand from old manual serving counts or default dish',async()=>{
+ const revision=structuredClone(locked);
+ (revision.mealPlan as {servingLock:unknown}).servingLock=null;
+ const result=await setup(revision).detail(user,kitchenId,revisionId);
+ assert.equal(result.locked,false);
+ assert.equal(result.totalServings,null);
+ assert.deepEqual(result.items,[]);
+ assert.ok(result.warnings.some(w=>w.includes('chưa đến thời điểm')));
 });
-test('unknown conversion does not invent a purchase yield or subtract stock',async()=>{
- const row=structuredClone(approved);
- row.items[0].dishVersion.ingredients[0].unitCode='hộp';
- const result=await setup(row).detail(user,kitchenId,revisionId);
+test('missing published revision is rejected',async()=>{
+ await assert.rejects(()=>setup(null).detail(user,kitchenId,revisionId),/Không tìm thấy thực đơn/);
+});
+test('unknown unit conversion warns and does not invent demand',async()=>{
+ const revision=structuredClone(locked);
+ revision.mealPlan.servingLock.snapshot.ingredients[0].unitCode='hộp';
+ const result=await setup(revision).detail(user,kitchenId,revisionId);
  assert.equal(result.items.length,0);
  assert.ok(result.warnings.some(w=>w.includes('Không quy đổi')));
  assert.ok(result.warnings.some(w=>w.includes('hao hụt')));
 });
-test('a replacement dish is not automatically doubled into the forecast',async()=>{
- const row=structuredClone(approved);
- row.items.push({...structuredClone(row.items[0]),isDefault:false});
- const result=await setup(row).detail(user,kitchenId,revisionId);
- assert.equal(result.items[0].plannedQuantity,5);
- assert.ok(result.warnings.some(w=>w.includes('thay thế')));
+test('a zero-selected menu item does not create extra ingredient demand',async()=>{
+ const result=await setup().detail(user,kitchenId,revisionId);
+ assert.equal(result.totalServings,80);
+ assert.equal(result.items[0].plannedQuantity,4);
+ assert.equal(result.dishes.length,2);
+ assert.equal(result.dishes[1].servings,0);
 });
-
-test('step-1 stock usage counts toward fulfilled demand even before auto voucher',async()=>{
- const result=await setup(approved,{vouchers:[],intakes:[
-   {lotId,metadata:{kind:'SUPERVISION_INTAKE',quantity:1,serviceDate:'2026-11-30'}},
+test('step-one stock usage counts toward fulfilled need when no issue voucher',async()=>{
+ const result=await setup(locked,{vouchers:[],intakes:[
+  {lotId,metadata:{kind:'SUPERVISION_INTAKE',quantity:1,serviceDate:'2026-12-21'}},
  ]}).detail(user,kitchenId,revisionId);
  assert.equal(result.items[0].issueQuantity,1);
- assert.equal(result.items[0].shortage,0);
 });
-
-test('auto voucher supersedes step-1 trace for planning without double-counting',async()=>{
- const result=await setup(approved,{vouchers:[{kind:'ISSUE',lotId,quantity:1}],intakes:[
-   {lotId,metadata:{kind:'SUPERVISION_INTAKE',quantity:1,serviceDate:'2026-11-30'}},
+test('posted voucher supersedes matching step-one trace to prevent double counting',async()=>{
+ const result=await setup(locked,{vouchers:[{kind:'ISSUE',lotId,quantity:1}],intakes:[
+  {lotId,metadata:{kind:'SUPERVISION_INTAKE',quantity:1,serviceDate:'2026-12-21'}},
  ]}).detail(user,kitchenId,revisionId);
  assert.equal(result.items[0].issueQuantity,1);
 });
