@@ -199,6 +199,28 @@ export class SupplyPlanService {
       if(Number.isFinite(omitted)&&omitted>0)
         warnings.push(omitted+' lượt chọn không hợp lệ đã loại khỏi bản chốt; cần đối soát với nhà trường.');
     }
+    // Show which parent-selected dishes contributed to each ingredient.
+    // Frozen snapshot totals remain authoritative: this breakdown is display
+    // context, not an alternate source of required quantities.
+    if(frozenDishes.some(d=>d.servings>0)&&rows.size>0){
+      const versions=await this.prisma.dishVersion.findMany({
+        where:{id:{in:[...new Set(frozenDishes.map(d=>d.dishVersionId))]}},
+        select:{id:true,ingredients:{select:{ingredientId:true,unitCode:true,quantity:true}}},
+      });
+      const byVersion=new Map(versions.map(v=>[v.id,v.ingredients]));
+      for(const dish of frozenDishes.filter(d=>d.servings>0)){
+        for(const ingredient of byVersion.get(dish.dishVersionId)??[]){
+          const row=rows.get(ingredient.ingredientId);
+          if(!row)continue;
+          try{
+            const quantity=canonicalQuantity(Number(ingredient.quantity)*dish.servings,
+              ingredient.unitCode,row.unit).quantity;
+            row.dishes.push({dishVersionId:dish.dishVersionId,name:dish.name,
+              quantity:round3(quantity)});
+          }catch{/* The frozen total is kept; warning already covers unknown unit conversion. */}
+        }
+      }
+    }
     const lots=await this.prisma.inventoryLot.findMany({
       where:{kitchenId,ingredientId:{in:[...rows.keys()]},status:'AVAILABLE',remainingQty:{gt:0}},
       select:{ingredientId:true,remainingQty:true,expiryDate:true,lotCode:true},
