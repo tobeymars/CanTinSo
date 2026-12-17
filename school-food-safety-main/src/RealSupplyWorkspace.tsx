@@ -533,7 +533,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
       </nav>
       {section==='materials'&&<MaterialCatalog kitchenId={activeId} items={ingredients.data??[]} canEdit={canEdit} onCreated={async()=>{await qc.invalidateQueries({queryKey:['supply-ingredients',activeId]})}}/>}
       {section==='overview'&&<RealWarehouseOverview lots={lots.data??[]} movements={movements.data??[]} vouchers={vouchers.data??[]} ingredients={ingredients.data??[]} finance={finance.data} minimums={minimums.data??[]} onOpen={setSection}/>}
-      {section==='stock'&&canEdit&&<div className="supply-minimum-launch"><div><strong>Định mức tồn kho</strong><small>Thiết lập ngưỡng cảnh báo cho từng nguyên liệu.</small></div><button type="button" className="outline" onClick={()=>setMinimumDialogOpen(true)}><Plus size={15}/> Thiết lập định mức</button></div>}
+      {section==='stock'&&canEdit&&<div className="supply-minimum-launch"><div><strong>Định mức tồn kho</strong><small>Thiết lập ngưỡng cảnh báo cho từng nguyên liệu.</small></div><button type="button" className="outline" onClick={()=>{setError('');setMinimumDialogOpen(true)}}><Plus size={15}/> Thiết lập định mức</button></div>}
       {minimumDialogOpen&&canEdit&&<SupplyDialog title="Thiết lập định mức tồn kho" eyebrow="QUẢN LÝ KHO · ĐỊNH MỨC" description="Cập nhật ngưỡng cảnh báo tồn kho theo từng nguyên liệu." busy={busy} onClose={()=>setMinimumDialogOpen(false)}>
       <form className="supply-minimum-form supply-modal-short-form" onSubmit={e=>{e.preventDefault();if(!thresholdIngredient)return;void execute(async()=>{await setSupplyMinimum(activeId,thresholdIngredient,Number(thresholdQty),thresholdUnit||ingredients.data?.find(row=>row.id===thresholdIngredient)?.unit||'');setThresholdIngredient('');setThresholdQty('');setThresholdUnit('');setMinimumDialogOpen(false)},'Đã cập nhật định mức tồn kho của bếp.')}} >
         <label>Nguyên liệu cần đặt định mức<select required value={thresholdIngredient} onChange={e=>{setThresholdIngredient(e.target.value);const base=ingredients.data?.find(item=>item.id===e.target.value)?.unit??''
@@ -549,6 +549,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
           setThresholdUnit(e.target.value)
           if(thresholdQty&&value!==null)setThresholdQty(String(value))
         }}>{receiptUnitOptions(ingredients.data?.find(item=>item.id===thresholdIngredient)?.unit??'').map(unit=><option key={unit} value={unit}>{unit}</option>)}</select></label>
+        {error&&<p role="alert" className="error">{error}</p>}
         <div className="supply-form-actions"><button type="button" className="outline" disabled={busy} onClick={()=>setMinimumDialogOpen(false)}>Hủy</button><button className="primary" type="submit" disabled={busy}>Lưu định mức</button></div>
       </form></SupplyDialog>}
       {section==='issues'&&canEdit&&<section className="supply-panel supply-production-plan supply-production-plan--refined">
@@ -645,8 +646,8 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
            lotVisualState(lot)==='depleted'?'Đã hết':
            lotVisualState(lot)==='available'?'Khả dụng':'Cách ly / tạm ngưng'}
         </span></td><td><div style={{display:'flex',gap:5,flexWrap:'wrap'}}>
-          {canEdit&&lot.status!=='DEPLETED'&&<button type="button" className="outline" onClick={()=>{setMoveLot(lot);setNewLocation(lot.storageLocation??'');setMoveReason('');setSection('transfers')}}>Chuyển vị trí</button>}
-          {canEdit&&lot.remainingQty>0&&(lot.status==='AVAILABLE'||(lot.status==='QUARANTINED'&&!expired(lot.expiryDate)))&&<button type="button" className="outline" onClick={()=>{setStatusLot(lot);setStatusReason('')}}>{lot.status==='QUARANTINED'?'Mở cách ly':'Cách ly'}</button>}
+          {canEdit&&lot.status!=='DEPLETED'&&<button type="button" className="outline" onClick={()=>{setMoveLot(lot);setNewLocation(lot.storageLocation??'');setMoveReason('');setError('');setSection('transfers')}}>Chuyển vị trí</button>}
+          {canEdit&&lot.remainingQty>0&&(lot.status==='AVAILABLE'||(lot.status==='QUARANTINED'&&!expired(lot.expiryDate)))&&<button type="button" className="outline" onClick={()=>{setStatusLot(lot);setStatusReason('');setError('')}}>{lot.status==='QUARANTINED'?'Mở cách ly':'Cách ly'}</button>}
           {canEdit&&lot.remainingQty>0&&expired(lot.expiryDate)&&['QUARANTINED','EXPIRED'].includes(lot.status)&&<button type="button" className="outline" onClick={()=>{
             setDisposalLot(lot);setDisposalFiles([]);setDisposalForm({number:'',quantity:lot.remainingQty,reason:'Nguyên liệu hết hạn sử dụng',method:'',evidenceReference:'',handlerName:''});setError('');setSection('lots')
           }}>Lập phiếu xử lý</button>}
@@ -957,7 +958,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
       {section==='transfers'&&<div className="supply-panel supply-transfer-section">
         <h3>Chuyển vị trí bảo quản nội bộ</h3>
         <p className="muted">Chỉ thay đổi vị trí bảo quản của nguyên lô trong cùng bếp và lưu nhật ký; không phải chuyển hàng giữa hai bếp.</p>
-        {canEdit&&<label>Chọn lô hàng <select value={moveLot?.id??''} onChange={e=>{const lot=lots.data?.find(row=>row.id===e.target.value)??null;setMoveLot(lot);setNewLocation(lot?.storageLocation??'')}}><option value="">Chọn lô cần chuyển</option>{lots.data?.filter(row=>row.status!=='DEPLETED').map(row=><option key={row.id} value={row.id}>{row.lotCode} · {row.ingredient.name}</option>)}</select></label>}
+        {canEdit&&<label>Chọn lô hàng <select value={moveLot?.id??''} onChange={e=>{const lot=lots.data?.find(row=>row.id===e.target.value)??null;setMoveLot(lot);setNewLocation(lot?.storageLocation??'');setMoveReason('');setError('')}}><option value="">Chọn lô cần chuyển</option>{lots.data?.filter(row=>row.status!=='DEPLETED').map(row=><option key={row.id} value={row.id}>{row.lotCode} · {row.ingredient.name}</option>)}</select></label>}
 
       </div>}
 
@@ -1027,12 +1028,14 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
           <p><strong>{moveLot.ingredient.name}</strong> · Vị trí hiện tại: {moveLot.storageLocation||'Chưa cập nhật'}</p>
           <label>Vị trí mới *<input required maxLength={120} value={newLocation} onChange={e=>setNewLocation(e.target.value)}/></label>
           <label>Lý do / chứng từ *<input required maxLength={500} value={moveReason} onChange={e=>setMoveReason(e.target.value)}/></label>
+          {error&&<p role="alert" className="error">{error}</p>}
           <div className="supply-form-actions"><button type="button" className="outline" disabled={busy} onClick={()=>{setMoveLot(null);setMoveReason('')}}>Hủy</button><button className="primary" type="submit" disabled={busy}>Xác nhận chuyển vị trí</button></div>
         </form>
       </SupplyDialog>}
       {statusLot&&canEdit&&<SupplyDialog title={`${statusLot.status==='QUARANTINED'?'Mở cách ly':'Cách ly'} · ${statusLot.lotCode}`} eyebrow="QUẢN LÝ KHO · TRẠNG THÁI LÔ" description="Ghi nhận lý do và căn cứ thay đổi trạng thái lô nguyên liệu." busy={busy} onClose={()=>{setStatusLot(null);setStatusReason('')}}>
         <form onSubmit={confirmStatus} className="supply-modal-short-form supply-status-form">
           <label>Lý do và căn cứ *<input required autoFocus maxLength={500} value={statusReason} onChange={e=>setStatusReason(e.target.value)}/></label>
+          {error&&<p role="alert" className="error">{error}</p>}
           <div className="supply-form-actions"><button type="button" className="outline" disabled={busy} onClick={()=>{setStatusLot(null);setStatusReason('')}}>Hủy</button><button type="submit" className="primary" disabled={busy}>Lưu trạng thái</button></div>
         </form>
       </SupplyDialog>}
