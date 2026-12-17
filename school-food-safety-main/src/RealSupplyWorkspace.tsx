@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Boxes, ClipboardList, PackagePlus, Plus, RefreshCw, Search, ShieldCheck, Truck, X, FileText } from 'lucide-react'
 import type { ViewRole } from './lib/store'
 import {
-  getSupplyKitchens,getSupplySuppliers,getSupplyIngredients,getSupplyLots,getSupplyMovements,getSupplySchools,getSupplyFinance,getSupplyMinimums,getStockVouchers,downloadStockVoucherEvidence,returnSupplyIssue,getSupplyApprovedPlans,getSupplyIngredientRequirements,
+  getSupplyKitchens,getSupplySuppliers,getSupplyIngredients,getSupplyLots,getSupplyMovements,getSupplySchools,getSupplyFinance,getSupplyMinimums,getStockVouchers,downloadStockVoucherEvidence,returnSupplyIssue,getSupplyApprovedPlans,getSupplyIngredientRequirements,getSupplyWeeklyIngredientPlan,
   issueSupplyLot,getInventoryDisposals,createInventoryDisposal,completeInventoryDisposal,uploadInventoryDisposalEvidence,downloadInventoryDisposalEvidence,deleteInventoryDisposalEvidence,saveSupplySupplier,updateSupplySupplierStatus,changeSupplyLotStatus,moveSupplyLot,importSupplySuppliers,setSupplyMinimum,
 } from './lib/supplyApi'
 import type { SupplySupplier,SupplyLot,StockEvidenceInput,StockVoucher,InventoryDisposalInput } from './lib/supplyApi'
@@ -72,6 +72,11 @@ function traceEventLabel(event:{eventType:string;metadata:unknown}):string{
   return traceEventLabels[event.eventType]??'Sự kiện khác'
 }
 const fmt=(value:number)=>value.toLocaleString('vi-VN',{maximumFractionDigits:3})
+const serviceMonday=(date:string)=>{
+ const d=new Date(date.slice(0,10)+'T00:00:00.000Z');
+ d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));
+ return d.toISOString().slice(0,10);
+}
 const movementMeta=(metadata:unknown):Record<string,unknown> =>
   metadata&&typeof metadata==='object'&&!Array.isArray(metadata)?metadata as Record<string,unknown>:{}
 const auditNumber=(value:unknown):string =>
@@ -142,6 +147,13 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
   const vouchers=useQuery({queryKey:['supply-vouchers',activeId],queryFn:()=>getStockVouchers(activeId),enabled:!!activeId&&mode==='warehouse'})
   const approvedPlans=useQuery({queryKey:['supply-approved-plans',activeId],queryFn:()=>getSupplyApprovedPlans(activeId),enabled:!!activeId&&mode==='warehouse'&&canEdit})
   const [selectedPlanRevisionId,setSelectedPlanRevisionId]=useState('')
+  const [selectedWeek,setSelectedWeek]=useState('')
+  const planWeeks=[...new Set((approvedPlans.data??[]).map(p=>serviceMonday(p.serviceDate)))].sort().reverse()
+  const currentWeek=serviceMonday(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()))
+  const weekId=selectedWeek&&planWeeks.includes(selectedWeek)?selectedWeek:(planWeeks.find(w=>w>=currentWeek)??planWeeks[0]??'')
+  const weeklyPlan=useQuery({queryKey:['supply-weekly-plan',activeId,weekId],
+    queryFn:()=>getSupplyWeeklyIngredientPlan(activeId,weekId),
+    enabled:!!activeId&&!!weekId&&mode==='warehouse'&&canEdit})
   const planRevisionId=approvedPlans.data?.some(p=>p.revisionId===selectedPlanRevisionId)?selectedPlanRevisionId:approvedPlans.data?.[0]?.revisionId??''
   const requirements=useQuery({queryKey:['supply-plan-requirements',activeId,planRevisionId],
     queryFn:()=>getSupplyIngredientRequirements(activeId,planRevisionId),
@@ -208,6 +220,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
       qc.invalidateQueries({queryKey:['supply-disposals',activeId]}),
       qc.invalidateQueries({queryKey:['supply-plan-requirements',activeId]}),
       qc.invalidateQueries({queryKey:['supply-approved-plans',activeId]}),
+      qc.invalidateQueries({queryKey:['supply-weekly-plan',activeId]}),
       qc.invalidateQueries({queryKey:['supply-vouchers',activeId]}),
       qc.invalidateQueries({queryKey:['supervision-context']}),
     ])
@@ -539,8 +552,40 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
         <div className="supply-section-heading">
           <div><h3><ClipboardList size={18}/> Kế hoạch nguyên liệu</h3>
             <p className="muted">Theo thực đơn đã công bố và số suất được hệ thống tự chốt lúc 20:00 thứ Bảy. Dự trù không tự trừ kho.</p></div>
-          <button type="button" className="outline" onClick={()=>{void approvedPlans.refetch();void requirements.refetch()}}><RefreshCw size={15}/> Làm mới</button>
+          <button type="button" className="outline" onClick={()=>{void approvedPlans.refetch();void requirements.refetch();void weeklyPlan.refetch()}}><RefreshCw size={15}/> Làm mới</button>
         </div>
+        <div className="supply-plan-week-heading">
+          <div><strong>Tổng hợp nguyên liệu cho cả tuần</strong><small>Cộng nhu cầu mọi trường cùng Bếp phục vụ; so sánh với tồn của một kho duy nhất.</small></div>
+          <label>Tuần phục vụ
+            <select value={weekId} onChange={e=>setSelectedWeek(e.target.value)} aria-label="Chọn tuần phục vụ để tổng hợp">
+              {!planWeeks.length&&<option value="">Chưa có kế hoạch</option>}
+              {planWeeks.map(w=><option key={w} value={w}>Từ {new Date(w+'T00:00:00Z').toLocaleDateString('vi-VN',{timeZone:'UTC'})}</option>)}
+            </select>
+          </label>
+        </div>
+        {weeklyPlan.isLoading&&<p className="muted">Đang tổng hợp nguyên liệu toàn tuần theo bản chốt…</p>}
+        {weeklyPlan.isError&&<p className="error">Không thể tổng hợp kế hoạch tuần: {weeklyPlan.error.message}</p>}
+        {weeklyPlan.data&&<div className="supply-weekly-result">
+          <div className="supply-plan-kpis">
+            <div><small>Trường phục vụ</small><strong>{weeklyPlan.data.schools}</strong></div>
+            <div><small>Bữa đã chốt / công bố</small><strong>{weeklyPlan.data.lockedMeals}/{weeklyPlan.data.publishedMeals}</strong></div>
+            <div><small>Suất đã chốt</small><strong>{fmt(weeklyPlan.data.totalServings)}</strong></div>
+            <div><small>Nguyên liệu đang thiếu</small><strong className={weeklyPlan.data.items.some(row=>row.shortage>0)?'supply-plan-kpi-alert':''}>{weeklyPlan.data.items.filter(row=>row.shortage>0).length} loại</strong></div>
+          </div>
+          <div className="supply-table-scroll supply-plan-table-scroll"><table className="supply-table supply-plan-table">
+            <thead><tr><th>Nguyên liệu · Toàn tuần</th><th>Tổng cần</th><th>Đã xuất</th><th>Tồn khả dụng</th><th>Thiếu</th></tr></thead>
+            <tbody>{weeklyPlan.data.items.map(row=><tr key={row.ingredientId}>
+              <td><strong>{row.name}</strong></td>
+              <td>{fmt(row.plannedQuantity)} {row.unit}</td>
+              <td>{fmt(row.issueQuantity)} {row.unit}</td>
+              <td>{fmt(row.stockAvailable)} {row.unit}</td>
+              <td><strong className={row.shortage>0?'supply-plan-shortage':''}>{row.shortage>0?fmt(row.shortage)+' '+row.unit:'Đủ'}</strong></td>
+            </tr>)}</tbody>
+          </table></div>
+          {weeklyPlan.data.items.length===0&&<p className="muted supply-plan-empty">Chưa có nguyên liệu từ bản chốt tuần này.</p>}
+          {weeklyPlan.data.warnings.map((warning,index)=><p className="supply-plan-warning" key={index} role="note">{warning}</p>)}
+        </div>}
+        <div className="supply-plan-detail-divider">Chi tiết theo từng trường · ngày · bữa</div>
         <label className="supply-plan-selector">Chọn ngày, bữa và trường phục vụ
           <select value={planRevisionId} onChange={e=>{setSelectedPlanRevisionId(e.target.value);setIssueLot(null);setIssuePlanLink(null)}}>
             {!approvedPlans.data?.length&&<option value="">Chưa có thực đơn đã công bố</option>}
