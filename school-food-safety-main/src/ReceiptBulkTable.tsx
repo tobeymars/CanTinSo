@@ -10,9 +10,9 @@ const normalize=(text:string)=>text.normalize('NFD').replace(/[\u0300-\u036f]/g,
  .replace(/đ/gi,'d').toLocaleLowerCase('vi')
 const money=(n:number)=>n.toLocaleString('vi-VN',{maximumFractionDigits:0})+' đ'
 
-export function ReceiptBulkTable({lines,ingredients,existingLots,supplierId,lotCodes,onChange,onDelete,onAdd}:{
+export function ReceiptBulkTable({lines,ingredients,existingLots,supplierId,lotCodes,onChange,onDelete,onAdd,onBrowse}:{
  lines:ReceiptLine[];ingredients:SupplyIngredient[];existingLots:SupplyLot[];supplierId:string;lotCodes:string[];
- onChange:(key:number,patch:Partial<ReceiptLine>)=>void;onDelete:(key:number)=>void;onAdd:()=>void
+ onChange:(key:number,patch:Partial<ReceiptLine>)=>void;onDelete:(key:number)=>void;onAdd:()=>void;onBrowse:()=>void
 }){
  const [page,setPage]=useState(1)
  const [exceptionKey,setExceptionKey]=useState<number|null>(null)
@@ -130,7 +130,10 @@ export function ReceiptBulkTable({lines,ingredients,existingLots,supplierId,lotC
    </tbody>
   </table></div>
   <div className="receipt-simple__bottom">
-   <button type="button" className="outline" onClick={onAdd}><Plus size={15}/> Thêm dòng nguyên liệu</button>
+   <div className="receipt-simple__add-actions">
+    <button type="button" className="primary" onClick={onBrowse}><Search size={15}/> Chọn nguyên liệu từ các món ăn</button>
+    <button type="button" className="outline" onClick={onAdd}><Plus size={15}/> Thêm dòng nguyên liệu</button>
+   </div>
    <div className="receipt-simple__pages">
     <span>Trang {current}/{totalPages} · {matching.length} dòng</span>
     <button type="button" disabled={current===1} onClick={()=>setPage(current-1)}>Trước</button>
