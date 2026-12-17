@@ -31,7 +31,7 @@ export const saveSupplySupplier=(kitchenId:string,input:{code:string;name:string
 export type StockEvidenceInput={category:'DELIVERY_NOTE'|'LOT_PHOTO'|'INVOICE'|'QUALITY_CERTIFICATE'|'ISSUE_PHOTO'|'SCALE_PHOTO'|'RETURN_PHOTO'|'OTHER';filename:string;mimeType:string;base64:string}
 export type StockInspection={
  inspector:string;counterparty:string;location:string;documentNumber:string;actualTime:string;temperatureC:string;
- documents:'PASS'|'PENDING';packaging:'PASS'|'PENDING';sensory:'PASS'|'PENDING';transport:'PASS'|'PENDING';quantity:'PASS'|'PENDING';weighing:'PASS'|'PENDING';remarks:string;
+ documents:'PASS'|'FAIL'|'PENDING';packaging:'PASS'|'FAIL'|'PENDING';sensory:'PASS'|'FAIL'|'PENDING';transport:'PASS'|'FAIL'|'PENDING';quantity:'PASS'|'FAIL'|'PENDING';weighing:'PASS'|'FAIL'|'PENDING';remarks:string;
  approvedPlan?:{revisionId:string;ingredientId:string;dishVersionIds:string[]};
  origin?:'SUPERVISION_INTAKE';stockDeductedAtStep1?:boolean;checkEventId?:string;evidenceRef?:string;
 }
