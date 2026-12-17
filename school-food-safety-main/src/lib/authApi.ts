@@ -84,7 +84,9 @@ export async function validateSession(): Promise<AuthUser> {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!response.ok) {
-    clearSession();
+    // A temporary backend outage must not silently sign the user out.
+    // Only authentication failures invalidate the stored session.
+    if (response.status === 401 || response.status === 403) clearSession();
     throw new Error(await readError(response));
   }
   const user = normalizedUser(await response.json());
