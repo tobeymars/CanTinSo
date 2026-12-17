@@ -101,7 +101,6 @@ export function InspectionEditor({kind,menu,value,onChange}:{
             {field(dish.id,'temperature','Nhiệt độ bảo quản (°C)',{type:'number',min:'2',max:'8',step:'any'})}
             {field(dish.id,'container','Dụng cụ lưu mẫu',{placeholder:'Hộp sạch, kín nắp'})}
             {field(dish.id,'sealCode','Mã niêm phong / nhãn mẫu (tự động)')}
-            <p className="sif-guidance">Mã nhãn nội bộ do CanTinSo cấp riêng cho từng món. Dán/ghi đúng mã này trên hộp mẫu thực tế; không thay thế thao tác niêm phong.</p>
             {field(dish.id,'storedAt','Vị trí lưu mẫu',{placeholder:'Tủ mẫu, ngăn, địa điểm'})}
             {field(dish.id,'sampledBy','Người lấy / lưu mẫu')}
             {field(dish.id,'qualityNote','Ghi chú tình trạng/chất lượng mẫu')}
