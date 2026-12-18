@@ -26,20 +26,23 @@ const date = (value: string) => {
   const d = new Date(value);
   return Number.isNaN(d.getTime()) ? 'Chưa xác định' : d.toLocaleDateString('vi-VN');
 };
-export default function RealDishQrTracePage({token}:{token:string}) {
+export default function RealDishQrTracePage({token,itemId,ageGroupId}:{token?:string;itemId?:string;ageGroupId?:string}) {
   const [data, setData] = useState<PublicQr | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   useEffect(() => {
     let cancelled = false;
     setLoading(true); setError(''); setData(null);
-    fetch(`${BASE}/public/dish-qr/${encodeURIComponent(token)}`)
+    const url = itemId && ageGroupId
+      ? `${BASE}/public/menu-dish/${encodeURIComponent(itemId)}/${encodeURIComponent(ageGroupId)}`
+      : `${BASE}/public/dish-qr/${encodeURIComponent(token??'')}`;
+    fetch(url)
       .then(async response => { if (!response.ok) throw new Error('Mã QR không tồn tại hoặc không thể truy xuất.'); return response.json() as Promise<PublicQr>; })
       .then(result => { if (!cancelled) setData(result); })
       .catch(e => { if (!cancelled) setError(e instanceof Error ? e.message : 'Không thể truy xuất mã QR.'); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [token]);
+  }, [token,itemId,ageGroupId]);
   // The backend stores an immutable Annex 7 nutrition snapshot under nutrition.totals.
   // Legacy snapshots may instead contain the nutrient fields at the top level.
   const snapshot = data?.nutrition && typeof data.nutrition === 'object' && !Array.isArray(data.nutrition) ? data.nutrition : null;
@@ -85,7 +88,7 @@ export default function RealDishQrTracePage({token}:{token:string}) {
         <section className="dish-trace-panel dish-trace-section">
           <div className="dish-trace-section-heading"><span className="dish-trace-section-icon"><ClipboardList size={20}/></span><div><h2>Nguyên liệu trong công thức</h2><p>Định lượng dự kiến theo phiên bản công thức được lưu.</p></div><span className="dish-trace-total">{ingredients.length} nguyên liệu</span></div>
           {ingredients.length ? <div className="dish-trace-table-wrap"><table className="dish-trace-table"><thead><tr><th>STT</th><th>Tên nguyên liệu</th><th>Định lượng công thức</th></tr></thead><tbody>{ingredients.map((item,index) => <tr key={index}><td>{String(index + 1).padStart(2,'0')}</td><td>{item.name}</td><td><strong>{numeric(item.quantity)} {item.unit}</strong></td></tr>)}</tbody></table></div> : <div className="dish-trace-empty">Chưa có nguyên liệu được khai báo.</div>}
-          <div className="dish-trace-factor"><Info size={16}/><span>Hệ số khẩu phần theo nhóm tuổi: <strong>{numeric(data.portionFactor)}</strong>. Đây là dữ liệu công thức dự kiến, không phải khối lượng thực tế đã sử dụng.</span></div>
+          <div className="dish-trace-factor"><Info size={16}/><span>Hệ số khẩu phần theo nhóm tuổi: <strong>{numeric(data.portionFactor)}</strong>. Dữ liệu công thức dự kiến, không phải khối lượng thực tế đã sử dụng.</span></div>
         </section>
         <section className="dish-trace-panel dish-trace-section">
           <div className="dish-trace-section-heading"><span className="dish-trace-section-icon"><ShieldCheck size={20}/></span><div><h2>Thông tin dinh dưỡng</h2><p>Các chỉ số được lưu cùng phiên bản công thức.</p></div></div>
