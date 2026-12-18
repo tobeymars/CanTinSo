@@ -67,7 +67,7 @@ export default function MealDishQrHover({ itemId, ageGroupId, dishName, children
     <div className="meal-dish-qr-anchor" ref={anchor}
       tabIndex={0} aria-label={dishName + '. Rê chuột hoặc nhấn Enter để xem mã QR truy xuất'}
       onMouseEnter={open} onMouseLeave={scheduleHide}
-      onFocus={open} onBlur={event => {
+      onClick={open} onFocus={open} onBlur={event => {
         const next = event.relatedTarget as Node | null;
         if (next && (anchor.current?.contains(next) || tooltip.current?.contains(next))) return;
         scheduleHide();
