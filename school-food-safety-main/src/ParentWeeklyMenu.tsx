@@ -121,7 +121,7 @@ export default function ParentWeeklyMenu({schoolId,selectedDate,onSelectDate}:Pr
        </div>})}
       </div>
      </div>}
-    <p className="parent-weekly-footer">Phụ huynh chọn một món cho mỗi bữa của con trước <strong>20:00 thứ Bảy của tuần trước</strong> (giờ Việt Nam). CanTinSo tự động khóa đăng ký và chốt toàn bộ số suất tuần kế tiếp; không cần Bếp xác nhận thủ công.</p>
+    <p className="parent-weekly-footer">Phụ huynh chọn trước <strong>20:00 thứ Bảy</strong> (giờ Việt Nam); hệ thống tự động chốt số suất cả tuần. Bếp có thể chốt sớm hoặc để hệ thống tự chốt.</p>
    </>}
  </section>;
 }
