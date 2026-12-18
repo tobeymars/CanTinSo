@@ -102,6 +102,76 @@ export class DishQrService {
     return { revoked: result.count };
   }
 
+  /** Read-only trace of an explicitly published menu dish for its age group.
+   * The URL contains only opaque menu/age-group UUIDs: never a student,
+   * guardian, choice, inventory lot, or internal unpublished record.
+   * A public QR is not an attestation of an actual ingredient batch.
+   */
+  async publicMenuDish(revisionItemId: string, ageGroupId: string) {
+    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!uuid.test(revisionItemId) || !uuid.test(ageGroupId))
+      throw new NotFoundException('Đường dẫn truy xuất món ăn không hợp lệ.');
+    const item = await this.prisma.mealPlanRevisionItem.findUnique({
+      where: { id: revisionItemId },
+      include: {
+        portions: { select: { ageGroupId: true, portionFactor: true } },
+        revision: {
+          include: {
+            mealPlan: {
+              select: {
+                id: true, serviceDate: true, mealType: true,
+                school: { select: { name: true } },
+                kitchen: { select: { name: true } },
+              },
+            },
+            ageGroups: {
+              where: { ageGroupId },
+              include: { ageGroup: { select: { name: true, code: true } } },
+            },
+          },
+        },
+        dishVersion: {
+          include: {
+            dish: { select: { name: true } },
+            ingredients: { include: { ingredient: { select: { name: true, unit: true } } } },
+          },
+        },
+      },
+    });
+    if (!item || item.revision.status !== 'APPROVED' || !item.revision.ageGroups.length ||
+      (item.portions.length > 0 && !item.portions.some(p => p.ageGroupId === ageGroupId)))
+      throw new NotFoundException('Món ăn chưa được công bố cho nhóm tuổi này.');
+    const current = await this.prisma.mealPlanRevision.findFirst({
+      where: { mealPlanId: item.revision.mealPlanId, status: 'APPROVED',
+        ageGroups: { some: { ageGroupId } } },
+      orderBy: { revisionNo: 'desc' }, select: { id: true },
+    });
+    if (current?.id !== item.revisionId)
+      throw new NotFoundException('Phiên bản món ăn này không còn trong thực đơn hiện hành.');
+    const version = item.dishVersion;
+    const saved = version.nutritionSnapshot;
+    const complete = saved && typeof saved === 'object' && !Array.isArray(saved) &&
+      (Object.keys(saved).some(key => ['energyKcal','proteinG','energy','protein'].includes(key)) ||
+      ('totals' in saved && saved.totals !== null && typeof saved.totals === 'object' &&
+       !Array.isArray(saved.totals) && Object.keys(saved.totals).length > 0));
+    const nutrition = complete ? saved : await this.dishesService.reconstructNutritionForVersion(version.id);
+    const plan = item.revision.mealPlan;
+    const age = item.revision.ageGroups[0]!.ageGroup;
+    return {
+      state: 'ACTIVE' as const, revokeReason: null,
+      schoolName: plan.school.name, kitchenName: plan.kitchen?.name ?? 'Chưa phân công',
+      serviceDate: plan.serviceDate, mealType: plan.mealType,
+      dishName: version.dish.name, ageGroup: age.name, ageGroupCode: age.code,
+      recipe: version.recipeSnapshot, nutrition,
+      portionFactor: item.portions.find(p => p.ageGroupId === ageGroupId)?.portionFactor ?? 1,
+      ingredients: version.ingredients.map(i => ({
+        name: i.ingredient.name, quantity: i.quantity, unit: i.unitCode,
+      })),
+      issuedAt: item.revision.decidedAt ?? item.revision.createdAt,
+      note: 'Định lượng là công thức dự kiến cho nhóm tuổi, không phải kết quả cân thực tế hay truy xuất lô nguyên liệu đã sử dụng.',
+    };
+  }
+
   async publicDetail(token: string) {
     if (!/^[A-Za-z0-9_-]{32}$/.test(token)) throw new NotFoundException('Mã QR không hợp lệ.');
     const row = await this.prisma.dishQr.findUnique({ where: { publicToken: token },
