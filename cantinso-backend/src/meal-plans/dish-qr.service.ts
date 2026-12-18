@@ -161,6 +161,59 @@ export class DishQrService {
     return empty;
   }
 
+  /** Only already-public supervision statuses and published regulator records.
+   * No internal remarks, actor names, photographs or raw JSON are exposed.
+   */
+  private async publicMealSafety(schoolId: string, serviceDate: Date, mealType: string) {
+    const [record, inspections] = await Promise.all([
+      this.prisma.supervisionMeal.findUnique({
+        where: { schoolId_serviceDate_mealType: { schoolId, serviceDate, mealType } },
+        select: { checks: true, stages: true },
+      }),
+      this.prisma.publicInspectionRecord.findMany({
+        where: { schoolId, serviceDate, mealType, status: 'PUBLISHED' },
+        orderBy: { publishedAt: 'desc' },
+        take: 10,
+        select: {
+          title: true, recordNumber: true, authority: true,
+          inspectedAt: true, outcome: true, summary: true,
+        },
+      }),
+    ]);
+    const obj=(raw: unknown): Record<string, unknown> =>
+      raw !== null && typeof raw === 'object' && !Array.isArray(raw)
+        ? raw as Record<string, unknown> : {};
+    const checks = obj(record?.checks);
+    const stageRows = obj(record?.stages);
+    const checkIds = ['ingredient_receipt','processing','before_serving','food_sample'];
+    const checkNames:Record<string,string> = {
+      ingredient_receipt:'Kiểm thực bước 1',processing:'Kiểm thực bước 2',
+      before_serving:'Kiểm thực bước 3',food_sample:'Lưu mẫu thức ăn',
+    };
+    const stageNames:Record<string,string> = {
+      DISPATCHED:'Xuất bếp',ARRIVED:'Đến trường',
+      PLATED:'Ra món',READY:'Sẵn sàng phục vụ',
+    };
+    return {
+      checks: checkIds.map(id => {
+        const raw = obj(checks[id]);
+        return {
+          id, label: checkNames[id],
+          status: raw.status === 'confirmed' || raw.status === 'CONFIRMED' ? 'confirmed'
+            : raw.status === 'reported' ? 'needs_attention'
+            : raw.status === 'revision_requested' ? 'revision_requested' : 'not_reported',
+        };
+      }),
+      stages: Object.entries(stageNames).map(([id,label]) => ({
+        id,label,confirmed:obj(stageRows[id]).confirmed === true,
+      })),
+      inspections: inspections.map(row => ({
+        title: row.title, recordNumber: row.recordNumber, authority: row.authority,
+        inspectedAt: row.inspectedAt, outcome: row.outcome, summary: row.summary,
+      })),
+    };
+  }
+
   /** Read-only trace of an explicitly published menu dish for its age group.
    * The URL contains only opaque menu/age-group UUIDs: never a student,
    * guardian, choice, inventory lot, or internal unpublished record.
@@ -215,11 +268,14 @@ export class DishQrService {
        !Array.isArray(saved.totals) && Object.keys(saved.totals).length > 0));
     const nutrition = complete ? saved : await this.dishesService.reconstructNutritionForVersion(version.id);
     const plan = item.revision.mealPlan;
-    const origins = await this.issuedMealIngredientOrigins({
-      kitchenId: plan.kitchenId, schoolId: plan.schoolId,
-      serviceDate: plan.serviceDate, mealType: plan.mealType,
-      ingredientIds: version.ingredients.map(i => i.ingredientId),
-    });
+    const [origins, safety] = await Promise.all([
+      this.issuedMealIngredientOrigins({
+        kitchenId: plan.kitchenId, schoolId: plan.schoolId,
+        serviceDate: plan.serviceDate, mealType: plan.mealType,
+        ingredientIds: version.ingredients.map(i => i.ingredientId),
+      }),
+      this.publicMealSafety(plan.schoolId, plan.serviceDate, plan.mealType),
+    ]);
     const age = item.revision.ageGroups[0]!.ageGroup;
     return {
       state: 'ACTIVE' as const, revokeReason: null,
@@ -227,7 +283,7 @@ export class DishQrService {
       serviceDate: plan.serviceDate, mealType: plan.mealType,
       dishName: version.dish.name, ageGroup: age.name, ageGroupCode: age.code,
       recipe: version.recipeSnapshot, nutrition,
-      allergen: version.allergenSnapshot, recipeVersion: version.versionNo,
+      allergen: version.allergenSnapshot, recipeVersion: version.versionNo, safety,
       traceLevel: 'MEAL_ISSUE' as const,
       portionFactor: item.portions.find(p => p.ageGroupId === ageGroupId)?.portionFactor ?? 1,
       ingredients: version.ingredients.map(i => ({
@@ -260,17 +316,20 @@ export class DishQrService {
     const storedNutrition = version.nutritionSnapshot;
     const hasStoredTotals = storedNutrition && typeof storedNutrition === 'object' && !Array.isArray(storedNutrition) && (Object.keys(storedNutrition).some(key => ['energyKcal', 'proteinG', 'energy', 'protein'].includes(key)) || ('totals' in storedNutrition && storedNutrition.totals !== null && typeof storedNutrition.totals === 'object' && !Array.isArray(storedNutrition.totals) && Object.keys(storedNutrition.totals).length > 0));
     const nutrition = hasStoredTotals ? storedNutrition : await this.dishesService.reconstructNutritionForVersion(version.id);
-    const origins = await this.issuedMealIngredientOrigins({
-      kitchenId: row.kitchenId, schoolId: row.schoolId,
-      serviceDate: row.mealPlan.serviceDate, mealType: row.mealPlan.mealType,
-      ingredientIds: version.ingredients.map(i => i.ingredientId),
-    });
+    const [origins, safety] = await Promise.all([
+      this.issuedMealIngredientOrigins({
+        kitchenId: row.kitchenId, schoolId: row.schoolId,
+        serviceDate: row.mealPlan.serviceDate, mealType: row.mealPlan.mealType,
+        ingredientIds: version.ingredients.map(i => i.ingredientId),
+      }),
+      this.publicMealSafety(row.schoolId, row.mealPlan.serviceDate, row.mealPlan.mealType),
+    ]);
     return { state: valid ? 'ACTIVE' : 'REVOKED', revokeReason: row.revokeReason,
       schoolName: row.school.name, kitchenName: row.kitchen.name,
       serviceDate: row.mealPlan.serviceDate, mealType: row.mealPlan.mealType,
       dishName: version.dish.name, ageGroup: row.ageGroup.name, ageGroupCode: row.ageGroup.code,
       recipe: version.recipeSnapshot, nutrition,
-      allergen: version.allergenSnapshot, recipeVersion: version.versionNo,
+      allergen: version.allergenSnapshot, recipeVersion: version.versionNo, safety,
       traceLevel: 'MEAL_ISSUE' as const,
       portionFactor: row.revisionItem.portions.find(p => p.ageGroupId === row.ageGroupId)?.portionFactor ?? 1,
       ingredients: version.ingredients.map(i => ({
