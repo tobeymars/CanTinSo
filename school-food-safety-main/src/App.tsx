@@ -1273,6 +1273,12 @@ function Shell() {
   // Block operations by direct URL as well as hiding them from SUPER_ADMIN navigation.
   if (isSuperAdminAccount && !superAdminAllowedPath)
     return <Navigate to="/quan-ly-tai-khoan" replace />;
+  const publicDishPath = /^\\/truy-xuat-mon\\/([0-9a-f-]{36})\\/([0-9a-f-]{36})$/i.exec(location.pathname);
+  if (publicDishPath) return (
+    <Suspense fallback={<div className="loading-grid" role="status">Đang tải truy xuất món ăn…</div>}>
+      <RealDishQrTracePage itemId={publicDishPath[1]} ageGroupId={publicDishPath[2]} />
+    </Suspense>
+  );
   const portionToken = location.pathname.startsWith("/truy-xuat-suat/")
     ? decodeURIComponent(location.pathname.slice("/truy-xuat-suat/".length))
     : null;
