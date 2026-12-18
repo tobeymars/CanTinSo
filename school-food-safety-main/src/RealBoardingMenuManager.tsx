@@ -26,6 +26,16 @@ const weeklyClose=(serviceDate:string)=>{
  date.setUTCHours(13,0,0,0);
  return date.getTime();
 };
+// Persist only UI filters per account/tab. Never share selections between users.
+const filterKey=(userId:string)=>'cantinso:weekly-menu-filters:'+userId;
+const readFilters=(userId?:string)=>{
+ if(!userId||typeof window==='undefined')return {schoolId:'',ageId:''};
+ try{
+  const value=JSON.parse(sessionStorage.getItem(filterKey(userId))||'null');
+  return {schoolId:typeof value?.schoolId==='string'?value.schoolId:'',
+   ageId:typeof value?.ageId==='string'?value.ageId:''};
+ }catch{return {schoolId:'',ageId:''}}
+};
 export default function RealBoardingMenuManager({selectedDate,onSelectDate}:Props){
  const queryClient=useQueryClient();
  const user=getStoredUser(),isReceiver=user?.role==='SCHOOL_KITCHEN'&&!user.kitchenId,isKitchen=(user?.role==='CENTRAL_KITCHEN'||user?.role==='SCHOOL_KITCHEN')&&!isReceiver,isWardAdmin=user?.role==='UBND_ADMIN';
@@ -34,8 +44,19 @@ export default function RealBoardingMenuManager({selectedDate,onSelectDate}:Prop
  const [demandTab,setDemandTab]=useState<'dishes'|'ingredients'>('dishes'),[demandSearch,setDemandSearch]=useState(''),[showUnusedDishes,setShowUnusedDishes]=useState(true);
  const [historyPlan,setHistoryPlan]=useState<{id:string;date:string;meal:string;school:string}|null>(null),[historyRows,setHistoryRows]=useState<MealPlanRevisionHistory[]>([]),[historyLoading,setHistoryLoading]=useState(false),[historyError,setHistoryError]=useState('');
  const [groups,setGroups]=useState<MealAgeGroup[]>([]),[plans,setPlans]=useState<MealPlanRow[]>([]),[schools,setSchools]=useState<Array<{id:string;name:string}>>([]),[dishes,setDishes]=useState<ApprovedDishOption[]>([]);
- const [schoolId,setSchoolId]=useState(user?.schoolId??''),[ageId,setAgeId]=useState(''),[week,setWeek]=useState(add(monday(selectedDate),7)),[chosen,setChosen]=useState<Record<string,string[]>>({}),[picker,setPicker]=useState<string|null>(null),[dishQuery,setDishQuery]=useState('');
- const refresh=async(silent=false)=>{if(!silent){setLoading(true);setError('')}try{const d=await loadMealPlanWorkspace();setGroups(d.ageGroups);setPlans(d.plans);setSchools(d.schools);setDishes(d.dishes);if(!schoolId){if(user?.schoolId)setSchoolId(user.schoolId);else if(d.schools[0])setSchoolId(d.schools[0].id)}if(!ageId&&d.ageGroups[0])setAgeId(d.ageGroups[0].id)}catch(e){setError(e instanceof Error?e.message:'Không tải được dữ liệu thực đơn.')}finally{if(!silent)setLoading(false)}};
+ const [schoolId,setSchoolId]=useState(()=>readFilters(user?.id).schoolId||user?.schoolId||''),
+  [ageId,setAgeId]=useState(()=>readFilters(user?.id).ageId),
+  [week,setWeek]=useState(add(monday(selectedDate),7)),[chosen,setChosen]=useState<Record<string,string[]>>({}),[picker,setPicker]=useState<string|null>(null),[dishQuery,setDishQuery]=useState('');
+ useEffect(()=>{
+  if(!user?.id||typeof window==='undefined')return;
+  try{sessionStorage.setItem(filterKey(user.id),JSON.stringify({schoolId,ageId}))}catch{/* Storage disabled: preserve current in-memory state. */}
+ },[user?.id,schoolId,ageId]);
+ const refresh=async(silent=false)=>{if(!silent){setLoading(true);setError('')}try{const d=await loadMealPlanWorkspace();setGroups(d.ageGroups);setPlans(d.plans);setSchools(d.schools);setDishes(d.dishes);
+  // Changing the displayed week must not reset these filters. Fall back only
+  // when the previously selected school/age is no longer in the allowed list.
+  setSchoolId(prev=>d.schools.some(row=>row.id===prev)?prev:
+    (d.schools.find(row=>row.id===user?.schoolId)?.id??d.schools[0]?.id??''));
+  setAgeId(prev=>d.ageGroups.some(row=>row.id===prev)?prev:(d.ageGroups[0]?.id??''))}catch(e){setError(e instanceof Error?e.message:'Không tải được dữ liệu thực đơn.')}finally{if(!silent)setLoading(false)}};
  useEffect(()=>{void refresh()},[]);
  useEffect(()=>{const timer=setInterval(()=>void refresh(true),60_000);return ()=>clearInterval(timer)},[schoolId,ageId]);
  useEffect(()=>{
