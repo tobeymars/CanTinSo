@@ -208,6 +208,7 @@ export default function RealDishQrTracePage({token,itemId,ageGroupId}:{token?:st
          <div className="dish-trace-detailed-lot-grid">
           <div><small>Nhà cung cấp</small><strong>{lot.supplierName}</strong></div>
           <div><small>Địa chỉ nhà cung cấp</small><strong>{lot.supplierAddress||'Chưa được khai báo'}</strong></div>
+          <div><small>Nơi sản xuất / xuất xứ nguyên liệu</small><strong>Chưa có dữ liệu xác minh xuất xứ sản xuất</strong></div>
           <div><small>Ngày nhập kho</small><strong>{formatDate(lot.receivedAt)}</strong></div>
           <div><small>Hạn sử dụng</small><strong>{formatDate(lot.expiryDate)}</strong></div>
           <div><small>Đã xuất ròng cho bữa</small><strong>{formatQuantity(lot.issuedQuantity)} {lot.unit}</strong></div>
@@ -224,7 +225,7 @@ export default function RealDishQrTracePage({token,itemId,ageGroupId}:{token?:st
     <section id="trace-nutrition" className="dish-trace-panel dish-trace-detailed-section">
      <div className="dish-trace-detailed-section-head"><span className="dish-trace-detailed-section-icon"><Leaf size={20}/></span>
       <div><span className="dish-trace-detailed-eyebrow">03 · THÔNG TIN DINH DƯỠNG</span><h2>Giá trị dinh dưỡng dự kiến</h2>
-       <p>Dữ liệu tính toán theo công thức, không thay thế kết quả xét nghiệm suất ăn.</p></div>
+       <p>Dữ liệu tính theo công thức gốc{portionFactor!==1?' (chưa hiệu chỉnh các chỉ số theo hệ số nhóm tuổi)':''}; không thay thế kết quả xét nghiệm suất ăn.</p></div>
      </div>
      {snapshot?.reconstructed===true&&<p className="dish-trace-detailed-warning"><Info size={16}/> Số liệu được tính lại từ dữ liệu dinh dưỡng hiện có, không phải bản đã lưu khi công bố.</p>}
      {coverage&&coverage.complete!==true&&<p className="dish-trace-detailed-warning"><Info size={16}/> Chưa đủ dữ liệu dinh dưỡng để khẳng định tổng giá trị đầy đủ của món.</p>}
