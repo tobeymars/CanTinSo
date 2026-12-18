@@ -4,7 +4,7 @@ import { DishesModule } from '../dishes/dishes.module';
 import { MealPlansController } from './meal-plans.controller';
 import { MealPlansService } from './meal-plans.service';
 import { DishQrService } from './dish-qr.service';
-import { PublicDishQrController } from './public-dish-qr.controller';
+import { PublicDishQrController, PublicMenuDishController } from './public-dish-qr.controller';
 
-@Module({ imports: [DishesModule, NotificationsModule], controllers: [MealPlansController, PublicDishQrController], providers: [MealPlansService, DishQrService] })
+@Module({ imports: [DishesModule, NotificationsModule], controllers: [MealPlansController, PublicDishQrController, PublicMenuDishController], providers: [MealPlansService, DishQrService] })
 export class MealPlansModule {}
