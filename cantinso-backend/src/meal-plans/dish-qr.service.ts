@@ -204,9 +204,11 @@ export class DishQrService {
             : raw.status === 'revision_requested' ? 'revision_requested' : 'not_reported',
         };
       }),
-      stages: Object.entries(stageNames).map(([id,label]) => ({
-        id,label,confirmed:obj(stageRows[id]).confirmed === true,
-      })),
+      stages: Object.entries(stageNames).map(([id,label]) => {
+        const stage=obj(stageRows[id]);
+        return { id,label,confirmed:stage.confirmed === true &&
+          stage.revisionRequested !== true && stage.needsAttention !== true };
+      }),
       inspections: inspections.map(row => ({
         title: row.title, recordNumber: row.recordNumber, authority: row.authority,
         inspectedAt: row.inspectedAt, outcome: row.outcome, summary: row.summary,
