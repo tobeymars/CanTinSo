@@ -147,7 +147,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   const [checking, setChecking] = useState(true);
   const [sessionError, setSessionError] = useState('');
   const [validationAttempt, setValidationAttempt] = useState(0);
-  const isPublicTrace = location.pathname.startsWith("/truy-xuat-suat/");
+  const isPublicTrace = (location.pathname.startsWith("/truy-xuat-suat/") || location.pathname.startsWith("/truy-xuat-mon/"));
   const isParentActivation = location.pathname === "/kich-hoat-phu-huynh";
   const setRole = useUI(state => state.setRole);
   const hasWorkspace = !!user && !!workspaceByBackendRole[user.role];
