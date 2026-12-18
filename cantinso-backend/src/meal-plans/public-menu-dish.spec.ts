@@ -30,6 +30,8 @@ const base = {
 const service = (item: unknown, currentId: string | null = base.revisionId) => new DishQrService({
   mealPlanRevisionItem:{findUnique:async()=>item},
   mealPlanRevision:{findFirst:async()=>currentId?{id:currentId}:null},
+  supervisionMeal:{findUnique:async()=>null},
+  publicInspectionRecord:{findMany:async()=>[]},
 } as unknown as PrismaService, {} as DishesService);
 
 test('published menu QR reveals age-specific recipe but no student or guardian identity',async()=>{
@@ -41,6 +43,8 @@ test('published menu QR reveals age-specific recipe but no student or guardian i
   assert.equal(Number(data.ingredients[0]?.quantity),30);
   assert.deepEqual(data.ingredients[0]?.origins,[]);
   assert.ok(!('studentId' in data) && !('guardianId' in data));
+  assert.equal(data.safety.checks.length,4);
+  assert.deepEqual(data.safety.inspections,[]);
 });
 test('unpublished and mismatched age-group menu items cannot be publicly inspected',async()=>{
   await assert.rejects(service({...base,revision:{...base.revision,status:'DRAFT'}})
