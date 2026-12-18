@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { AlertCircle, CalendarDays, ChevronLeft, ChevronRight, GraduationCap, Utensils, Coffee, Cookie, CheckCircle2 } from 'lucide-react';
 import { getMyChildren } from './lib/authApi';
 import { getParentWeeklyMenu, chooseStudentMeal } from './lib/mealPlanApi';
+import MealDishQrHover from './MealDishQrHover';
 import { addDays, mondayOfWeek, weekFromMonday } from './lib/boardingMenu';
 import { compactDateLabel } from './lib/dates';
 import './ParentWeeklyMenu.css';
@@ -104,7 +105,7 @@ export default function ParentWeeklyMenu({schoolId,selectedDate,onSelectDate}:Pr
           const item=byDate.get(date)?.find(meal=>meal.mealType===type);
           return <div className={'parent-weekly-timetable-cell'+(date===selectedDate?' is-active':'')} role="cell" key={date}>
            {item?.dishes.length
-            ? <div className="parent-weekly-dish-stack"><small className="parent-weekly-deadline">Hạn chọn: {new Date(item.choiceDeadline).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'})}{item.choiceClosed?' · Đã khóa':''}</small>{item.dishes.map((dish,index)=><div className={'parent-weekly-dish-card'+(item.selectedItemId===dish.id?' is-chosen':'')} key={dish.id}>
+            ? <div className="parent-weekly-dish-stack"><small className="parent-weekly-deadline">Hạn chọn: {new Date(item.choiceDeadline).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'})}{item.choiceClosed?' · Đã khóa':''}</small>{item.dishes.map((dish,index)=><MealDishQrHover key={dish.id} itemId={item.selectedItemId===dish.id?dish.id:''} ageGroupId={menuQuery.data?.ageGroup?.id??''} dishName={dish.name}><div className={'parent-weekly-dish-card'+(item.selectedItemId===dish.id?' is-chosen':'')}>
                 <span className="parent-weekly-dish-number">{index+1}</span>
                 <span className="parent-weekly-dish-info"><strong>{dish.name}</strong><small>{item.selectedItemId===dish.id?'Đã chọn cho con':item.choiceClosed?'Đã hết hạn chọn':'Món có thể chọn'}</small></span>
                 {item.selectedItemId===dish.id
@@ -113,7 +114,7 @@ export default function ParentWeeklyMenu({schoolId,selectedDate,onSelectDate}:Pr
                    disabled={savingItem!==null} onClick={()=>void choose(item.mealPlanId,dish.id)}>
                    {savingItem===dish.id?'Đang lưu':'Chọn'}
                   </button>}
-              </div>)}</div>
+              </div></MealDishQrHover>)}</div>
             : <div className="parent-weekly-empty-meal"><span className="parent-weekly-empty-icon"><CalendarDays size={19}/></span><strong>Chưa có thực đơn</strong><small>{date===days[6]?'Cuối tuần':'Chưa nhận được lịch bữa ăn cho ngày này'}</small></div>}
           </div>;
         })}
