@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
  AlertCircle, ArrowDown, BadgeCheck, CalendarDays, ChefHat, CheckCircle2,
  ChevronDown, ClipboardCheck, ClipboardList, Clock3, FileText, Info,
- Leaf, MapPin, Package, Printer, School, ShieldAlert, ShieldCheck,
+ Leaf, Package, Printer, School, ShieldAlert, ShieldCheck,
  Truck, UtensilsCrossed, Wheat
 } from 'lucide-react';
 import './PortionQr.css';
