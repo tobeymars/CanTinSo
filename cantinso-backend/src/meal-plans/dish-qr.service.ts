@@ -22,7 +22,7 @@ export class DishQrService {
         revisions: { orderBy: { revisionNo: 'desc' }, take: 1,
           include: { ageGroups: { include: { ageGroup: true } }, items: { include: { portions: true, dishVersion: { include: {
             dish: { select: { id: true, name: true, kitchenId: true } },
-            ingredients: { include: { ingredient: { select: { name: true, unit: true } } } },
+            ingredients: { include: { ingredient: { select: { id: true, code: true, name: true, category: true, unit: true } } } },
           } } } } } } },
     });
     if (!plan) throw new NotFoundException('Không tìm thấy thực đơn thuộc phạm vi tài khoản.');
@@ -102,6 +102,65 @@ export class DishQrService {
     return { revoked: result.count };
   }
 
+  /**
+   * Stock vouchers are linked to school/day/meal, not to a particular dish.
+   * Only expose documented lots actually issued for that meal, with explicit
+   * attribution limits. Never substitute a supplier catalogue record for proof.
+   */
+  private async issuedMealIngredientOrigins(input: {
+    kitchenId: string | null; schoolId: string; serviceDate: Date;
+    mealType: string; ingredientIds: string[];
+  }) {
+    const empty = new Map<string, Array<{
+      lotCode: string; supplierName: string; supplierAddress: string | null;
+      receivedAt: Date; expiryDate: Date | null; receiptNumber: string | null;
+      invoiceNumber: string | null; issuedQuantity: number; unit: string;
+      voucherNumbers: string[];
+    }>>();
+    if (!input.kitchenId || !input.ingredientIds.length) return empty;
+    const vouchers = await this.prisma.stockVoucher.findMany({
+      where: {
+        kitchenId: input.kitchenId, schoolId: input.schoolId,
+        serviceDate: input.serviceDate, mealType: input.mealType,
+        status: 'POSTED', kind: { in: ['ISSUE', 'RETURN'] }, lotId: { not: null },
+      },
+      select: { lotId: true, kind: true, quantity: true, number: true },
+    });
+    const lotIds = [...new Set(vouchers.map(v => v.lotId).filter((id): id is string => !!id))];
+    if (!lotIds.length) return empty;
+    const lots = await this.prisma.inventoryLot.findMany({
+      where: { id: { in: lotIds }, kitchenId: input.kitchenId,
+        ingredientId: { in: input.ingredientIds } },
+      select: {
+        id: true, ingredientId: true, lotCode: true, unit: true,
+        receivedAt: true, expiryDate: true,
+        supplier: { select: { name: true, address: true } },
+        purchaseReceiptLines: {
+          take: 1,
+          select: { receipt: { select: { number: true, invoiceNumber: true } } },
+        },
+      },
+    });
+    for (const lot of lots) {
+      const movements = vouchers.filter(v => v.lotId === lot.id);
+      const net = movements.reduce((sum,v) =>
+        sum + (v.kind === 'RETURN' ? -1 : 1) * Number(v.quantity ?? 0), 0);
+      if (net <= 0) continue;
+      const existing = empty.get(lot.ingredientId) ?? [];
+      existing.push({
+        lotCode: lot.lotCode, supplierName: lot.supplier.name,
+        supplierAddress: lot.supplier.address,
+        receivedAt: lot.receivedAt, expiryDate: lot.expiryDate,
+        receiptNumber: lot.purchaseReceiptLines[0]?.receipt.number ?? null,
+        invoiceNumber: lot.purchaseReceiptLines[0]?.receipt.invoiceNumber ?? null,
+        issuedQuantity: Math.round(net * 1000) / 1000, unit: lot.unit,
+        voucherNumbers: movements.filter(v => v.kind === 'ISSUE').map(v => v.number),
+      });
+      empty.set(lot.ingredientId, existing);
+    }
+    return empty;
+  }
+
   /** Read-only trace of an explicitly published menu dish for its age group.
    * The URL contains only opaque menu/age-group UUIDs: never a student,
    * guardian, choice, inventory lot, or internal unpublished record.
@@ -119,7 +178,7 @@ export class DishQrService {
           include: {
             mealPlan: {
               select: {
-                id: true, serviceDate: true, mealType: true,
+                id: true, schoolId: true, kitchenId: true, serviceDate: true, mealType: true,
                 school: { select: { name: true } },
                 kitchen: { select: { name: true } },
               },
@@ -156,6 +215,11 @@ export class DishQrService {
        !Array.isArray(saved.totals) && Object.keys(saved.totals).length > 0));
     const nutrition = complete ? saved : await this.dishesService.reconstructNutritionForVersion(version.id);
     const plan = item.revision.mealPlan;
+    const origins = await this.issuedMealIngredientOrigins({
+      kitchenId: plan.kitchenId, schoolId: plan.schoolId,
+      serviceDate: plan.serviceDate, mealType: plan.mealType,
+      ingredientIds: version.ingredients.map(i => i.ingredientId),
+    });
     const age = item.revision.ageGroups[0]!.ageGroup;
     return {
       state: 'ACTIVE' as const, revokeReason: null,
@@ -163,12 +227,17 @@ export class DishQrService {
       serviceDate: plan.serviceDate, mealType: plan.mealType,
       dishName: version.dish.name, ageGroup: age.name, ageGroupCode: age.code,
       recipe: version.recipeSnapshot, nutrition,
+      allergen: version.allergenSnapshot, recipeVersion: version.versionNo,
+      traceLevel: 'MEAL_ISSUE' as const,
       portionFactor: item.portions.find(p => p.ageGroupId === ageGroupId)?.portionFactor ?? 1,
       ingredients: version.ingredients.map(i => ({
-        name: i.ingredient.name, quantity: i.quantity, unit: i.unitCode,
+        code: i.ingredient.code, name: i.ingredient.name,
+        category: i.ingredient.category, quantity: i.quantity, unit: i.unitCode,
+        preparationNote: i.preparationNote,
+        origins: origins.get(i.ingredientId) ?? [],
       })),
       issuedAt: item.revision.decidedAt ?? item.revision.createdAt,
-      note: 'Định lượng là công thức dự kiến cho nhóm tuổi, không phải kết quả cân thực tế hay truy xuất lô nguyên liệu đã sử dụng.',
+      note: 'Lô và nhà cung cấp (nếu có) được đối chiếu theo phiếu xuất của cả bữa ăn, chưa xác nhận lô cụ thể đã dùng trong riêng món này. Định lượng là công thức dự kiến, không phải kết quả cân thực tế.',
     };
   }
 
