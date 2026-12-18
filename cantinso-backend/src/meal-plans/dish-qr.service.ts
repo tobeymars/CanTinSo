@@ -248,7 +248,7 @@ export class DishQrService {
         mealPlan: { select: { serviceDate: true, mealType: true } },
         ageGroup: { select: { name: true, code: true } },
         revisionItem: { include: { dishVersion: { include: { dish: { select: { name: true } },
-          ingredients: { include: { ingredient: { select: { name: true, unit: true } } } } } },
+          ingredients: { include: { ingredient: { select: { id: true, code: true, name: true, category: true, unit: true } } } } } },
           portions: true } } },
     });
     if (!row) throw new NotFoundException('Không tìm thấy mã QR.');
