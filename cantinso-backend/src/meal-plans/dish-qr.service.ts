@@ -192,7 +192,7 @@ export class DishQrService {
         dishVersion: {
           include: {
             dish: { select: { name: true } },
-            ingredients: { include: { ingredient: { select: { name: true, unit: true } } } },
+            ingredients: { include: { ingredient: { select: { id: true, code: true, name: true, category: true, unit: true } } } },
           },
         },
       },
@@ -260,13 +260,25 @@ export class DishQrService {
     const storedNutrition = version.nutritionSnapshot;
     const hasStoredTotals = storedNutrition && typeof storedNutrition === 'object' && !Array.isArray(storedNutrition) && (Object.keys(storedNutrition).some(key => ['energyKcal', 'proteinG', 'energy', 'protein'].includes(key)) || ('totals' in storedNutrition && storedNutrition.totals !== null && typeof storedNutrition.totals === 'object' && !Array.isArray(storedNutrition.totals) && Object.keys(storedNutrition.totals).length > 0));
     const nutrition = hasStoredTotals ? storedNutrition : await this.dishesService.reconstructNutritionForVersion(version.id);
+    const origins = await this.issuedMealIngredientOrigins({
+      kitchenId: row.kitchenId, schoolId: row.schoolId,
+      serviceDate: row.mealPlan.serviceDate, mealType: row.mealPlan.mealType,
+      ingredientIds: version.ingredients.map(i => i.ingredientId),
+    });
     return { state: valid ? 'ACTIVE' : 'REVOKED', revokeReason: row.revokeReason,
       schoolName: row.school.name, kitchenName: row.kitchen.name,
       serviceDate: row.mealPlan.serviceDate, mealType: row.mealPlan.mealType,
       dishName: version.dish.name, ageGroup: row.ageGroup.name, ageGroupCode: row.ageGroup.code,
       recipe: version.recipeSnapshot, nutrition,
+      allergen: version.allergenSnapshot, recipeVersion: version.versionNo,
+      traceLevel: 'MEAL_ISSUE' as const,
       portionFactor: row.revisionItem.portions.find(p => p.ageGroupId === row.ageGroupId)?.portionFactor ?? 1,
-      ingredients: version.ingredients.map(i => ({ name: i.ingredient.name, quantity: i.quantity, unit: i.unitCode })),
-      issuedAt: row.issuedAt, note: 'Thông tin nguyên liệu là công thức dự kiến, chưa xác nhận lô nguyên liệu hoặc nhật ký chế biến.' };
+      ingredients: version.ingredients.map(i => ({
+        code: i.ingredient.code, name: i.ingredient.name,
+        category: i.ingredient.category, quantity: i.quantity, unit: i.unitCode,
+        preparationNote: i.preparationNote,
+        origins: origins.get(i.ingredientId) ?? [],
+      })),
+      issuedAt: row.issuedAt, note: 'Nguồn gốc lô nguyên liệu (nếu có) dựa trên phiếu xuất theo bữa, chưa chứng minh lô đó đã được dùng cho riêng món này. Định lượng dựa trên công thức, không phải cân thực tế.' };
   }
 }
