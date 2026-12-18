@@ -113,3 +113,25 @@
 @media(max-width:620px){.dish-trace-detailed{padding:0 10px 25px}.dish-trace-detailed-hero{padding:22px 18px}.dish-trace-detailed .dish-trace-detailed-section{padding:19px 16px}.dish-trace-detailed-quick,.dish-trace-detailed-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.dish-trace-detailed-nav{gap:5px}.dish-trace-detailed-nav a{flex:1;justify-content:center;padding:9px 8px;font-size:11px}.dish-trace-detailed-nutrients{grid-template-columns:repeat(2,minmax(0,1fr))}.dish-trace-detailed-fields,.dish-trace-detailed-allergens,.dish-trace-detailed-lot-grid{grid-template-columns:1fr}.dish-trace-detailed-status-list>div{align-items:flex-start;flex-wrap:wrap}.dish-trace-detailed-status-list b{margin-left:31px}.dish-trace-detailed-reference{grid-template-columns:1fr}}
 @media(max-width:410px){.dish-trace-detailed-quick,.dish-trace-detailed-metrics{grid-template-columns:1fr}.dish-trace-detailed-nav a{flex-basis:40%}.dish-trace-detailed-hero h1{font-size:26px}}
 @media print{.dish-trace-detailed{background:#fff;padding:0}.dish-trace-detailed .dish-trace-header{padding:8px 0}.dish-trace-print,.dish-trace-detailed-nav{display:none!important}.dish-trace-detailed .dish-trace-detailed-section,.dish-trace-detailed-hero{box-shadow:none;break-inside:avoid}.dish-trace-detailed-lot-grid{display:grid}.dish-trace-detailed-lot:not([open]) .dish-trace-detailed-lot-grid{display:grid}.dish-trace-detailed-origin,.dish-trace-detailed-nutrients>div{break-inside:avoid}}
+
+
+.dish-trace-detailed-safety{display:grid;gap:12px;margin-top:20px;padding:18px;border:1px solid var(--trace-line);border-radius:11px;background:#fbfcff}
+.dish-trace-detailed-safety h3{display:flex;align-items:center;gap:8px;color:#1c4776;font-size:13px;font-weight:850;margin:3px 0}
+.dish-trace-detailed-safety h3:not(:first-child){margin-top:12px}
+.dish-trace-detailed-safety h3 svg{color:var(--trace-blue)}
+.dish-trace-detailed-safety-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.dish-trace-detailed-safety-grid>div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px;border-radius:9px;border:1px solid var(--trace-line);background:white}
+.dish-trace-detailed-safety-grid strong{font-size:11px}
+.dish-trace-detailed-safety-grid span{font-size:10px;font-weight:750;color:#7a8897}
+.dish-trace-detailed-safety-grid span.is-confirmed{color:#187350}
+.dish-trace-detailed-safety-grid span.is-attention{color:#b35329}
+.dish-trace-detailed-stage-list{display:flex;gap:8px;flex-wrap:wrap}
+.dish-trace-detailed-stage-list span{display:inline-flex;align-items:center;gap:6px;border-radius:8px;background:white;border:1px solid var(--trace-line);padding:9px 11px;font-size:11px;color:#5c7591;font-weight:650}
+.dish-trace-detailed-stage-list svg{color:#20795b}
+.dish-trace-detailed-inspections{display:grid;gap:8px}
+.dish-trace-detailed-inspections>div{display:grid;gap:6px;padding:13px;border:1px solid var(--trace-line);border-radius:9px;background:white}
+.dish-trace-detailed-inspections strong{font-size:12px;color:#174c7c}
+.dish-trace-detailed-inspections small{font-size:10px;color:var(--trace-muted)}
+.dish-trace-detailed-inspections span{font-size:11px;font-weight:750}
+.dish-trace-detailed-inspections p{font-size:11px;line-height:1.6;margin:0}
+@media(max-width:640px){.dish-trace-detailed-safety{padding:13px}.dish-trace-detailed-safety-grid{grid-template-columns:1fr}}
