@@ -92,6 +92,8 @@ jobs:
         run: npm run test:supervision-dispatch
       - name: Validate Vietnam serving-choice cutoff policy
         run: npx tsx --test src/meal-plans/meal-serving-cutoff.spec.ts src/meal-plans/meal-auto-lock.spec.ts
+      - name: Validate safe public QR access to published menu dishes
+        run: npx tsx --test src/meal-plans/public-menu-dish.spec.ts
       - name: Validate approved meal-plan warehouse forecasts
         run: npm run test:stock-forecast
       - name: Validate school versus central kitchen inventory boundaries
