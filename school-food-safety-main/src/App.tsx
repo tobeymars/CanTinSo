@@ -1270,15 +1270,17 @@ function Shell() {
       );
     }
   }, [data, query.isLoading, reducedMotion]);
-  // Block operations by direct URL as well as hiding them from SUPER_ADMIN navigation.
-  if (isSuperAdminAccount && !superAdminAllowedPath)
-    return <Navigate to="/quan-ly-tai-khoan" replace />;
+  // Public QR links remain accessible even when a privileged account
+  // is cached in this browser; the page itself exposes only published data.
   const publicDishPath = /^\/truy-xuat-mon\/([0-9a-f-]{36})\/([0-9a-f-]{36})$/i.exec(location.pathname);
   if (publicDishPath) return (
     <Suspense fallback={<div className="loading-grid" role="status">Đang tải truy xuất món ăn…</div>}>
       <RealDishQrTracePage itemId={publicDishPath[1]} ageGroupId={publicDishPath[2]} />
     </Suspense>
   );
+  // Block operations by direct URL as well as hiding them from SUPER_ADMIN navigation.
+  if (isSuperAdminAccount && !superAdminAllowedPath && !location.pathname.startsWith("/truy-xuat-suat/"))
+    return <Navigate to="/quan-ly-tai-khoan" replace />;
   const portionToken = location.pathname.startsWith("/truy-xuat-suat/")
     ? decodeURIComponent(location.pathname.slice("/truy-xuat-suat/".length))
     : null;
