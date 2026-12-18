@@ -30,6 +30,11 @@ type PublicQr = {
  allergen?:unknown;
  recipeVersion?:number;
  traceLevel?:'MEAL_ISSUE';
+ safety?:{
+  checks:Array<{id:string;label:string;status:'confirmed'|'needs_attention'|'revision_requested'|'not_reported'}>;
+  stages:Array<{id:string;label:string;confirmed:boolean}>;
+  inspections:Array<{title:string;recordNumber:string|null;authority:string|null;inspectedAt:string;outcome:string|null;summary:string|null}>;
+ };
  portionFactor:number|string;
  ingredients:Ingredient[];
  issuedAt:string; note:string;
@@ -258,8 +263,32 @@ export default function RealDishQrTracePage({token,itemId,ageGroupId}:{token?:st
       <div><CheckCircle2 size={19}/><span><strong>Thực đơn và công thức</strong><small>Đã có dữ liệu thực đơn công bố và phiên bản công thức.</small></span><b>Có dữ liệu</b></div>
       <div><Package size={19}/><span><strong>Phiếu xuất nguyên liệu theo bữa</strong><small>{distinctLots.size?'Có lô đã xuất được liên kết với bữa ăn.':'Chưa tìm thấy phiếu xuất lô trong kho được phân công.'}</small></span><b>{distinctLots.size?'Có chứng từ':'Chưa ghi nhận'}</b></div>
       <div><ShieldAlert size={19}/><span><strong>Xác nhận nguyên liệu đã dùng cho riêng món</strong><small>Hiện chưa có quan hệ phân bổ lô xuất kho đến từng món thực tế.</small></span><b>Chưa xác minh</b></div>
-      <div><ClipboardCheck size={19}/><span><strong>Biên bản kiểm thực và lưu mẫu</strong><small>Trang QR này chưa có kết nối chứng từ kiểm thực/lưu mẫu đủ để đối chiếu từng món.</small></span><b>Chưa đối chiếu</b></div>
+      <div><ClipboardCheck size={19}/><span><strong>Biên bản kiểm thực và lưu mẫu theo bữa</strong><small>Trạng thái được ghi nhận theo hồ sơ giám sát của đúng trường, ngày và bữa; không phải xác nhận sử dụng lô cho riêng món.</small></span><b>{data.safety?.checks.some(row=>row.status==='confirmed')?'Có hồ sơ':'Chưa ghi nhận'}</b></div>
      </div>
+     {data.safety&&<div className="dish-trace-detailed-safety">
+      <h3><ClipboardCheck size={17}/> Kiểm thực và lưu mẫu theo bữa</h3>
+      <div className="dish-trace-detailed-safety-grid">
+       {data.safety.checks.map(check=><div key={check.id}><strong>{check.label}</strong>
+        <span className={check.status==='confirmed'?'is-confirmed':check.status==='needs_attention'?'is-attention':''}>
+         {check.status==='confirmed'?'Đã ghi nhận đạt':
+          check.status==='needs_attention'?'Có vấn đề cần xử lý':
+          check.status==='revision_requested'?'Đang điều chỉnh hồ sơ':'Chưa có hồ sơ'}
+        </span></div>)}
+      </div>
+      <h3><Truck size={17}/> Tiến trình phục vụ</h3>
+      <div className="dish-trace-detailed-stage-list">{data.safety.stages.map(stage=><span key={stage.id}>
+       {stage.confirmed?<CheckCircle2 size={14}/>:<Clock3 size={14}/>}
+       {stage.label} · {stage.confirmed?'Đã xác nhận':'Chưa xác nhận'}
+      </span>)}</div>
+      <h3><FileText size={17}/> Biên bản kiểm tra được công bố</h3>
+      {data.safety.inspections.length?<div className="dish-trace-detailed-inspections">
+       {data.safety.inspections.map((inspection,index)=><div key={inspection.recordNumber??index}>
+        <strong>{inspection.title}</strong><small>{inspection.recordNumber||'Chưa có số biên bản'} · {inspection.authority||'Chưa rõ cơ quan'} · {formatDate(inspection.inspectedAt)}</small>
+        {inspection.outcome&&<span>Kết quả: {inspection.outcome}</span>}
+        {inspection.summary&&<p>{inspection.summary}</p>}
+       </div>)}
+      </div>:<p className="dish-trace-detailed-empty">Chưa có biên bản kiểm tra của cơ quan có thẩm quyền được công bố cho bữa ăn này.</p>}
+     </div>}
      <div className="dish-trace-detailed-reference"><div><small>Phiên bản công thức</small><strong>{data.recipeVersion?'v'+data.recipeVersion:'Chưa ghi nhận'}</strong></div>
       <div><small>Ngày công bố / phát hành</small><strong>{formatDate(data.issuedAt)}</strong></div>
       <div><small>Trạng thái QR</small><strong>{data.state==='ACTIVE'?'Đang có hiệu lực':'Đã thu hồi'}</strong></div>
