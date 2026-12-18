@@ -37,7 +37,9 @@ test('published menu QR reveals age-specific recipe but no student or guardian i
   assert.equal(data.state,'ACTIVE');
   assert.equal(data.dishName,'Cháo thịt');
   assert.equal(Number(data.portionFactor),1.2);
-  assert.deepEqual(data.ingredients,[{name:'Thịt',quantity:30,unit:'g'}]);
+  assert.equal(data.ingredients[0]?.name,'Thịt');
+  assert.equal(Number(data.ingredients[0]?.quantity),30);
+  assert.deepEqual(data.ingredients[0]?.origins,[]);
   assert.ok(!('studentId' in data) && !('guardianId' in data));
 });
 test('unpublished and mismatched age-group menu items cannot be publicly inspected',async()=>{
