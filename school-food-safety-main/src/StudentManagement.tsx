@@ -712,7 +712,6 @@ export default function StudentManagement() {
               <div className="student-list-title">
                 <div>
                   <h2>Face ID</h2>
-                  <p>Trạng thái dữ liệu khuôn mặt DEMO</p>
                 </div>
                 <ScanFace size={22} />
               </div>
