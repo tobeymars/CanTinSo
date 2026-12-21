@@ -296,8 +296,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
     },'Đã nhập hoàn nguyên liệu chưa sử dụng, ghi chứng từ và tăng tồn đúng một lần.')
   }
   const filteredSuppliers=(suppliers.data??[]).filter(item=>{const query=supplierSearch.toLocaleLowerCase('vi');return (item.code+' '+item.name+' '+(item.phone??'')).toLocaleLowerCase('vi').includes(query)&&(!supplierDebtOnly||(finance.data?.suppliers.find(row=>row.id===item.id)?.debt??0)>0)})
-  const supplierPages=Math.max(1,Math.ceil(filteredSuppliers.length/10))
-  const visibleSuppliers=filteredSuppliers.slice((Math.min(supplierPage,supplierPages)-1)*10,Math.min(supplierPage,supplierPages)*10)
+  const visibleSuppliers=filteredSuppliers.slice(0,supplierPage*50)
   // Highlight actionable, expired stock first; empty lots remain visually secondary.
   const lotVisualState=(lot:SupplyLot)=>{
     if(lot.remainingQty<=0||lot.status==='DEPLETED')return 'depleted' as const
@@ -426,7 +425,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
           <span className="supply-supplier-result-count" role="status"><strong>{filteredSuppliers.length}</strong><span>nhà cung cấp</span></span>
         </div>
         {suppliers.data?.length===0&&<p className="muted">Chưa có nhà cung cấp. Chọn “Thêm nhà cung cấp” để bắt đầu.</p>}
-        <div className="supply-table-scroll"><table className="supply-table supply-table--suppliers">
+        <div className="supply-table-scroll supply-list-continuous" role="region" aria-label="Danh sách nhà cung cấp" tabIndex={0} onScroll={event=>{const el=event.currentTarget;if(el.scrollTop+el.clientHeight>=el.scrollHeight-130&&visibleSuppliers.length<filteredSuppliers.length)setSupplierPage(n=>n+1);}}><table className="supply-table supply-table--suppliers">
           <thead><tr><th>Mã</th><th>Tên nhà cung cấp</th><th>Liên hệ</th><th>Trạng thái</th><th>Còn phải trả</th><th>Chức năng</th></tr></thead>
           <tbody>{visibleSuppliers.map(item=><tr key={item.id}>
             <td><span className="supply-supplier-code">{item.code}</span></td>
@@ -443,14 +442,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
             </div></td>
           </tr>)}</tbody>
         </table></div>
-        <nav className="management-pagination supply-supplier-pagination" aria-label="Phân trang nhà cung cấp">
-          <span className="supply-supplier-pagination__summary">Hiển thị <strong>{filteredSuppliers.length===0?0:(Math.min(supplierPage,supplierPages)-1)*10+1}–{Math.min(Math.min(supplierPage,supplierPages)*10,filteredSuppliers.length)}</strong> trong <strong>{filteredSuppliers.length}</strong> nhà cung cấp</span>
-          <div className="supply-supplier-pagination__controls">
-            <button type="button" className="outline" aria-label="Trang trước" disabled={supplierPage<=1} onClick={()=>setSupplierPage(page=>Math.max(1,page-1))}>Trước</button>
-            <span className="supply-supplier-pagination__page" aria-live="polite">Trang <strong>{Math.min(supplierPage,supplierPages)}</strong> / {supplierPages}</span>
-            <button type="button" className="outline" aria-label="Trang sau" disabled={supplierPage>=supplierPages} onClick={()=>setSupplierPage(page=>Math.min(supplierPages,page+1))}>Sau</button>
-          </div>
-        </nav>
+        <p className="supply-list-count" role="status">Hiển thị {visibleSuppliers.length}/{filteredSuppliers.length} nhà cung cấp{visibleSuppliers.length<filteredSuppliers.length?" · Cuộn để xem thêm":""}</p>
       </div>
       {vendorDialogOpen&&canEdit&&<SupplyDialog title={editingVendor?'Sửa thông tin nhà cung cấp':'Thêm nhà cung cấp'} eyebrow="DANH MỤC NHÀ CUNG CẤP"
         description="Thông tin được lưu cho bếp đang quản lý. Giấy tờ pháp lý được đính kèm trong Hồ sơ nhà cung cấp."
