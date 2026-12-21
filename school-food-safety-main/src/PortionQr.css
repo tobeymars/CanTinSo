@@ -456,3 +456,6 @@
 @media(max-width:650px){
   .real-qr-workspace .real-qr-revoke-controls{grid-template-columns:1fr}
 }
+
+/* Continuous list viewport */
+.real-qr-continuous{max-height:min(700px,75vh);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;padding:3px 6px 10px 2px}.real-qr-scroll-count{padding:12px 3px;font-size:12px;text-align:right;color:var(--muted,#64748b)}@media print{.real-qr-continuous{max-height:none!important;overflow:visible!important}}@media(max-width:650px){.real-qr-continuous{max-height:min(600px,72vh)}}
