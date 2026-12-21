@@ -213,11 +213,12 @@ export const unlinkGuardian=(linkId:string)=>
 export type WardReportRow = {
   id:string;schoolId:string;schoolName:string;
   mode:"CENTRAL_KITCHEN"|"ON_SITE"|"UNKNOWN";
-  mealType:string|null;plannedServings:number|null;
+  mealType:string|null;registeredServings:number|null;lockedServings:number|null;actualServings:number|null;plannedServings:number|null;
   status:string;menuStatus:string;revisionNo:number|null;
 };
 export type WardDailyReport = {
   date:string;schoolsCount:number;feedbackCount:number;
+  registeredServings:number;lockedServings:number;actualServings:number;
   plannedServings:number;mealsInProgress:number;
   rows:WardReportRow[];
 };
@@ -260,12 +261,14 @@ export const getWardReportInsights=(params:{
 /** Real, school-scoped BGH daily report. Backend determines school from JWT. */
 export type SchoolDailyReportRow = {
   id:string;schoolId:string;schoolName:string;mealType:string;
+  registeredServings:number;lockedServings:number|null;actualServings:number|null;
   plannedServings:number|null;servingLocked:boolean;
   menuStatus:string;revisionNo:number|null;status:string;
 };
 export type SchoolDailyReport = {
   date:string;schoolId:string;schoolName:string;feedbackCount:number;
   mealsCount:number;approvedMeals:number;plannedServings:number;
+  registeredServings:number;lockedServings:number;actualServings:number;
   mealsInProgress:number;readyMeals:number;rows:SchoolDailyReportRow[];
 };
 export const getSchoolDailyReport=(date:string)=>
