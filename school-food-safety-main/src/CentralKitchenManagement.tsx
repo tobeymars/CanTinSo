@@ -156,7 +156,7 @@ export default function CentralKitchenManagement() {
     {notice && <div className="um-notice" role="status">{notice}<button onClick={()=>setNotice("")}>×</button></div>}
     {error && !showForm && <div className="um-error" role="alert">{error}</div>}
     <div className="um-toolbar"><label><Search size={17}/><input value={keyword} onChange={e=>setKeyword(e.target.value)} placeholder="Tìm theo mã bếp, tên bếp..."/></label><button className="um-secondary" onClick={()=>void load()} disabled={loading}><RefreshCw size={15}/> Làm mới</button></div>
-    {loading ? <div className="um-empty">Đang tải danh sách bếp trung tâm...</div> : filtered.length===0 ? <div className="um-empty">Chưa có bếp trung tâm nào.</div> : <div className="um-table-wrap"><table className="um-table">
+    {loading ? <div className="um-empty">Đang tải danh sách bếp trung tâm...</div> : filtered.length===0 ? <div className="um-empty">Chưa có bếp trung tâm nào.</div> : <div className="um-table-wrap um-kitchens-continuous" tabIndex={0} role="region" aria-label="Danh sách bếp trung tâm"><table className="um-table">
       <thead><tr><th>Bếp trung tâm</th><th>Trường được phục vụ</th><th>Tài khoản quản trị</th><th>Trạng thái</th></tr></thead>
       <tbody>{filtered.map(k=><tr key={k.id}>
         <td><strong>{k.name}</strong><small>{k.code} · {k.contactName}{k.phone ? ` · ${k.phone}` : ""}</small></td>
