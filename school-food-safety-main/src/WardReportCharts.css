@@ -105,3 +105,43 @@
  .ward-chart-timeline-row{grid-template-columns:75px minmax(60px,1fr);gap:8px}
  .ward-chart-timeline-total{grid-column:2;justify-self:end}
 }
+
+
+/* Timeline typography & responsive alignment: never squeeze labels against bars. */
+.ward-chart-card--timeline{min-width:0}
+.ward-chart-card--timeline .ward-chart-card-heading{min-width:0}
+.ward-chart-card--timeline .ward-chart-card-heading h4{font-size:14px;line-height:1.5;overflow-wrap:break-word}
+.ward-chart-card--timeline .ward-chart-card-heading p{font-size:12px;line-height:1.65;max-width:100%;overflow-wrap:break-word}
+.ward-chart-card--timeline .ward-chart-timeline-summary{gap:12px;margin:18px 0 6px}
+.ward-chart-card--timeline .ward-chart-timeline-summary>div{justify-content:center;gap:6px;min-height:80px;padding:13px 14px}
+.ward-chart-card--timeline .ward-chart-timeline-summary strong{font-size:22px;line-height:1.2}
+.ward-chart-card--timeline .ward-chart-timeline-summary span{font-size:12px;line-height:1.45;white-space:normal;overflow-wrap:break-word}
+.ward-chart-card--timeline .ward-chart-legend{gap:10px 16px}
+.ward-chart-card--timeline .ward-chart-legend>span{font-size:11px;line-height:1.5}
+.ward-chart-card--timeline .ward-chart-timeline{min-width:0}
+.ward-chart-card--timeline .ward-chart-timeline-row{
+  grid-template-columns:minmax(112px,142px) minmax(80px,1fr) minmax(96px,110px);
+  column-gap:14px;row-gap:6px;min-height:69px;padding:12px 0;
+}
+.ward-chart-card--timeline .ward-chart-timeline-date{gap:5px}
+.ward-chart-card--timeline .ward-chart-timeline-date strong{font-size:12px;line-height:1.4}
+.ward-chart-card--timeline .ward-chart-timeline-date small{display:block;font-size:11px;line-height:1.45;white-space:normal;overflow-wrap:break-word}
+.ward-chart-card--timeline .ward-chart-timeline-track{min-width:0;align-self:center}
+.ward-chart-card--timeline .ward-chart-timeline-total{min-width:0;font-size:11px;line-height:1.4;text-align:right;white-space:normal;overflow-wrap:break-word}
+.ward-chart-card--timeline .ward-chart-timeline-note{font-size:11px;line-height:1.65}
+@media(max-width:640px){
+  .ward-chart-card--timeline .ward-chart-timeline-row{
+    grid-template-columns:minmax(98px,124px) minmax(0,1fr);
+    column-gap:10px;row-gap:7px;padding:13px 0;
+  }
+  .ward-chart-card--timeline .ward-chart-timeline-total{
+    grid-column:2;justify-self:end;text-align:right;
+  }
+  .ward-chart-card--timeline .ward-chart-timeline-summary{gap:8px}
+  .ward-chart-card--timeline .ward-chart-timeline-summary>div{padding:11px 9px;min-height:76px}
+  .ward-chart-card--timeline .ward-chart-timeline-summary span{font-size:11px}
+}
+@media(max-width:380px){
+  .ward-chart-card--timeline .ward-chart-timeline-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ward-chart-card--timeline .ward-chart-timeline-summary>div:last-child{grid-column:1/-1}
+}
