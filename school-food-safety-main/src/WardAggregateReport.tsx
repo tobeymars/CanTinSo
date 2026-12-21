@@ -183,7 +183,8 @@ export default function WardAggregateReport({overview=false}:{overview?:boolean}
           <div><dt>Bữa ăn</dt><dd>{mealLabels[detail.mealType??'']??'Chưa có bữa được duyệt'}</dd></div>
           <div><dt>Suất đăng ký</dt><dd>{detail.registeredServings===null?'Chưa có dữ liệu':fmt(detail.registeredServings)}</dd></div>
           <div><dt>Suất đã chốt</dt><dd>{detail.lockedServings===null?'Chưa chốt':fmt(detail.lockedServings)}</dd></div>
-          <div><dt>Suất thực tế</dt><dd>{detail.actualServings===null?'Chưa ghi nhận':fmt(detail.actualServings)}</dd></div>
+          <div><dt>Suất thực tế (Ra món)</dt><dd>{detail.actualServings===null?'Chưa ghi nhận':fmt(detail.actualServings)}</dd></div>
+          <div><dt>Chênh lệch (thực tế - đã chốt)</dt><dd>{detail.actualServings!==null&&detail.lockedServings!==null?fmt(detail.actualServings-detail.lockedServings):'Chưa đủ dữ liệu'}</dd></div>
           <div><dt>Trạng thái</dt><dd>{statusLabels[detail.status]??'Chưa xác định'}</dd></div>
           <div><dt>Thực đơn</dt><dd>{detail.menuStatus==='APPROVED'?'Đã duyệt':'Chưa có thực đơn được duyệt'}</dd></div>
           <div><dt>Phiên bản</dt><dd>{detail.revisionNo??'—'}</dd></div>
