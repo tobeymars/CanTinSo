@@ -3208,3 +3208,105 @@ form .feedback-photo-picker.disabled{cursor:not-allowed;opacity:.6}
     padding:2px 0 0;
   }
 }
+
+
+/* Dark theme remediation for newer supervision dashboards and dialogs.
+   Keep semantic blue/green/amber status colors rather than inverting all colors. */
+:root[data-theme="dark"] .supervision-journey-actions {
+  background:var(--surface)!important;
+  color:var(--text);
+  border-color:var(--border)!important;
+}
+:root[data-theme="dark"] .supervision-journey-actions .section-kicker,
+:root[data-theme="dark"] .supervision-journey-actions>.supervision-checklist-header .muted,
+:root[data-theme="dark"] .supervision-journey-actions .supervision-stage-info>small {
+  color:var(--muted)!important;
+}
+:root[data-theme="dark"] .supervision-journey-actions>.supervision-checklist-header h2,
+:root[data-theme="dark"] .supervision-journey-actions .supervision-stage-info>strong {
+  color:var(--text)!important;
+}
+:root[data-theme="dark"] .supervision-journey-actions .supervision-stage-row .arrival-open-receipt {
+  background:var(--info-soft)!important;
+  border-color:color-mix(in srgb,var(--info) 25%,var(--border))!important;
+  color:var(--info)!important;
+}
+:root[data-theme="dark"] .supervision-journey-actions .supervision-stage-row .supervision-check-pill.confirmed {
+  background:var(--success-soft)!important;
+  color:var(--success)!important;
+}
+:root[data-theme="dark"] .supervision-journey-actions .supervision-stage-row .supervision-check-pill.not_reported {
+  background:var(--surface-alt)!important;
+  color:var(--muted)!important;
+}
+:root[data-theme="dark"] .supervision-journey-actions .supervision-stage-footnote {
+  background:var(--surface-alt)!important;
+  color:var(--muted)!important;
+  border-color:var(--border)!important;
+}
+:root[data-theme="dark"] .supervision-edit-dialog.supervision-inspection-modal {
+  background:var(--surface)!important;
+  color:var(--text);
+  border-color:var(--border)!important;
+}
+:root[data-theme="dark"] .supervision-inspection-modal>.supervision-edit-context {
+  background:var(--surface-alt)!important;
+  color:var(--muted)!important;
+  border-color:var(--border)!important;
+}
+:root[data-theme="dark"] .supervision-inspection-modal .supervision-reference-field>input {
+  background:var(--surface)!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+:root[data-theme="dark"] .supervision-inspection-modal .supervision-edit-buttons {
+  background:var(--surface)!important;
+  border-color:var(--border)!important;
+  box-shadow:0 -5px 15px rgba(0,0,0,.08);
+}
+:root[data-theme="dark"] .supervision-intake-modal .sif-intake-pagination,
+:root[data-theme="dark"] .supervision-intake-modal .sif-intake-shared-fields>label,
+:root[data-theme="dark"] .supervision-intake-modal .sif-intake-shared>small,
+:root[data-theme="dark"] .supervision-intake-modal .sif-intake-demand-heading-copy>small,
+:root[data-theme="dark"] .supervision-intake-modal .sif-intake-demand-line>span,
+:root[data-theme="dark"] .supervision-intake-modal .sif-intake-demand-eyebrow {
+  color:var(--muted)!important;
+}
+:root[data-theme="dark"] .supervision-intake-modal .sif-intake-pagination strong {
+  color:var(--text)!important;
+}
+:root[data-theme="dark"] .supervision-intake-modal .sif-intake-pagination button {
+  background:var(--surface)!important;
+  color:var(--text)!important;
+  border-color:var(--border)!important;
+}
+:root[data-theme="dark"] .supervision-intake-modal .sif-intake-demand-list-head {
+  background:var(--surface-alt)!important;
+  color:var(--muted)!important;
+}
+:root[data-theme="dark"] .supervision-intake-modal .sif-intake-demand-line b,
+:root[data-theme="dark"] .supervision-intake-modal .sif-intake-demand-warnings {
+  color:var(--warning)!important;
+}
+:root[data-theme="dark"] .supervision-intake-modal .sif-intake-demand.is-short {
+  background:var(--warning-soft)!important;
+  border-color:color-mix(in srgb,var(--warning) 27%,var(--border))!important;
+}
+:root[data-theme="dark"] .supervision-intake-modal .sif-intake-demand-alert {
+  background:var(--warning-soft)!important;
+  color:var(--warning)!important;
+  border-color:color-mix(in srgb,var(--warning) 28%,var(--border))!important;
+}
+:root[data-theme="dark"] .supervision-intake-modal .sif-intake-demand-alert :is(p,.sif-intake-demand-alert-icon,.sif-intake-demand-alert-count),
+:root[data-theme="dark"] .supervision-intake-modal .sif-intake-demand-line>.sif-intake-demand-shortage {
+  color:var(--warning)!important;
+}
+:root[data-theme="dark"] .supervision-intake-modal .sif-intake-demand-alert :is(.sif-intake-demand-alert-icon,.sif-intake-demand-alert-count),
+:root[data-theme="dark"] .supervision-intake-modal .sif-intake-demand-line>.sif-intake-demand-shortage {
+  background:color-mix(in srgb,var(--warning) 15%,var(--warning-soft))!important;
+}
+:root[data-theme="dark"] .supervision-intake-modal .sif-intake-demand-link {
+  background:#355fc9!important;
+  border-color:#355fc9!important;
+  color:#fff!important;
+}
