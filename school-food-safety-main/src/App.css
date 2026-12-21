@@ -2781,67 +2781,179 @@ form .feedback-photo-picker.disabled{cursor:not-allowed;opacity:.6}
 @media(max-width:640px){.supervision-intake-modal .sif-intake-required-list{grid-template-columns:minmax(0,1fr)}.supervision-intake-modal .sif-intake-auto-actions>.primary{width:100%}}
 
 
-/* Desktop auto-hide navigation: the 14px edge handle reveals the whole sidebar.
-   Keep tablet/mobile drawer behavior, keyboard focus and reduced motion intact. */
-@media (min-width: 761px) and (hover: hover) and (pointer: fine) {
+/* Compact icon rail inspired by modern app navigation.
+   The rail stays visible, expands on hover/focus, and reserves space for content. */
+@media (min-width:761px) and (hover:hover) and (pointer:fine) {
   .app-shell > .sidebar {
-    transform: translateX(calc(-100% + 14px));
-    transition: transform 230ms ease, box-shadow 230ms ease;
-    will-change: transform;
-    z-index: 50;
-    box-shadow: none;
+    width:64px;
+    padding:18px 9px 12px;
+    transform:none;
+    transition:width 220ms ease, background-color 220ms ease;
+    background:#111827;
+    border-right:1px solid rgba(255,255,255,.1);
+    overflow-x:hidden;
+    overflow-y:auto;
+    scrollbar-width:none;
+    z-index:50;
+    box-shadow:none;
   }
+  .app-shell > .sidebar::-webkit-scrollbar {width:0}
   .app-shell > .sidebar:hover,
   .app-shell > .sidebar:focus-within {
-    transform: translateX(0);
-    box-shadow: 12px 0 32px rgba(14, 32, 59, .17);
+    width:268px;
+    padding-left:14px;
+    padding-right:14px;
+    background:var(--sidebar-background);
+    box-shadow:9px 0 25px rgba(15,23,42,.1);
+    scrollbar-width:thin;
   }
-  .app-shell > .sidebar::after {
-    content: '›';
-    position: absolute;
-    top: 50%;
-    right: 0;
-    transform: translateY(-50%);
-    width: 14px;
-    height: 64px;
-    display: grid;
-    place-items: center;
-    background: rgba(255,255,255,.17);
-    border-radius: 7px 0 0 7px;
-    color: var(--sidebar-foreground, #fff);
-    font-size: 20px;
-    font-weight: 700;
-    pointer-events: none;
-    transition: opacity 150ms ease;
-  }
-  .app-shell > .sidebar:hover::after,
-  .app-shell > .sidebar:focus-within::after {
-    opacity: 0;
-  }
+  .app-shell > .sidebar::after {content:none}
   .app-shell > .main-wrap {
-    margin-left: 14px;
-    transition: margin-left 230ms ease;
+    margin-left:64px;
+    min-width:0;
+    transition:margin-left 220ms ease;
   }
-}
-/* Coarse-pointer devices must retain their existing tap-to-open drawer. */
-@media (min-width: 761px) and (hover: none) {
-  .app-shell > .sidebar { transform: none; }
-}
-@media (min-width: 761px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
-  .app-shell > .sidebar { transition: none; }
-  .app-shell > .main-wrap { transition: none; }
-}
+  .app-shell:has(> .sidebar:hover) > .main-wrap,
+  .app-shell:has(> .sidebar:focus-within) > .main-wrap {margin-left:268px}
 
-/* Keep the content visible while the desktop auto-hide navigation is expanded. */
-@media (min-width: 761px) and (hover: hover) and (pointer: fine) {
-  .app-shell:has(> .sidebar:hover) > .main-wrap,
-  .app-shell:has(> .sidebar:focus-within) > .main-wrap {
-    margin-left: 268px;
+  .app-shell > .sidebar .brand {
+    display:flex;
+    justify-content:flex-start;
+    padding:2px 2px 0;
+    gap:10px;
+    width:100%;
+    min-width:0;
+    min-height:46px;
   }
+  .app-shell > .sidebar .brand-symbol {
+    flex:0 0 40px;
+    width:40px;
+    height:40px;
+    border-radius:12px;
+    background:rgba(255,255,255,.12);
+    color:#fff;
+  }
+  .app-shell > .sidebar .brand>span:last-child,
+  .app-shell > .sidebar .workspace>div,
+  .app-shell > .sidebar .workspace .small-dot,
+  .app-shell > .sidebar .nav-label,
+  .app-shell > .sidebar nav a>span,
+  .app-shell > .sidebar .sidebar-bottom {
+    opacity:0;
+    visibility:hidden;
+    pointer-events:none;
+    transition:opacity 100ms ease,visibility 100ms ease;
+  }
+  .app-shell > .sidebar:hover .brand>span:last-child,
+  .app-shell > .sidebar:focus-within .brand>span:last-child,
+  .app-shell > .sidebar:hover .workspace>div,
+  .app-shell > .sidebar:focus-within .workspace>div,
+  .app-shell > .sidebar:hover .workspace .small-dot,
+  .app-shell > .sidebar:focus-within .workspace .small-dot,
+  .app-shell > .sidebar:hover .nav-label,
+  .app-shell > .sidebar:focus-within .nav-label,
+  .app-shell > .sidebar:hover nav a>span,
+  .app-shell > .sidebar:focus-within nav a>span,
+  .app-shell > .sidebar:hover .sidebar-bottom,
+  .app-shell > .sidebar:focus-within .sidebar-bottom {
+    opacity:1;
+    visibility:visible;
+    pointer-events:auto;
+    transition:opacity 120ms ease 90ms,visibility 120ms ease 90ms;
+  }
+  .app-shell > .sidebar .workspace {
+    width:46px;
+    min-width:46px;
+    min-height:46px;
+    height:46px;
+    padding:0;
+    margin:16px 0 13px;
+    gap:0;
+    justify-content:center;
+    border-radius:12px;
+    background:rgba(255,255,255,.08);
+    border-color:rgba(255,255,255,.12);
+  }
+  .app-shell > .sidebar .workspace-icon {flex:0 0 22px;color:#f8fafc}
+  .app-shell > .sidebar:hover .workspace,
+  .app-shell > .sidebar:focus-within .workspace {
+    width:100%;
+    height:auto;
+    min-height:62px;
+    padding:11px 9px;
+    gap:9px;
+    margin:18px 0 22px;
+    justify-content:flex-start;
+    background:var(--sidebar-surface);
+    border-color:var(--sidebar-border);
+  }
+  .app-shell > .sidebar:hover .workspace-icon,
+  .app-shell > .sidebar:focus-within .workspace-icon {color:var(--sidebar-foreground)}
+  .app-shell > .sidebar .nav-label {height:0;overflow:hidden;margin:0}
+  .app-shell > .sidebar:hover .nav-label,
+  .app-shell > .sidebar:focus-within .nav-label {height:auto;margin:0 12px 9px}
+  .app-shell > .sidebar nav {gap:5px}
+  .app-shell > .sidebar nav a {
+    width:46px;
+    min-width:46px;
+    height:46px;
+    min-height:46px;
+    display:grid;
+    grid-template-columns:24px;
+    place-content:center;
+    justify-items:center;
+    gap:0;
+    padding:0;
+    border-radius:13px;
+    color:#d1d5db;
+  }
+  .app-shell > .sidebar nav a svg {width:20px;height:20px;grid-column:1}
+  .app-shell > .sidebar nav a.active {
+    color:#fff;
+    background:rgba(255,255,255,.16);
+  }
+  .app-shell > .sidebar nav a:hover {background:rgba(255,255,255,.12)}
+  .app-shell > .sidebar:hover nav a,
+  .app-shell > .sidebar:focus-within nav a {
+    width:100%;
+    min-width:0;
+    height:auto;
+    min-height:45px;
+    grid-template-columns:22px minmax(0,1fr) 7px;
+    place-content:normal;
+    justify-items:stretch;
+    align-items:center;
+    gap:10px;
+    padding:10px 12px;
+    border-radius:11px;
+    color:var(--sidebar-foreground);
+  }
+  .app-shell > .sidebar:hover nav a>svg,
+  .app-shell > .sidebar:focus-within nav a>svg {justify-self:center}
+  .app-shell > .sidebar:hover nav a.active,
+  .app-shell > .sidebar:focus-within nav a.active {
+    color:var(--sidebar-active-foreground,#1357b2);
+    background:var(--sidebar-active,#fff);
+  }
+  .app-shell > .sidebar nav a>span:not(.nav-dot) {white-space:nowrap}
+  .app-shell > .sidebar:hover nav a>span:not(.nav-dot),
+  .app-shell > .sidebar:focus-within nav a>span:not(.nav-dot) {white-space:normal}
+  .app-shell > .sidebar .sidebar-bottom {height:0;overflow:hidden;padding:0}
+  .app-shell > .sidebar:hover .sidebar-bottom,
+  .app-shell > .sidebar:focus-within .sidebar-bottom {height:auto;overflow:visible;padding-top:24px}
 }
-@media (min-width: 761px) and (max-width: 1200px) and (hover: hover) and (pointer: fine) {
+@media (min-width:761px) and (max-width:1200px) and (hover:hover) and (pointer:fine) {
+  .app-shell > .sidebar:hover,
+  .app-shell > .sidebar:focus-within {width:228px;padding-left:10px;padding-right:10px}
   .app-shell:has(> .sidebar:hover) > .main-wrap,
-  .app-shell:has(> .sidebar:focus-within) > .main-wrap {
-    margin-left: 228px;
-  }
+  .app-shell:has(> .sidebar:focus-within) > .main-wrap {margin-left:228px}
+}
+@media (min-width:761px) and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:reduce) {
+  .app-shell > .sidebar,.app-shell > .main-wrap,
+  .app-shell > .sidebar .brand>span:last-child,
+  .app-shell > .sidebar .workspace>div,
+  .app-shell > .sidebar .workspace .small-dot,
+  .app-shell > .sidebar .nav-label,
+  .app-shell > .sidebar nav a>span,
+  .app-shell > .sidebar .sidebar-bottom {transition:none}
 }
