@@ -291,7 +291,7 @@ export class SupervisionService {
           ingredientDemand.every(row=>row.shortage===0)
       }:null,
       legalDocuments:legalDocuments.map(doc=>({...doc,expiresAt:doc.expiresAt?.toISOString().slice(0,10)??null})),
-      menu:plan?.revisions[0] ? {id:plan.id,servings:frozen.servings,status:plan.revisions[0].status,
+      menu:plan?.revisions[0] ? {id:plan.id,servings:frozen.servings,locked:frozen.locked,status:plan.revisions[0].status,
         dishes:plan.revisions[0]?.items
           .filter(item=>frozen.items.some(row=>row.revisionItemId===item.id&&row.servings>0))
           .map(item=>({
