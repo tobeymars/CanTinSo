@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertCircle, ArrowDownToLine, CalendarDays, CheckCircle2, Clock3, RefreshCw, Search, School, Utensils } from 'lucide-react'
 import { useUI } from './lib/store'
+import { getStoredUser } from './lib/authApi'
 import { getSchoolDailyReport } from './lib/usersApi'
 import './SchoolAggregateReport.css'
 
@@ -16,10 +17,11 @@ const safeCsv=(value:unknown)=>{
 }
 export default function SchoolAggregateReport(){
   const {date}=useUI()
+  const userId=getStoredUser()?.id
   const cache=useQueryClient()
   const [keyword,setKeyword]=useState('')
   const [status,setStatus]=useState('all')
-  const report=useQuery({queryKey:['school-daily-report',date],queryFn:()=>getSchoolDailyReport(date),staleTime:10000,refetchInterval:60000})
+  const report=useQuery({queryKey:['school-daily-report',userId,date],queryFn:()=>getSchoolDailyReport(date),enabled:!!userId,staleTime:10000,refetchInterval:60000})
   const rows=report.data?.rows??[]
   const filtered=useMemo(()=>rows.filter(row=>
     (status==='all'||row.status===status)&&
@@ -47,7 +49,7 @@ export default function SchoolAggregateReport(){
         <p>{report.data?.schoolName??'Trường được phân công'} · Ngày phục vụ {date.split('-').reverse().join('/')}</p>
       </div>
       <div className="school-report__actions">
-        <button type="button" disabled={report.isFetching} onClick={()=>void cache.invalidateQueries({queryKey:['school-daily-report',date]})}>
+        <button type="button" disabled={report.isFetching} onClick={()=>void cache.invalidateQueries({queryKey:['school-daily-report',userId,date]})}>
           <RefreshCw size={16}/>{report.isFetching?'Đang tải…':'Làm mới'}
         </button>
         <button type="button" disabled={!report.data||report.isFetching} onClick={exportCsv}>
