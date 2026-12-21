@@ -541,16 +541,24 @@ export class SupervisionService {
               where:{schoolId_serviceDate_mealType:{schoolId:s.schoolId,serviceDate:s.serviceDate,mealType:s.mealType as MealType}},
               select:{
                 servingLock:{select:{snapshot:true}},
-                revisions:{where:{status:'APPROVED'},orderBy:{revisionNo:'desc'},take:1,select:{
-                  ageGroups:{select:{ageGroupId:true,ageGroup:{select:{name:true}}}},
-                  items:{select:{
-                    id:true,
-                    dishVersion:{select:{dish:{select:{name:true}},ingredients:{select:{
-                      ingredientId:true,quantity:true,unitCode:true,ingredient:{select:{name:true,unit:true}},
-                    }}}},
-                  }},
-                }},
-              }},
+                revisions:{
+                  where:{status:'APPROVED'},
+                  orderBy:{revisionNo:'desc'},take:1,
+                  select:{
+                    ageGroups:{select:{ageGroupId:true,ageGroup:{select:{name:true}}}},
+                    items:{select:{
+                      id:true,
+                      dishVersion:{select:{
+                        dish:{select:{name:true}},
+                        ingredients:{select:{
+                          ingredientId:true,quantity:true,unitCode:true,
+                          ingredient:{select:{name:true,unit:true}},
+                        }},
+                      }},
+                    }},
+                  },
+                },
+              },
             }),
           ]);
           const revision=plan?.revisions[0];
