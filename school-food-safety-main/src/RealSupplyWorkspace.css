@@ -4451,3 +4451,38 @@ dialog.receipt-ingredient-picker .receipt-ingredient-picker__footer button{
   }
   .supply-workspace .supply-list-count{text-align:left}
 }
+
+
+/* Ingredient stock overview: all materials in a bounded scrolling table. */
+.supply-workspace .supply-ingredient-summary__scroll{
+  height:min(520px,65vh);
+  max-height:min(520px,65vh);
+  min-height:200px;
+  overflow-y:auto!important;
+  overflow-x:auto!important;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  border:1px solid var(--border,#dce5ef);
+  border-radius:11px;
+}
+.supply-workspace .supply-ingredient-summary__scroll .supply-ingredient-summary__table{
+  border-collapse:separate;
+  border-spacing:0;
+}
+.supply-workspace .supply-ingredient-summary__scroll .supply-ingredient-summary__table thead th{
+  position:sticky!important;
+  top:0!important;
+  z-index:4!important;
+  background:#f3f7fb!important;
+  box-shadow:0 1px 0 var(--border,#dce5ef);
+}
+.supply-workspace .supply-ingredient-summary__scroll:focus-visible{
+  outline:2px solid var(--primary,#2563eb);
+  outline-offset:2px;
+}
+@media(max-width:650px){
+  .supply-workspace .supply-ingredient-summary__scroll{
+    height:min(440px,60vh);
+    max-height:min(440px,60vh);
+  }
+}
