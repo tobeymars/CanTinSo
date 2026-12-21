@@ -169,7 +169,7 @@ export default function WardReportCharts({to,schools}:{to:string;schools:{id:str
  return <section className="card ward-charts">
   <header className="ward-charts-header"><div><span className="section-kicker">PHÂN TÍCH DỮ LIỆU THEO PHƯỜNG</span>
    <h2>Biểu đồ giám sát bữa ăn học đường</h2>
-   <p>Thống kê theo ngày, trường và bữa ăn, sử dụng dữ liệu API trong phạm vi UBND quản lý.</p>
+   
   </div><button type="button" className="outline" onClick={()=>void stats.refetch()} disabled={stats.isFetching}>
    <RefreshCw size={16}/> {stats.isFetching?'Đang cập nhật':'Làm mới biểu đồ'}
   </button></header>
@@ -222,7 +222,7 @@ export default function WardReportCharts({to,schools}:{to:string;schools:{id:str
       <p className="ward-chart-warning">Đã phản hồi không đồng nghĩa phản ánh đã được giải quyết.</p>
     </div></>}
    </div>
-   <div className="ward-chart-footer"><p><AlertCircle size={15}/> Các biểu đồ dựa trên dữ liệu đã ghi nhận; trường hợp không có thông tin được ghi là chưa có dữ liệu, không mặc định là vi phạm.</p>
+   <div className="ward-chart-footer">
     <button type="button" className="outline" onClick={()=>exportPeriod(data)}><ArrowDownToLine size={15}/> Xuất CSV theo kỳ</button>
    </div>
   </>}
