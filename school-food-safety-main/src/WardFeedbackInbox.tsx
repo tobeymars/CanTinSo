@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, CheckCircle2, Clock3, FileImage, Inbox, MessageSquareText, RefreshCw, Search, X } from 'lucide-react';
 import { getStoredUser } from './lib/authApi';
 import { getWardFeedbackDetail, listWardFeedback, downloadKitchenExplanationDocument, type WardFeedbackFilters } from './lib/parentFeedbackApi';
@@ -7,7 +7,7 @@ import './WardFeedbackInbox.css';
 
 const kindLabel=(kind:string)=>kind==='MENU_SUGGESTION'?'Góp ý thực đơn':'Phản ánh chất lượng bữa ăn';
 const formatTime=(time:string)=>new Date(time).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'numeric'});
-const initialFilters:WardFeedbackFilters={page:1,pageSize:10,schoolId:'',kind:'',status:'',q:'',from:'',to:''};
+const initialFilters:WardFeedbackFilters={page:1,pageSize:50,schoolId:'',kind:'',status:'',q:'',from:'',to:''};
 
 export default function WardFeedbackInbox(){
  const user=getStoredUser();
@@ -18,9 +18,11 @@ export default function WardFeedbackInbox(){
  const [selected,setSelected]=useState<string|null>(null);
  const [showPhotos,setShowPhotos]=useState(false);
  const [imageZoom,setImageZoom]=useState<string|null>(null);
- const report=useQuery({
+ const report=useInfiniteQuery({
   queryKey:['ward-parent-feedback',user?.id,filters],
-  queryFn:()=>listWardFeedback(filters),
+  initialPageParam:1,
+  queryFn:({pageParam})=>listWardFeedback({...filters,page:pageParam}),
+  getNextPageParam:last=>last.page<last.pages?last.page+1:undefined,
   enabled,
   staleTime:15000,refetchInterval:30000,
  });
@@ -51,12 +53,9 @@ export default function WardFeedbackInbox(){
  },[selected,imageZoom]);
  const closeDetail=()=>{setSelected(null);setShowPhotos(false);setImageZoom(null);};
  if(!enabled)return <section className="card ward-feedback"><p role="alert">Chỉ tài khoản UBND mới được xem phản ánh thuộc phường quản lý.</p></section>;
- const rows=report.data?.items??[];
- const page=report.data?.page??filters.page;
- const pages=report.data?.pages??1;
- const count=report.data?.total??0;
- const start=count===0?0:(page-1)*filters.pageSize+1;
- const end=Math.min(page*filters.pageSize,count);
+ const rows=report.data?.pages.flatMap(page=>page.items)??[];
+ const summary=report.data?.pages[0];
+ const count=summary?.total??0;
  return <section className="card ward-feedback">
   <header className="ward-feedback-header">
    <div className="ward-feedback-heading">
@@ -73,8 +72,8 @@ export default function WardFeedbackInbox(){
   </header>
   <div className="ward-feedback-stats" aria-label="Thống kê phản ánh theo bộ lọc">
    <div><Inbox size={20}/><span>Tổng phản ánh</span><strong>{report.isPending||report.isError?'—':count.toLocaleString('vi-VN')}</strong></div>
-   <div><Clock3 size={20}/><span>Chờ BGH phản hồi</span><strong>{report.isPending||report.isError?'—':(report.data?.received??0).toLocaleString('vi-VN')}</strong></div>
-   <div><CheckCircle2 size={20}/><span>BGH đã phản hồi</span><strong>{report.isPending||report.isError?'—':(report.data?.replied??0).toLocaleString('vi-VN')}</strong></div>
+   <div><Clock3 size={20}/><span>Chờ BGH phản hồi</span><strong>{report.isPending||report.isError?'—':(summary?.received??0).toLocaleString('vi-VN')}</strong></div>
+   <div><CheckCircle2 size={20}/><span>BGH đã phản hồi</span><strong>{report.isPending||report.isError?'—':(summary?.replied??0).toLocaleString('vi-VN')}</strong></div>
   </div>
   <div className="ward-feedback-filters">
    <label className="ward-feedback-search">Tìm phản ánh
@@ -83,7 +82,7 @@ export default function WardFeedbackInbox(){
    <label>Trường học
     <select value={filters.schoolId} onChange={e=>setFilter('schoolId',e.target.value)}>
      <option value="">Tất cả trường</option>
-     {(report.data?.schools??[]).map(school=><option key={school.id} value={school.id}>{school.name}</option>)}
+     {(summary?.schools??[]).map(school=><option key={school.id} value={school.id}>{school.name}</option>)}
     </select>
    </label>
    <label>Loại ý kiến
@@ -105,7 +104,7 @@ export default function WardFeedbackInbox(){
     <input type="date" min={filters.from||undefined} value={filters.to} onChange={e=>setFilter('to',e.target.value)}/>
    </label>
   </div>
-  <div className="ward-feedback-table-wrap">
+  <div className="ward-feedback-table-wrap ward-feedback-continuous" tabIndex={0} role="region" aria-label="Danh sách phản ánh trong phường" onScroll={event=>{const el=event.currentTarget;if(el.scrollTop+el.clientHeight>=el.scrollHeight-140&&report.hasNextPage&&!report.isFetchingNextPage)void report.fetchNextPage();}}>
    <table className="ward-feedback-table">
     <thead><tr><th>Ngày gửi</th><th>Trường học</th><th>Loại ý kiến</th><th>Nội dung</th><th>Trạng thái</th><th>Chi tiết</th></tr></thead>
     <tbody>{!report.isPending&&!report.isError&&rows.map(item=><tr key={item.id}>
@@ -131,17 +130,7 @@ export default function WardFeedbackInbox(){
     <p>Ý kiến do phụ huynh gửi tới các trường thuộc phường sẽ xuất hiện tại đây. Có thể điều chỉnh bộ lọc để kiểm tra lịch sử.</p>
    </div>}
   </div>
-  {!report.isPending&&!report.isError&&<nav className="ward-feedback-pagination" aria-label="Phân trang phản ánh">
-   <span>Hiển thị <strong>{start}–{end}</strong> / <strong>{count}</strong> phản ánh</span>
-   <div><label htmlFor="ward-feedback-page-size">Số dòng/trang</label>
-    <select id="ward-feedback-page-size" value={filters.pageSize} onChange={e=>setFilter('pageSize',Number(e.target.value))}>
-     <option value={10}>10</option><option value={20}>20</option><option value={50}>50</option>
-    </select>
-    <button type="button" className="outline" disabled={page<=1} onClick={()=>setFilters(f=>({...f,page:Math.max(1,page-1)}))}>Trước</button>
-    <span className="ward-feedback-page">Trang {page}/{pages}</span>
-    <button type="button" className="outline" disabled={page>=pages} onClick={()=>setFilters(f=>({...f,page:Math.min(pages,page+1)}))}>Sau</button>
-   </div>
-  </nav>}
+  {!report.isPending&&!report.isError&&<div className="ward-feedback-count" role="status">Hiển thị {rows.length}/{count} phản ánh{report.isFetchingNextPage?" · Đang tải thêm…":report.hasNextPage?" · Cuộn để xem thêm":""}</div>}
   <p className="ward-feedback-footnote"><AlertCircle size={15}/> UBND chỉ xem dữ liệu trong phạm vi phường. Nội dung và hình ảnh do phụ huynh gửi; trạng thái “Đã phản hồi” không đồng nghĩa phản ánh đã được giải quyết hoặc kết luận chất lượng bữa ăn.</p>
   {selected&&<div className="ward-feedback-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)closeDetail()}}>
    <section className="ward-feedback-dialog" role="dialog" aria-modal="true" aria-labelledby="ward-feedback-dialog-title">
