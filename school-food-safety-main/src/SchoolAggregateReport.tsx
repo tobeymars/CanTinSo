@@ -66,7 +66,7 @@ export default function SchoolAggregateReport(){
         {icon:School,label:'Trường đang xem',value:report.data?1:null},
         {icon:Utensils,label:'Số suất đã chốt',value:report.data?.plannedServings},
         {icon:Clock3,label:'Bữa ăn đang triển khai',value:report.data?.mealsInProgress},
-        {icon:CheckCircle2,label:'Bữa sẵn sàng phục vụ',value:report.data?.readyMeals},
+        {icon:CheckCircle2,label:'Phản ánh trong ngày',value:report.data?.feedbackCount},
       ].map(item=><article key={item.label}>
         <item.icon size={20}/><strong>{report.isPending?'…':report.isError?'—':number(item.value??0)}</strong><span>{item.label}</span>
       </article>)}
