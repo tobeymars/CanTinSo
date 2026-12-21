@@ -4286,3 +4286,79 @@ dialog.receipt-ingredient-picker .receipt-ingredient-picker__footer button{
   .receipt-simple__toolbar .receipt-simple__search{flex:1 1 100%;width:100%;max-width:none}
   .receipt-simple__toolbar .receipt-simple__browse{flex:1 1 100%;width:100%;white-space:normal;text-align:center}
 }
+
+
+/* Return voucher inspection: compact, readable outcome cards without oversized radios. */
+.supply-workspace .stock-audit-fieldset--return .stock-audit-subheading--criteria{
+  display:flex!important;align-items:baseline!important;justify-content:space-between!important;
+  flex-wrap:wrap!important;gap:4px 16px!important;
+  padding:0 0 10px!important;margin:2px 0 0!important;
+  border-bottom:1px solid var(--border,#dce5ef)!important;
+}
+.supply-workspace .stock-audit-fieldset--return .stock-audit-subheading--criteria strong{
+  font-size:14px!important;font-weight:800!important;line-height:1.5!important;
+  color:var(--text,#17233d)!important;
+}
+.supply-workspace .stock-audit-fieldset--return .stock-audit-subheading--criteria span{
+  font-size:12px!important;line-height:1.5!important;font-weight:500!important;
+  color:var(--supply-muted,#64748b)!important;
+}
+.supply-workspace .stock-audit-fieldset--return .stock-audit-checks--results{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:12px!important;align-items:stretch!important;
+}
+.supply-workspace .stock-audit-fieldset--return .stock-audit-result{
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  gap:12px!important;min-width:0!important;min-height:114px!important;
+  padding:15px!important;border:1px solid var(--border,#dce5ef)!important;
+  border-radius:12px!important;background:var(--surface-alt,#f7faff)!important;
+}
+.supply-workspace .stock-audit-fieldset--return .stock-audit-result>strong{
+  font-size:12px!important;line-height:1.55!important;font-weight:750!important;
+  color:var(--text,#17233d)!important;
+}
+.supply-workspace .stock-audit-fieldset--return .stock-audit-result__choices{
+  display:flex!important;flex-direction:row!important;align-items:stretch!important;
+  gap:10px!important;flex-wrap:wrap!important;
+}
+.supply-workspace .stock-audit-fieldset--return .stock-audit-result__choices label{
+  display:inline-flex!important;flex-direction:row!important;align-items:center!important;
+  justify-content:flex-start!important;gap:8px!important;
+  width:auto!important;min-width:102px!important;min-height:40px!important;
+  margin:0!important;padding:8px 13px!important;
+  border:1px solid var(--border,#dce5ef)!important;border-radius:9px!important;
+  background:var(--surface,#fff)!important;box-shadow:none!important;
+  color:var(--text,#17233d)!important;font-size:12px!important;
+  line-height:1.35!important;font-weight:700!important;white-space:nowrap!important;
+  cursor:pointer;transition:background .15s ease,border-color .15s ease;
+}
+.supply-workspace .stock-audit-fieldset--return .stock-audit-result__choices label:hover{
+  border-color:var(--primary-dark,#2563eb)!important;
+}
+.supply-workspace .stock-audit-fieldset--return .stock-audit-result__choices label:has(input:checked){
+  background:var(--primary-soft,#eaf2ff)!important;
+  border-color:var(--primary-dark,#2563eb)!important;
+  color:var(--primary-dark,#0649a6)!important;
+}
+.supply-workspace .stock-audit-fieldset--return .stock-audit-result__choices label:last-child:has(input:checked){
+  background:var(--danger-soft,#fff1f1)!important;
+  border-color:var(--danger,#b92f2f)!important;
+  color:var(--danger,#b92f2f)!important;
+}
+.supply-workspace .stock-audit-fieldset--return .stock-audit-result__choices input[type="radio"]{
+  appearance:auto!important;-webkit-appearance:radio!important;
+  display:block!important;position:static!important;flex:0 0 16px!important;
+  width:16px!important;min-width:16px!important;max-width:16px!important;
+  height:16px!important;min-height:16px!important;max-height:16px!important;
+  margin:0!important;padding:0!important;
+  border-radius:50%!important;box-shadow:none!important;
+  accent-color:var(--primary-dark,#2563eb);
+}
+.supply-workspace .stock-audit-fieldset--return .stock-audit-result__choices label:last-child input[type="radio"]{
+  accent-color:var(--danger,#b92f2f);
+}
+@media(max-width:650px){
+  .supply-workspace .stock-audit-fieldset--return .stock-audit-checks--results{
+    grid-template-columns:minmax(0,1fr)!important;
+  }
+}
