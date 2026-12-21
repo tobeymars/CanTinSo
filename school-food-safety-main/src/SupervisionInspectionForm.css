@@ -242,3 +242,65 @@
   outline:2px solid var(--primary-dark,#0649a6);
   outline-offset:2px;
 }
+
+
+/* Theme-aware inspection workflows. Override legacy light-only literals. */
+:root[data-theme="dark"] .sif-form,
+:root[data-theme="dark"] .supervision-inspection-modal .sif-form,
+:root[data-theme="dark"] .sif-intake-checks,
+:root[data-theme="dark"] .sif-report-details,
+:root[data-theme="dark"] .sif-lifecycle {
+  background:var(--surface-alt);
+  border-color:var(--border);
+  color:var(--text);
+}
+:root[data-theme="dark"] .sif-form>legend,
+:root[data-theme="dark"] .sif-form label,
+:root[data-theme="dark"] .sif-choice legend,
+:root[data-theme="dark"] .supervision-inspection-modal .sif-form>legend,
+:root[data-theme="dark"] .supervision-inspection-modal .sif-form label {
+  color:var(--text);
+}
+:root[data-theme="dark"] .supervision-inspection-modal .sif-form>.muted,
+:root[data-theme="dark"] .sif-lifecycle header p,
+:root[data-theme="dark"] .sif-lifecycle-items small,
+:root[data-theme="dark"] .sif-readout dt {
+  color:var(--muted);
+}
+:root[data-theme="dark"] .sif-form :is(input:not([type=radio]),select,textarea),
+:root[data-theme="dark"] .supervision-inspection-modal .sif-form :is(input:not([type=radio]),select,textarea),
+:root[data-theme="dark"] .sif-intake-checks :is(input:not([type=radio]),textarea),
+:root[data-theme="dark"] .sif-lifecycle-form :is(input:not([type=checkbox]),textarea) {
+  background:var(--surface);
+  color:var(--text);
+  border-color:var(--border);
+}
+:root[data-theme="dark"] .sif-form :is(input,select,textarea)::placeholder,
+:root[data-theme="dark"] .sif-lifecycle-form :is(input,textarea)::placeholder {
+  color:var(--muted);
+  opacity:.85;
+}
+:root[data-theme="dark"] .sif-dish,
+:root[data-theme="dark"] .supervision-inspection-modal .sif-dish,
+:root[data-theme="dark"] .sif-readout article,
+:root[data-theme="dark"] .sif-lifecycle-items article,
+:root[data-theme="dark"] .sif-lifecycle-form,
+:root[data-theme="dark"] .supervision-inspection-modal .sif-choice {
+  background:var(--surface);
+  border-color:var(--border);
+  color:var(--text);
+}
+:root[data-theme="dark"] .sif-guidance,
+:root[data-theme="dark"] .sif-step,
+:root[data-theme="dark"] .sif-skip,
+:root[data-theme="dark"] .supervision-inspection-modal .sif-chronology-tip {
+  background:var(--info-soft);
+  color:var(--info);
+  border-color:color-mix(in srgb,var(--info) 30%,var(--border));
+}
+:root[data-theme="dark"] .sif-report-details summary {color:var(--info)}
+:root[data-theme="dark"] .sif-warning {
+  background:var(--warning-soft);
+  color:var(--warning);
+  border-color:color-mix(in srgb,var(--warning) 28%,var(--border));
+}
