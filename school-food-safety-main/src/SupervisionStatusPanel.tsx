@@ -138,7 +138,7 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
   })) : demoIngredientCatalog
   const neededIds = new Set(contextQuery.data?.ingredientDemand?.items.map(item=>item.ingredientId)??[])
   const filteredIngredientCatalog = ingredientCatalog.filter(lot => {
-    if(serverMode&&!showAllLots&&neededIds.size>0&&!neededIds.has(lot.ingredientId))return false
+    if(serverMode&&!showAllLots&&neededIds.size>0&&!neededIds.has('ingredientId' in lot ? String(lot.ingredientId) : ''))return false
     const query=lotSearch.trim().toLocaleLowerCase('vi')
     return !query || [lot.ingredientName,lot.lotCode,lot.supplierName].some(value=>String(value??'').toLocaleLowerCase('vi').includes(query))
   })
