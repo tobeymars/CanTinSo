@@ -145,6 +145,9 @@ export class SchoolsService {
     });
     return {
       date, schoolsCount: schools.length, feedbackCount,
+      registeredServings: rows.reduce((n,row)=>n+(row.registeredServings??0),0),
+      lockedServings: rows.reduce((n,row)=>n+(row.lockedServings??0),0),
+      actualServings: rows.reduce((n,row)=>n+(row.actualServings??0),0),
       plannedServings: rows.reduce((n,row) => n + (row.plannedServings ?? 0), 0),
       mealsInProgress: rows.filter(row =>
         !["NO_APPROVED_MENU", "NOT_RECORDED", "READY"].includes(row.status)).length,
@@ -415,8 +418,8 @@ export class SchoolsService {
       const snapshot=plan.servingLock?.snapshot;
       const data=snapshot && typeof snapshot==='object' && !Array.isArray(snapshot)
         ? snapshot as Record<string,unknown> : {};
-      const totalSelected=Number(data.totalSelected);
-      const servings=plan.servingLock && Number.isFinite(totalSelected) && totalSelected>=0
+      const totalSelected=data.totalSelected;
+      const servings=plan.servingLock && typeof totalSelected==='number' && Number.isSafeInteger(totalSelected) && totalSelected>=0
         ? totalSelected : null;
       return {
         id:plan.id,schoolId,schoolName:school.name,mealType:plan.mealType,
