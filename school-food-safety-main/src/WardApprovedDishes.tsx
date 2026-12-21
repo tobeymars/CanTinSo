@@ -59,7 +59,7 @@ export default function WardApprovedDishes() {
       <label className="ward-approved-search"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Tìm món, mã món, bếp hoặc nguyên liệu…"/></label>
     </div>
     {loading ? <div className="ward-approved-empty">Đang tải danh sách món đã duyệt…</div> : error ? <div className="ward-approved-error"><strong>Không tải được dữ liệu</strong><p>{error}</p><button onClick={()=>void refresh()}>Thử lại</button></div> : visible.length === 0 ? <div className="ward-approved-empty"><Utensils size={26}/><strong>Chưa có món phù hợp</strong><span>{rows.length ? 'Thử đổi trường hoặc từ khóa tìm kiếm.' : 'Các trường trong phường chưa có món nào được BGH phê duyệt.'}</span></div> :
-      <div className="ward-approved-grid">{visible.map(row=>{
+      <div className="ward-approved-continuous" tabIndex={0} role="region" aria-label="Danh sách món ăn được duyệt"><div className="ward-approved-grid">{visible.map(row=>{
         const dish=row.dishVersion.dish, snapshot=row.dishVersion.recipeSnapshot ?? {};
         const portion=typeof snapshot.portionWeightGrams==='number'?snapshot.portionWeightGrams:null;
         const ageBand=typeof snapshot.ageBand==='string'?snapshot.ageBand:null;
@@ -71,6 +71,6 @@ export default function WardApprovedDishes() {
           <div className="ward-approved-ingredients"><strong>Thành phần công thức</strong>{row.dishVersion.ingredients.length?<ul>{row.dishVersion.ingredients.map((item,index)=><li key={item.ingredient.id+'-'+index}><span>{item.ingredient.name}</span><b>{Number(item.quantity).toLocaleString('vi-VN')} {item.unitCode}</b></li>)}</ul>:<small>Chưa có dữ liệu nguyên liệu trong phiên bản này.</small>}</div>
           <footer>{row.decidedAt?new Date(row.decidedAt).toLocaleDateString('vi-VN'): 'Đã phê duyệt'}{row.decisionNote&&<span title={row.decisionNote}>Có ghi chú phê duyệt</span>}</footer>
         </article>;
-      })}</div>}
+      })}</div></div>}
   </section>;
 }
