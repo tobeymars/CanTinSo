@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { AlertTriangle, CheckCircle2, ExternalLink, Printer, QrCode, RefreshCw, Search, ShieldAlert, CalendarDays, School, UtensilsCrossed, LayoutGrid, List, ChevronLeft, ChevronRight, Copy } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ExternalLink, Printer, QrCode, RefreshCw, Search, ShieldAlert, CalendarDays, School, UtensilsCrossed, LayoutGrid, List, Copy } from 'lucide-react';
 import { getAccessToken, getStoredUser } from './lib/authApi';
 import type { MealPlanRow } from './lib/mealPlanApi';
 import './PortionQr.css';
@@ -33,8 +33,7 @@ export default function RealDishQrPanel() {
   const [filter, setFilter] = useState('');
   const [showRevoked, setShowRevoked] = useState(false);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(6);
+  const [visibleCount, setVisibleCount] = useState(24);
   const selected = useMemo(() => plans.find(plan=>plan.id===selectedId), [plans,selectedId]);
   const dateKey=(plan:MealPlanRow)=>plan.serviceDate.slice(0,10);
   const schools = useMemo(()=>{
@@ -94,10 +93,8 @@ export default function RealDishQrPanel() {
   const missingCount = typeof registry?.missingCount === 'number' ? registry.missingCount : null;
   const rows = (registry?.records ?? []).filter(row => (showRevoked || row.state === 'ACTIVE') && `${row.dishName} ${row.ageGroup}`.toLocaleLowerCase('vi').includes(filter.toLocaleLowerCase('vi')));
   const active = registry?.records.filter(row => row.state === 'ACTIVE') ?? [];
-  const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
-  const currentPage = Math.min(page, pageCount);
-  const visibleRows = rows.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-  useEffect(() => { setPage(1); }, [selectedId]);
+  const visibleRows = rows.slice(0, visibleCount);
+  useEffect(() => { setVisibleCount(24); }, [selectedId]);
   const copyTrace = async (url: string) => {
     try { await navigator.clipboard.writeText(url); setNotice('Đã sao chép đường dẫn truy xuất món ăn.'); }
     catch { setError('Không thể sao chép tự động. Hãy mở trang truy xuất để lấy đường dẫn.'); }
@@ -210,16 +207,16 @@ export default function RealDishQrPanel() {
       <section className="real-qr-surface real-qr-registry">
         <div className="real-qr-section-title"><div><span className="real-qr-step">{canIssue ? '04' : '03'}</span><h3>Danh sách mã QR</h3></div><span className="real-qr-count">{rows.length} mã hiển thị</span></div>
         <div className="real-qr-tools">
-          <label className="real-qr-search"><Search size={18}/><input type="search" aria-label="Tìm món hoặc nhóm tuổi" placeholder="Tìm tên món ăn, nhóm tuổi…" value={filter} onChange={event => { setFilter(event.target.value); setPage(1); }}/></label>
+          <label className="real-qr-search"><Search size={18}/><input type="search" aria-label="Tìm món hoặc nhóm tuổi" placeholder="Tìm tên món ăn, nhóm tuổi…" value={filter} onChange={event => { setFilter(event.target.value); setVisibleCount(24); }}/></label>
           <div className="real-qr-tool-options">
-            <label className="real-qr-check"><input type="checkbox" checked={showRevoked} onChange={event => { setShowRevoked(event.target.checked); setPage(1); }}/><span>Hiện mã thu hồi</span></label>
+            <label className="real-qr-check"><input type="checkbox" checked={showRevoked} onChange={event => { setShowRevoked(event.target.checked); setVisibleCount(24); }}/><span>Hiện mã thu hồi</span></label>
             <div className="real-qr-view-switch" role="group" aria-label="Kiểu hiển thị mã QR">
               <button type="button" className={viewMode==='grid'?'is-active':''} aria-label="Xem dạng thẻ" aria-pressed={viewMode==='grid'} onClick={()=>setViewMode('grid')}><LayoutGrid size={17}/></button>
               <button type="button" className={viewMode==='list'?'is-active':''} aria-label="Xem dạng danh sách" aria-pressed={viewMode==='list'} onClick={()=>setViewMode('list')}><List size={17}/></button>
             </div>
           </div>
         </div>
-        <div className={'real-qr-grid '+(viewMode==='list'?'real-qr-grid--list':'')}>
+        <div className="real-qr-continuous" role="region" aria-label="Danh sách mã QR" tabIndex={0} onScroll={event=>{const el=event.currentTarget;if(el.scrollTop+el.clientHeight>=el.scrollHeight-140&&visibleRows.length<rows.length)setVisibleCount(n=>Math.min(rows.length,n+24));}}><div className={'real-qr-grid '+(viewMode==='list'?'real-qr-grid--list':'')}>
           {visibleRows.map(row => { const url = `${window.location.origin}/truy-xuat-suat/${row.token}`; return <article className="real-qr-print-card" key={row.id}>
             <div className="real-qr-card-accent" aria-hidden="true"/>
             <div className="real-qr-card-head"><span className={`real-qr-status ${row.state === 'ACTIVE' ? 'approved' : 'pending'}`}><span className="real-qr-status-dot"/>{row.state === 'ACTIVE' ? 'Đang hiệu lực' : 'Hết hiệu lực'}</span><span className="real-qr-card-type"><UtensilsCrossed size={13}/> Món ăn</span></div>
@@ -230,16 +227,8 @@ export default function RealDishQrPanel() {
                 <button type="button" className="real-qr-copy" onClick={()=>void copyTrace(url)} aria-label={'Sao chép liên kết truy xuất '+row.dishName}><Copy size={15}/> Sao chép</button></div>
             </div>
           </article>; })}
-        </div>
-        {rows.length>0 && <nav className="real-qr-pagination" aria-label="Phân trang mã QR">
-          <span>Hiển thị <strong>{(currentPage-1)*pageSize+1}–{Math.min(currentPage*pageSize,rows.length)}</strong> / <strong>{rows.length}</strong> mã</span>
-          <div className="real-qr-pagination-controls">
-            <label>Số mã/trang <select aria-label="Số mã QR mỗi trang" value={pageSize} onChange={event=>{setPageSize(Number(event.target.value));setPage(1);}}><option value={6}>6</option><option value={12}>12</option><option value={24}>24</option></select></label>
-            <button type="button" aria-label="Trang trước" disabled={currentPage===1} onClick={()=>setPage(value=>Math.max(1,value-1))}><ChevronLeft size={17}/></button>
-            <strong>Trang {currentPage}/{pageCount}</strong>
-            <button type="button" aria-label="Trang sau" disabled={currentPage===pageCount} onClick={()=>setPage(value=>Math.min(pageCount,value+1))}><ChevronRight size={17}/></button>
-          </div>
-        </nav>}
+        </div></div>
+        {rows.length>0&&<p className="real-qr-scroll-count" role="status">Hiển thị {visibleRows.length}/{rows.length} mã{visibleRows.length<rows.length?" · Cuộn để xem thêm":""}</p>}
         {!rows.length && <div className="real-qr-empty"><QrCode size={32}/><h3>Chưa có mã QR phù hợp</h3><p>{canIssue && registry.plan.status === 'APPROVED' && (missingCount ?? 0) > 0 ? 'Hãy phát hành mã QR cho các món trong thực đơn đã duyệt.' : 'Thử thay đổi bộ lọc hoặc chọn thực đơn khác.'}</p></div>}
       </section>
 
