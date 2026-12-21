@@ -132,7 +132,7 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
   const checks = serverMode ? CHECK_DEFINITIONS.map(def => {const record=serverQuery.data?.checks[def.id];return {id:def.id,status:(record?.status ?? 'not_reported') as CheckStatus,history:(record?.history ?? []).map((event: any) => ({ id: String(event.id), action: event.action === 'request_revision' ? 'request_revision' : event.action, actorLabel: serverQuery.data?.actors?.[event.actorId] ?? (event.actorRole === 'SCHOOL_ADMIN' ? 'Ban Giám hiệu' : 'Bếp'), recordedAt: event.at, note: [event.note, event.lateReason ? 'Lý do ghi muộn: '+event.lateReason : ''].filter(Boolean).join(' · '), evidenceRef: event.evidenceRef ?? '', ingredientReceipts: Array.isArray(event.ingredientReceipts) ? event.ingredientReceipts : [], inspection:event.inspection })) as ReturnType<typeof readSupervisionStatuses>[number]['history']}}) : readSupervisionStatuses(scope)
   const demoIngredientCatalog = useMemo(() => supervisionIngredientCatalog(school.id), [school.id])
   const ingredientCatalog = serverMode ? (contextQuery.data?.lots ?? []).map(lot=>({
-    itemId:lot.itemId, ingredientName:lot.ingredientName,lotCode:lot.lotCode,
+    itemId:lot.itemId,ingredientId:lot.ingredientId, ingredientName:lot.ingredientName,lotCode:lot.lotCode,
     supplierName:lot.supplierName,supplierContact:lot.supplierContact,supplierId:'',
     expiresAt:lot.expiresAt ?? '9999-12-31',unit:lot.unit,quantityAvailable:lot.quantityAvailable,
   })) : demoIngredientCatalog
