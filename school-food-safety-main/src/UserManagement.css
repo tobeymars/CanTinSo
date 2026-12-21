@@ -447,3 +447,6 @@
  .um-assignment-modal .um-assignment-choice-status{display:none}
  .um-assignment-modal .um-assignment-add .um-modal-actions button{flex:1;min-width:0;white-space:normal}
 }
+
+/* Continuous list viewport */
+.um-kitchens-continuous{max-height:min(520px,65vh);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}.um-kitchens-continuous .um-table{border-collapse:separate;border-spacing:0}.um-kitchens-continuous .um-table thead th{position:sticky;top:0;z-index:3;background:var(--surface-alt,#f3f7fb);box-shadow:0 1px 0 var(--border,#e5e7eb)}
