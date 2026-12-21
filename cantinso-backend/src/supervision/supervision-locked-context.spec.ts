@@ -38,7 +38,7 @@ test('supervision context shows 2 frozen servings instead of legacy 0 planned an
    }],
   })},
   ingredient:{findMany:async()=>[{id:ingredientId,name:'Gạo',unit:'kg'}]},
-  inventoryLot:{findMany:async()=>[
+  inventoryLot:{findMany:async(args:{include?:unknown})=>args.include?[]:[
    {ingredientId,remainingQty:1,expiryDate:null},
   ]},
  };
