@@ -2779,3 +2779,55 @@ form .feedback-photo-picker.disabled{cursor:not-allowed;opacity:.6}
 .supervision-intake-modal .sif-intake-required-list b{white-space:nowrap}
 .supervision-intake-modal .sif-intake-required-list small{flex-basis:100%}
 @media(max-width:640px){.supervision-intake-modal .sif-intake-required-list{grid-template-columns:minmax(0,1fr)}.supervision-intake-modal .sif-intake-auto-actions>.primary{width:100%}}
+
+
+/* Desktop auto-hide navigation: the 14px edge handle reveals the whole sidebar.
+   Keep tablet/mobile drawer behavior, keyboard focus and reduced motion intact. */
+@media (min-width: 761px) and (hover: hover) and (pointer: fine) {
+  .app-shell > .sidebar {
+    transform: translateX(calc(-100% + 14px));
+    transition: transform 230ms ease, box-shadow 230ms ease;
+    will-change: transform;
+    z-index: 50;
+    box-shadow: none;
+  }
+  .app-shell > .sidebar:hover,
+  .app-shell > .sidebar:focus-within {
+    transform: translateX(0);
+    box-shadow: 12px 0 32px rgba(14, 32, 59, .17);
+  }
+  .app-shell > .sidebar::after {
+    content: '›';
+    position: absolute;
+    top: 50%;
+    right: 0;
+    transform: translateY(-50%);
+    width: 14px;
+    height: 64px;
+    display: grid;
+    place-items: center;
+    background: rgba(255,255,255,.17);
+    border-radius: 7px 0 0 7px;
+    color: var(--sidebar-foreground, #fff);
+    font-size: 20px;
+    font-weight: 700;
+    pointer-events: none;
+    transition: opacity 150ms ease;
+  }
+  .app-shell > .sidebar:hover::after,
+  .app-shell > .sidebar:focus-within::after {
+    opacity: 0;
+  }
+  .app-shell > .main-wrap {
+    margin-left: 14px;
+    transition: margin-left 230ms ease;
+  }
+}
+/* Coarse-pointer devices must retain their existing tap-to-open drawer. */
+@media (min-width: 761px) and (hover: none) {
+  .app-shell > .sidebar { transform: none; }
+}
+@media (min-width: 761px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
+  .app-shell > .sidebar { transition: none; }
+  .app-shell > .main-wrap { transition: none; }
+}
