@@ -292,7 +292,13 @@ export class SupervisionService {
       }:null,
       legalDocuments:legalDocuments.map(doc=>({...doc,expiresAt:doc.expiresAt?.toISOString().slice(0,10)??null})),
       menu:plan?.revisions[0] ? {id:plan.id,servings:frozen.servings,status:plan.revisions[0].status,
-        dishes:plan.revisions[0]?.items.map(item=>({id:item.id,name:item.dishVersion.dish.name})) ?? []} : null,
+        dishes:plan.revisions[0]?.items
+          .filter(item=>frozen.items.some(row=>row.revisionItemId===item.id&&row.servings>0))
+          .map(item=>({
+            id:item.id,name:item.dishVersion.dish.name,
+            servings:frozen.items.find(row=>row.revisionItemId===item.id)?.servings??0,
+          }))??[],
+        offeredDishes:plan.revisions[0]?.items.map(item=>({id:item.id,name:item.dishVersion.dish.name}))??[]} : null,
       lots:lots.filter(lot=>!lot.expiryDate || (lot.expiryDate.toISOString().slice(0,10)>=date && lot.expiryDate.toISOString().slice(0,10)>=today)).map(lot=>({
         itemId:lot.id,ingredientName:lot.ingredient.name,lotCode:lot.lotCode,
         supplierName:lot.supplier.name,supplierContact:lot.supplier.contactName || lot.supplier.phone || '',
