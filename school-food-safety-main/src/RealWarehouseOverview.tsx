@@ -60,11 +60,7 @@ export default function RealWarehouseOverview({lots,movements,vouchers,ingredien
    totals.set(key,current)
  }
  const totalsRows=[...totals.values()].sort((a,b)=>a.name.localeCompare(b.name,'vi'))
- const [ingredientPage,setIngredientPage]=useState(1)
- const [ingredientPageSize,setIngredientPageSize]=useState(10)
- const ingredientPageCount=Math.max(1,Math.ceil(totalsRows.length/ingredientPageSize))
- const currentIngredientPage=Math.min(ingredientPage,ingredientPageCount)
- const visibleIngredients=totalsRows.slice((currentIngredientPage-1)*ingredientPageSize,currentIngredientPage*ingredientPageSize)
+ const visibleIngredients=totalsRows
 
  const quantityLabel=(value:number,unit:string)=>readableStockQuantity(value,unit)
  const [chartDays,setChartDays]=useState(7)
@@ -220,7 +216,7 @@ export default function RealWarehouseOverview({lots,movements,vouchers,ingredien
    <header className="card-header"><div><div className="section-kicker">TỒN KHO THEO NGUYÊN LIỆU</div><h3>Tổng hợp tồn kho</h3><p className="muted">Số lượng theo từng nguyên liệu, chỉ cộng các lô cùng đơn vị. Hàng cách ly, quá hạn không tính vào lượng có thể xuất.</p></div>
     <span className="supply-ingredient-summary__count">{totalsRows.length} nguyên liệu</span>
    </header>
-   <div className="supply-table-scroll"><table className="management-table supply-table supply-ingredient-summary__table">
+   <div className="supply-table-scroll supply-ingredient-summary__scroll" tabIndex={0} role="region" aria-label="Bảng tổng hợp tồn kho theo nguyên liệu"><table className="management-table supply-table supply-ingredient-summary__table">
     <thead><tr><th scope="col">Nguyên liệu</th><th scope="col">Đơn vị kho</th><th scope="col">Tổng tồn thực tế</th><th scope="col">Có thể xuất</th><th scope="col">Chưa thể xuất</th></tr></thead>
     <tbody>{visibleIngredients.map(row=><tr key={row.name+'|'+row.unit}>
       <td><strong className="supply-ingredient-summary__name">{row.name}</strong><small>{row.lotCount} lô hàng</small></td>
@@ -230,18 +226,6 @@ export default function RealWarehouseOverview({lots,movements,vouchers,ingredien
       <td className="supply-ingredient-summary__number">{row.unavailable>0?<span className="supply-ingredient-summary__blocked">{quantityLabel(row.unavailable,row.unit)}</span>:<span className="supply-ingredient-summary__zero">—</span>}</td>
     </tr>)}</tbody>
    </table></div>
-   {totalsRows.length>0&&<nav className="supply-list-pagination" aria-label="Phân trang nguyên liệu tồn kho">
-     <span>Hiển thị <strong>{(currentIngredientPage-1)*ingredientPageSize+1}–{Math.min(currentIngredientPage*ingredientPageSize,totalsRows.length)}</strong> / <strong>{totalsRows.length}</strong> nguyên liệu</span>
-     <label>Số dòng/trang <select aria-label="Số nguyên liệu mỗi trang" value={ingredientPageSize}
-       onChange={event=>{setIngredientPageSize(Number(event.target.value));setIngredientPage(1)}}>
-       <option value={10}>10</option><option value={20}>20</option><option value={50}>50</option>
-     </select></label>
-     <div className="supply-list-pagination__controls">
-       <button type="button" disabled={currentIngredientPage<=1} onClick={()=>setIngredientPage(p=>Math.max(1,p-1))}>Trước</button>
-       <span>Trang {currentIngredientPage}/{ingredientPageCount}</span>
-       <button type="button" disabled={currentIngredientPage>=ingredientPageCount} onClick={()=>setIngredientPage(p=>Math.min(ingredientPageCount,p+1))}>Sau</button>
-     </div>
-   </nav>}
    {!totalsRows.length&&<p className="muted">Chưa có nguyên liệu nào được nhập vào bếp.</p>}
    {totalsRows.length>0&&<p className="supply-ingredient-summary__note">Tổng tồn là số lượng vật lý còn trong kho. “Chưa thể xuất” bao gồm hàng đang cách ly, tạm ngưng hoặc quá hạn; xem mục Lô hàng để biết nguyên nhân cụ thể.</p>}
   </section>
