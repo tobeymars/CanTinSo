@@ -55,86 +55,6 @@ type FaceRecord = {
 
 type TabKey = "overview" | "classes" | "face";
 
-const STORAGE_KEY = "school-students-demo-v1";
-
-const seed: Student[] = [
-  {
-    id: "1",
-    code: "HS001",
-    name: "Nguyễn Minh Anh",
-    className: "1A1",
-    gender: "Nữ",
-    birthDate: "2019-03-12",
-    guardian: "Nguyễn Thị Lan",
-    phone: "0901234567",
-    status: "Đang học",
-  },
-  {
-    id: "2",
-    code: "HS002",
-    name: "Trần Gia Bảo",
-    className: "1A1",
-    gender: "Nam",
-    birthDate: "2019-07-24",
-    guardian: "Trần Văn Hùng",
-    phone: "0912345678",
-    status: "Đang học",
-  },
-  {
-    id: "3",
-    code: "HS003",
-    name: "Lê Khánh Linh",
-    className: "2A2",
-    gender: "Nữ",
-    birthDate: "2018-11-02",
-    guardian: "Lê Thị Hoa",
-    phone: "0933456789",
-    status: "Đang học",
-  },
-  {
-    id: "4",
-    code: "HS004",
-    name: "Phạm Đức Minh",
-    className: "3A1",
-    gender: "Nam",
-    birthDate: "2017-05-19",
-    guardian: "Phạm Quốc Tuấn",
-    phone: "0987654321",
-    status: "Tạm nghỉ",
-  },
-  {
-    id: "5",
-    code: "HS005",
-    name: "Đỗ Ngọc Hà",
-    className: "2A1",
-    gender: "Nữ",
-    birthDate: "2018-08-30",
-    guardian: "Đỗ Thị Mai",
-    phone: "0977123456",
-    status: "Đang học",
-  },
-  {
-    id: "6",
-    code: "HS006",
-    name: "Võ Hoàng Nam",
-    className: "4A1",
-    gender: "Nam",
-    birthDate: "2016-01-15",
-    guardian: "Võ Văn Thành",
-    phone: "0966123456",
-    status: "Đang học",
-  },
-];
-
-const loadStudents = (): Student[] => {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as Student[]) : seed;
-  } catch {
-    return seed;
-  }
-};
-
 const emptyForm = () => ({
   code: "",
   name: "",
@@ -152,27 +72,34 @@ const getInitials = (name: string) =>
 const getToday = () => new Date().toLocaleDateString("vi-VN");
 
 export default function StudentManagement() {
-  const [students, setStudents] = useState<Student[]>(loadStudents);
+  const [students, setStudents] = useState<Student[]>([]);
+  const [studentsLoading, setStudentsLoading] = useState(true);
+  const [studentsLoadError, setStudentsLoadError] = useState("");
+  const [studentsRefresh, setStudentsRefresh] = useState(0);
   useEffect(() => {
     let cancelled = false;
 
+    setStudentsLoading(true);
+    setStudentsLoadError("");
     getStudents()
       .then((result) => {
         if (!cancelled) {
           setStudents(result.data);
-          setNotice("Đã tải danh sách học sinh từ máy chủ.");
+          setStudentsLoadError("");
         }
       })
       .catch((error: Error) => {
         if (!cancelled) {
-          setNotice(`Không tải được dữ liệu: ${error.message}`);
+          setStudents([]);
+          setStudentsLoadError(error.message);
         }
-      });
+      })
+      .finally(() => { if (!cancelled) setStudentsLoading(false); });
 
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [studentsRefresh]);
   const [activeTab, setActiveTab] = useState<TabKey>("overview");
   const [attendanceEvents, setAttendanceEvents] = useState<AttendanceEvent[]>(
     [],
@@ -602,6 +529,10 @@ export default function StudentManagement() {
         </div>
       </header>
 
+      {(studentsLoading || studentsLoadError) && <div className={studentsLoadError ? "student-sync-alert is-error" : "student-sync-alert"} role={studentsLoadError ? "alert" : "status"}>
+        <span>{studentsLoading ? "Đang tải danh sách học sinh từ hệ thống…" : `Không thể đồng bộ danh sách học sinh: ${studentsLoadError}`}</span>
+        {studentsLoadError && <button type="button" className="student-btn student-btn-light" onClick={() => setStudentsRefresh(n => n + 1)}>Thử tải lại</button>}
+      </div>}
       <nav className="student-tabs">
         <button
           className={activeTab === "overview" ? "active" : ""}
