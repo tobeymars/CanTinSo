@@ -2798,8 +2798,8 @@ form .feedback-photo-picker.disabled{cursor:not-allowed;opacity:.6}
     box-shadow:none;
   }
   .app-shell > .sidebar::-webkit-scrollbar {width:0}
-  .app-shell > .sidebar:hover,
-  .app-shell > .sidebar:focus-within {
+  .app-shell > .sidebar:is(:hover, .sidebar--pinned),
+  .app-shell > .sidebar:is(:focus-within, .sidebar--pinned) {
     width:268px;
     padding-left:14px;
     padding-right:14px;
@@ -2813,8 +2813,8 @@ form .feedback-photo-picker.disabled{cursor:not-allowed;opacity:.6}
     min-width:0;
     transition:margin-left 220ms ease;
   }
-  .app-shell:has(> .sidebar:hover) > .main-wrap,
-  .app-shell:has(> .sidebar:focus-within) > .main-wrap {margin-left:268px}
+  .app-shell:has(> .sidebar:is(:hover, .sidebar--pinned)) > .main-wrap,
+  .app-shell:has(> .sidebar:is(:focus-within, .sidebar--pinned)) > .main-wrap {margin-left:268px}
 
   .app-shell > .sidebar .brand {
     display:flex;
@@ -2844,18 +2844,18 @@ form .feedback-photo-picker.disabled{cursor:not-allowed;opacity:.6}
     pointer-events:none;
     transition:opacity 100ms ease,visibility 100ms ease;
   }
-  .app-shell > .sidebar:hover .brand>span:last-child,
-  .app-shell > .sidebar:focus-within .brand>span:last-child,
-  .app-shell > .sidebar:hover .workspace>div,
-  .app-shell > .sidebar:focus-within .workspace>div,
-  .app-shell > .sidebar:hover .workspace .small-dot,
-  .app-shell > .sidebar:focus-within .workspace .small-dot,
-  .app-shell > .sidebar:hover .nav-label,
-  .app-shell > .sidebar:focus-within .nav-label,
-  .app-shell > .sidebar:hover nav a>span,
-  .app-shell > .sidebar:focus-within nav a>span,
-  .app-shell > .sidebar:hover .sidebar-bottom,
-  .app-shell > .sidebar:focus-within .sidebar-bottom {
+  .app-shell > .sidebar:is(:hover, .sidebar--pinned) .brand>span:last-child,
+  .app-shell > .sidebar:is(:focus-within, .sidebar--pinned) .brand>span:last-child,
+  .app-shell > .sidebar:is(:hover, .sidebar--pinned) .workspace>div,
+  .app-shell > .sidebar:is(:focus-within, .sidebar--pinned) .workspace>div,
+  .app-shell > .sidebar:is(:hover, .sidebar--pinned) .workspace .small-dot,
+  .app-shell > .sidebar:is(:focus-within, .sidebar--pinned) .workspace .small-dot,
+  .app-shell > .sidebar:is(:hover, .sidebar--pinned) .nav-label,
+  .app-shell > .sidebar:is(:focus-within, .sidebar--pinned) .nav-label,
+  .app-shell > .sidebar:is(:hover, .sidebar--pinned) nav a>span,
+  .app-shell > .sidebar:is(:focus-within, .sidebar--pinned) nav a>span,
+  .app-shell > .sidebar:is(:hover, .sidebar--pinned) .sidebar-bottom,
+  .app-shell > .sidebar:is(:focus-within, .sidebar--pinned) .sidebar-bottom {
     opacity:1;
     visibility:visible;
     pointer-events:auto;
@@ -2875,8 +2875,8 @@ form .feedback-photo-picker.disabled{cursor:not-allowed;opacity:.6}
     border-color:rgba(255,255,255,.12);
   }
   .app-shell > .sidebar .workspace-icon {flex:0 0 22px;color:#f8fafc}
-  .app-shell > .sidebar:hover .workspace,
-  .app-shell > .sidebar:focus-within .workspace {
+  .app-shell > .sidebar:is(:hover, .sidebar--pinned) .workspace,
+  .app-shell > .sidebar:is(:focus-within, .sidebar--pinned) .workspace {
     width:100%;
     height:auto;
     min-height:62px;
@@ -2887,11 +2887,11 @@ form .feedback-photo-picker.disabled{cursor:not-allowed;opacity:.6}
     background:var(--sidebar-surface);
     border-color:var(--sidebar-border);
   }
-  .app-shell > .sidebar:hover .workspace-icon,
-  .app-shell > .sidebar:focus-within .workspace-icon {color:var(--sidebar-foreground)}
+  .app-shell > .sidebar:is(:hover, .sidebar--pinned) .workspace-icon,
+  .app-shell > .sidebar:is(:focus-within, .sidebar--pinned) .workspace-icon {color:var(--sidebar-foreground)}
   .app-shell > .sidebar .nav-label {height:0;overflow:hidden;margin:0}
-  .app-shell > .sidebar:hover .nav-label,
-  .app-shell > .sidebar:focus-within .nav-label {height:auto;margin:0 12px 9px}
+  .app-shell > .sidebar:is(:hover, .sidebar--pinned) .nav-label,
+  .app-shell > .sidebar:is(:focus-within, .sidebar--pinned) .nav-label {height:auto;margin:0 12px 9px}
   .app-shell > .sidebar nav {gap:5px}
   .app-shell > .sidebar nav a {
     width:46px;
@@ -2913,8 +2913,8 @@ form .feedback-photo-picker.disabled{cursor:not-allowed;opacity:.6}
     background:rgba(255,255,255,.16);
   }
   .app-shell > .sidebar nav a:hover {background:rgba(255,255,255,.12)}
-  .app-shell > .sidebar:hover nav a,
-  .app-shell > .sidebar:focus-within nav a {
+  .app-shell > .sidebar:is(:hover, .sidebar--pinned) nav a,
+  .app-shell > .sidebar:is(:focus-within, .sidebar--pinned) nav a {
     width:100%;
     min-width:0;
     height:auto;
@@ -2928,25 +2928,25 @@ form .feedback-photo-picker.disabled{cursor:not-allowed;opacity:.6}
     border-radius:11px;
     color:var(--sidebar-foreground);
   }
-  .app-shell > .sidebar:hover nav a>svg,
-  .app-shell > .sidebar:focus-within nav a>svg {justify-self:center}
-  .app-shell > .sidebar:hover nav a.active,
-  .app-shell > .sidebar:focus-within nav a.active {
+  .app-shell > .sidebar:is(:hover, .sidebar--pinned) nav a>svg,
+  .app-shell > .sidebar:is(:focus-within, .sidebar--pinned) nav a>svg {justify-self:center}
+  .app-shell > .sidebar:is(:hover, .sidebar--pinned) nav a.active,
+  .app-shell > .sidebar:is(:focus-within, .sidebar--pinned) nav a.active {
     color:var(--sidebar-active-foreground,#1357b2);
     background:var(--sidebar-active,#fff);
   }
   .app-shell > .sidebar nav a>span:not(.nav-dot) {white-space:nowrap}
-  .app-shell > .sidebar:hover nav a>span:not(.nav-dot),
-  .app-shell > .sidebar:focus-within nav a>span:not(.nav-dot) {white-space:normal}
+  .app-shell > .sidebar:is(:hover, .sidebar--pinned) nav a>span:not(.nav-dot),
+  .app-shell > .sidebar:is(:focus-within, .sidebar--pinned) nav a>span:not(.nav-dot) {white-space:normal}
   .app-shell > .sidebar .sidebar-bottom {height:0;overflow:hidden;padding:0}
-  .app-shell > .sidebar:hover .sidebar-bottom,
-  .app-shell > .sidebar:focus-within .sidebar-bottom {height:auto;overflow:visible;padding-top:24px}
+  .app-shell > .sidebar:is(:hover, .sidebar--pinned) .sidebar-bottom,
+  .app-shell > .sidebar:is(:focus-within, .sidebar--pinned) .sidebar-bottom {height:auto;overflow:visible;padding-top:24px}
 }
 @media (min-width:761px) and (max-width:1200px) and (hover:hover) and (pointer:fine) {
-  .app-shell > .sidebar:hover,
-  .app-shell > .sidebar:focus-within {width:228px;padding-left:10px;padding-right:10px}
-  .app-shell:has(> .sidebar:hover) > .main-wrap,
-  .app-shell:has(> .sidebar:focus-within) > .main-wrap {margin-left:228px}
+  .app-shell > .sidebar:is(:hover, .sidebar--pinned),
+  .app-shell > .sidebar:is(:focus-within, .sidebar--pinned) {width:228px;padding-left:10px;padding-right:10px}
+  .app-shell:has(> .sidebar:is(:hover, .sidebar--pinned)) > .main-wrap,
+  .app-shell:has(> .sidebar:is(:focus-within, .sidebar--pinned)) > .main-wrap {margin-left:228px}
 }
 @media (min-width:761px) and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:reduce) {
   .app-shell > .sidebar,.app-shell > .main-wrap,
@@ -2960,28 +2960,28 @@ form .feedback-photo-picker.disabled{cursor:not-allowed;opacity:.6}
 
 /* Hidden labels must not take up implicit grid rows in compact icon mode. */
 @media (min-width:761px) and (hover:hover) and (pointer:fine) {
-  .app-shell > .sidebar:not(:hover):not(:focus-within) .brand>span:last-child,
-  .app-shell > .sidebar:not(:hover):not(:focus-within) .workspace>div,
-  .app-shell > .sidebar:not(:hover):not(:focus-within) .workspace .small-dot,
-  .app-shell > .sidebar:not(:hover):not(:focus-within) nav a>span {
+  .app-shell > .sidebar:not(:hover):not(:focus-within):not(.sidebar--pinned) .brand>span:last-child,
+  .app-shell > .sidebar:not(:hover):not(:focus-within):not(.sidebar--pinned) .workspace>div,
+  .app-shell > .sidebar:not(:hover):not(:focus-within):not(.sidebar--pinned) .workspace .small-dot,
+  .app-shell > .sidebar:not(:hover):not(:focus-within):not(.sidebar--pinned) nav a>span {
     display:none;
   }
-  .app-shell > .sidebar:not(:hover):not(:focus-within) nav a {
+  .app-shell > .sidebar:not(:hover):not(:focus-within):not(.sidebar--pinned) nav a {
     display:flex;
     align-items:center;
     justify-content:center;
   }
-  .app-shell > .sidebar:not(:hover):not(:focus-within) .brand {
+  .app-shell > .sidebar:not(:hover):not(:focus-within):not(.sidebar--pinned) .brand {
     justify-content:center;
   }
-  .app-shell > .sidebar:hover .workspace>div,
-  .app-shell > .sidebar:focus-within .workspace>div {display:block}
-  .app-shell > .sidebar:hover .brand>span:last-child,
-  .app-shell > .sidebar:focus-within .brand>span:last-child {display:block}
-  .app-shell > .sidebar:hover nav a>span:not(.nav-dot),
-  .app-shell > .sidebar:focus-within nav a>span:not(.nav-dot) {display:block}
-  .app-shell > .sidebar:hover nav a>.nav-dot,
-  .app-shell > .sidebar:focus-within nav a>.nav-dot {display:inline-block}
+  .app-shell > .sidebar:is(:hover, .sidebar--pinned) .workspace>div,
+  .app-shell > .sidebar:is(:focus-within, .sidebar--pinned) .workspace>div {display:block}
+  .app-shell > .sidebar:is(:hover, .sidebar--pinned) .brand>span:last-child,
+  .app-shell > .sidebar:is(:focus-within, .sidebar--pinned) .brand>span:last-child {display:block}
+  .app-shell > .sidebar:is(:hover, .sidebar--pinned) nav a>span:not(.nav-dot),
+  .app-shell > .sidebar:is(:focus-within, .sidebar--pinned) nav a>span:not(.nav-dot) {display:block}
+  .app-shell > .sidebar:is(:hover, .sidebar--pinned) nav a>.nav-dot,
+  .app-shell > .sidebar:is(:focus-within, .sidebar--pinned) nav a>.nav-dot {display:inline-block}
 }
 
 
@@ -2993,49 +2993,78 @@ form .feedback-photo-picker.disabled{cursor:not-allowed;opacity:.6}
     border-radius:0;
     box-shadow:2px 0 10px rgba(28,76,141,.07);
   }
-  .app-shell > .sidebar:not(:hover):not(:focus-within) .brand-symbol {
+  .app-shell > .sidebar:not(:hover):not(:focus-within):not(.sidebar--pinned) .brand-symbol {
     background:#fff;
     color:#0d4fa9;
     border-radius:12px;
     box-shadow:0 3px 10px rgba(4,31,75,.13);
   }
-  .app-shell > .sidebar:not(:hover):not(:focus-within) .workspace {
+  .app-shell > .sidebar:not(:hover):not(:focus-within):not(.sidebar--pinned) .workspace {
     border-color:rgba(255,255,255,.22);
     background:rgba(255,255,255,.12);
   }
-  .app-shell > .sidebar:not(:hover):not(:focus-within) .workspace-icon {
+  .app-shell > .sidebar:not(:hover):not(:focus-within):not(.sidebar--pinned) .workspace-icon {
     color:#fff;
   }
-  .app-shell > .sidebar:not(:hover):not(:focus-within) nav a {
+  .app-shell > .sidebar:not(:hover):not(:focus-within):not(.sidebar--pinned) nav a {
     color:#eef5ff;
     border:1px solid transparent;
     transition:background-color .16s ease,color .16s ease,box-shadow .16s ease;
   }
-  .app-shell > .sidebar:not(:hover):not(:focus-within) nav a:hover {
+  .app-shell > .sidebar:not(:hover):not(:focus-within):not(.sidebar--pinned) nav a:hover {
     background:rgba(255,255,255,.16);
     color:#fff;
   }
-  .app-shell > .sidebar:not(:hover):not(:focus-within) nav a.active {
+  .app-shell > .sidebar:not(:hover):not(:focus-within):not(.sidebar--pinned) nav a.active {
     background:#fff;
     color:#1158b8;
     box-shadow:0 3px 12px rgba(4,38,91,.15);
   }
-  .app-shell > .sidebar:hover,
-  .app-shell > .sidebar:focus-within {
+  .app-shell > .sidebar:is(:hover, .sidebar--pinned),
+  .app-shell > .sidebar:is(:focus-within, .sidebar--pinned) {
     background:var(--sidebar-background,#0d57bb);
     border-right-color:var(--sidebar-border,#195eb9);
     box-shadow:6px 0 24px rgba(10,53,119,.13);
   }
-  .app-shell > .sidebar:hover .brand-symbol,
-  .app-shell > .sidebar:focus-within .brand-symbol {
+  .app-shell > .sidebar:is(:hover, .sidebar--pinned) .brand-symbol,
+  .app-shell > .sidebar:is(:focus-within, .sidebar--pinned) .brand-symbol {
     background:#fff;
     color:#1054af;
     box-shadow:0 2px 8px rgba(12,50,105,.1);
   }
-  .app-shell > .sidebar:hover nav a.active,
-  .app-shell > .sidebar:focus-within nav a.active {
+  .app-shell > .sidebar:is(:hover, .sidebar--pinned) nav a.active,
+  .app-shell > .sidebar:is(:focus-within, .sidebar--pinned) nav a.active {
     background:#fff;
     color:#0d55b3;
     box-shadow:0 2px 8px rgba(15,61,122,.08);
+  }
+}
+
+
+/* Pin/unpin button, same dimensions as existing header actions. */
+.sidebar-toggle {display:none}
+@media (min-width:761px) and (hover:hover) and (pointer:fine) {
+  .breadcrumb .sidebar-toggle {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    flex:0 0 36px;
+    width:36px;
+    height:36px;
+    margin-right:9px;
+    color:var(--primary,#1358b8);
+    background:var(--surface-alt,#f4f7fb);
+    border:1px solid var(--border,#e2e8f0);
+    border-radius:10px;
+    cursor:pointer;
+  }
+  .breadcrumb .sidebar-toggle:hover {background:var(--primary-soft,#e9f2ff)}
+  .breadcrumb .sidebar-toggle[aria-pressed="true"] {
+    background:var(--primary-soft,#e9f2ff);
+    border-color:color-mix(in srgb,var(--primary,#1358b8) 26%,var(--border,#e2e8f0));
+  }
+  .breadcrumb .sidebar-toggle:focus-visible {
+    outline:2px solid var(--primary,#1358b8);
+    outline-offset:2px;
   }
 }
