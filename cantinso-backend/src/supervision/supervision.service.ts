@@ -487,7 +487,7 @@ export class SupervisionService {
             include:{servingLock:{select:{snapshot:true}},revisions:{where:{status:'APPROVED'},orderBy:{revisionNo:'desc'},take:1,
               include:{items:{include:{dishVersion:{include:{dish:true}}}},ageGroups:{select:{plannedServings:true}}}}}
           });
-          const dishes=plan?.revisions[0]?.items.map(item=>({id:item.id,name:item.dishVersion.dish.name}))??[];
+          const dishes=plan?.revisions[0]?.items.filter(item=>lockedMealDemand(plan?.servingLock).items.some(selected=>selected.revisionItemId===item.id&&selected.servings>0)).map(item=>({id:item.id,name:item.dishVersion.dish.name}))??[];
           const plannedServings=lockedMealDemand(plan?.servingLock).servings;
           inspection=validateFoodSafetyForm(itemId as 'processing'|'before_serving'|'food_sample',body.inspection,dishes,date,plannedServings);
           if(itemId==='food_sample' && inspection.notApplicable!==true){
@@ -660,7 +660,7 @@ export class SupervisionService {
           });
           const revision=plan?.revisions[0];
           dispatchReport=validateDispatchStageReport(body,
-            revision?.items.map(row=>({id:row.id,name:row.dishVersion.dish.name}))??[],
+            revision?.items.filter(row=>lockedMealDemand(plan?.servingLock).items.some(selected=>selected.revisionItemId===row.id&&selected.servings>0)).map(row=>({id:row.id,name:row.dishVersion.dish.name}))??[],
             lockedMealDemand(plan?.servingLock).servings);
           if(dispatchReport.hasIssue)
             throw new ConflictException('Phiếu xuất bếp có chênh lệch/bất thường. Cần xử lý và kiểm tra lại trước khi xuất thực tế.');
@@ -774,7 +774,7 @@ export class SupervisionService {
           });
           const revision=plan?.revisions[0];
           servingReport=validateServingStageReport(body,itemId,
-            revision?.items.map(row=>({id:row.id,name:row.dishVersion.dish.name}))??[],
+            revision?.items.filter(row=>lockedMealDemand(plan?.servingLock).items.some(selected=>selected.revisionItemId===row.id&&selected.servings>0)).map(row=>({id:row.id,name:row.dishVersion.dish.name}))??[],
             lockedMealDemand(plan?.servingLock).servings,date);
           // Validate against the approved plan AND the actual accepted handover.
           if (itemId==='PLATED' && kitchenKind==='CENTRAL') {
@@ -827,7 +827,7 @@ export class SupervisionService {
           },
         });
         const revision = plan?.revisions[0];
-        const dishes = revision?.items.map(row=>({id:row.id,name:row.dishVersion.dish.name}))??[];
+        const dishes = revision?.items.filter(row=>lockedMealDemand(plan?.servingLock).items.some(selected=>selected.revisionItemId===row.id&&selected.servings>0)).map(row=>({id:row.id,name:row.dishVersion.dish.name}))??[];
         const plannedServings=lockedMealDemand(plan?.servingLock).servings;
         const arrival = validateArrivalReceipt(body,dishes,plannedServings,date,journey.DISPATCHED.at);
         journey.ARRIVED = {...entry,status:'ARRIVED',
@@ -875,7 +875,7 @@ export class SupervisionService {
           },
           });
           const revision=plan?.revisions[0];
-          arrival=validateArrivalReceipt(body,revision?.items.map(row=>({id:row.id,name:row.dishVersion.dish.name}))??[],
+          arrival=validateArrivalReceipt(body,revision?.items.filter(row=>lockedMealDemand(plan?.servingLock).items.some(selected=>selected.revisionItemId===row.id&&selected.servings>0)).map(row=>({id:row.id,name:row.dishVersion.dish.name}))??[],
             lockedMealDemand(plan?.servingLock).servings,date,journey.DISPATCHED?.at??entry.at);
         }
         journey[itemId] = {...journey[itemId],confirmed:true,confirmedAt:entry.at,confirmedBy:user.sub,confirmationNote:note,...(arrival?{arrival,photos:arrival.photo?[arrival.photo]:[]}: {})};
