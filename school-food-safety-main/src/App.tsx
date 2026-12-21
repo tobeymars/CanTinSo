@@ -1351,6 +1351,8 @@ function Shell() {
               end={item.path === "/"}
               to={item.path}
               key={item.path}
+              aria-label={item.label}
+              title={item.label}
               onClick={() => setDrawer(false)}
             >
               <item.icon size={19} />
