@@ -10,3 +10,15 @@
 .school-report__panel footer{padding:13px 19px;background:var(--surface-alt);border-top:1px solid var(--border);color:var(--muted);font-size:11px}.school-report__empty{padding:42px 16px;text-align:center;color:var(--muted);font-size:13px}
 .school-report__alert{display:flex;gap:11px;align-items:center;flex-wrap:wrap;padding:13px 15px;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;color:#9a3412;font-size:12px}.school-report__alert span{flex:1}
 @media(max-width:850px){.school-report__stats{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:580px){.school-report__stats{gap:8px}.school-report__stats article{padding:13px}.school-report__stats article strong{font-size:20px}.school-report__filters{flex-wrap:wrap}.school-report__filters label,.school-report__filters select{width:100%;flex-basis:100%;max-width:none;min-height:42px}.school-report__actions{width:100%}.school-report__actions button{flex:1}}
+
+/* Semantic night palette */
+
+:root[data-theme="dark"] .school-report td .is-pending{background:var(--info-soft);color:var(--info)}
+:root[data-theme="dark"] .school-report td .is-ready{background:var(--success-soft);color:var(--success)}
+:root[data-theme="dark"] .school-report__alert{background:var(--warning-soft);color:var(--warning);border-color:color-mix(in srgb,var(--warning) 30%,var(--border))}
+:root[data-theme="dark"] .school-report__stats article,
+:root[data-theme="dark"] .school-report__panel{background:var(--surface);border-color:var(--border);color:var(--text)}
+:root[data-theme="dark"] .school-report__filters input{color:var(--text)}
+:root[data-theme="dark"] .school-report__filters input::placeholder{color:var(--muted)}
+:root[data-theme="dark"] .school-report__filters select,
+:root[data-theme="dark"] .school-report__actions button{color:var(--text);background:var(--surface);border-color:var(--border)}
