@@ -244,9 +244,9 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
       {serverMode && contextQuery.isError && <p className="error" role="alert">Không lấy được dữ liệu kho, thực đơn theo trường và bữa từ hệ thống.</p>}
       {serverMode && contextQuery.data?.menu && (
         <p className="supervision-context-summary">
-          <span><strong>Thực đơn đã duyệt:</strong> {contextQuery.data.menu.dishes.map(dish=>dish.name).join(', ') || 'Chưa có món'}</span>
+          <span><strong>Món đã đăng ký:</strong> {contextQuery.data.menu.dishes.map(dish=>dish.name).join(', ') || 'Chưa có món'}</span>
           <span className="supervision-context-divider" aria-hidden="true">·</span>
-          <span><strong>Số suất dự kiến:</strong> {contextQuery.data.menu.servings.toLocaleString('vi-VN')} suất</span>
+          <span><strong>Số suất đã chốt:</strong> {contextQuery.data.menu.servings.toLocaleString('vi-VN')} suất</span>
         </p>
       )}
       {serverMode && contextQuery.data && (
@@ -314,7 +314,7 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
                   <span className="sif-intake-demand-eyebrow">ĐỐI CHIẾU TỒN KHO · THEO THỰC ĐƠN</span>
                   <strong>Nguyên liệu cho bữa ăn</strong>
                   <small>{contextQuery.data?.menu
-                    ? `${contextQuery.data.ingredientDemand?.servings??contextQuery.data.menu.servings} suất dự kiến · ${date.split('-').reverse().join('/')} · ${mealLabel}`
+                    ? `${contextQuery.data.ingredientDemand?.servings??contextQuery.data.menu.servings} suất đã chốt · ${date.split('-').reverse().join('/')} · ${mealLabel}`
                     :'Chưa có thực đơn được duyệt để đối chiếu'}</small>
                 </div>
                 <button type="button" className="outline sif-intake-demand-refresh" onClick={()=>void contextQuery.refetch()} disabled={contextQuery.isFetching}>
@@ -323,8 +323,8 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
               </div>
               {contextQuery.data?.menu && <div className="sif-intake-scheduled" aria-label="Món ăn đã lên lịch">
                 <div className="sif-intake-scheduled-head">
-                  <strong>Món ăn đã lên lịch</strong>
-                  <span>{contextQuery.data.menu.dishes.length} món · {contextQuery.data.menu.servings.toLocaleString('vi-VN')} suất theo thực đơn</span>
+                  <strong>Món được chọn cho bữa ăn</strong>
+                  <span>{contextQuery.data.menu.dishes.length} món · {contextQuery.data.menu.servings.toLocaleString('vi-VN')} suất đã chốt</span>
                 </div>
                 {contextQuery.data.menu.dishes.length
                   ?<div className="sif-intake-scheduled-list">
