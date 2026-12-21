@@ -32,6 +32,12 @@ export class SchoolsController {
     return this.schools.getMySchool(user);
   }
 
+  @Get("me/report")
+  @Roles("SCHOOL_ADMIN")
+  getMyReport(@CurrentUser() user: AuthUser, @Query("date") date: string) {
+    return this.schools.schoolDailyReport(user, date);
+  }
+
   @Get("me/overview")
   @Roles("SCHOOL_ADMIN")
   getMyOverview(@CurrentUser() user: AuthUser, @Query("date") date: string) {
