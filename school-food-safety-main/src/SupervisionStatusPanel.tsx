@@ -26,6 +26,7 @@ import SupervisionSampleLifecycle from './SupervisionSampleLifecycle'
 import type { InspectionDraft, InspectionKind } from './SupervisionInspectionForm'
 import { supervisionDateKind } from './SupervisionDateNotice'
 import { getStoredUser } from './lib/authApi'
+import { autoAllocateMealLots } from './lib/autoAllocateMealLots'
 
 const labels: Record<CheckStatus, string> = {
   not_reported: 'Chưa cập nhật', reported: 'Chờ BGH xác nhận',
@@ -100,6 +101,8 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
   const [evidenceRef, setEvidenceRef] = useState('')
   const [ingredientRows, setIngredientRows] = useState<IngredientDraftRow[]>([])
   const [lotSearch,setLotSearch]=useState('')
+  const [showAllLots,setShowAllLots]=useState(false)
+  const [allocationNotice,setAllocationNotice]=useState('')
   const [lotPage,setLotPage]=useState(1)
   const [intakeStorage,setIntakeStorage]=useState('')
   const [intakeHandling,setIntakeHandling]=useState('')
@@ -133,7 +136,9 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
     supplierName:lot.supplierName,supplierContact:lot.supplierContact,supplierId:'',
     expiresAt:lot.expiresAt ?? '9999-12-31',unit:lot.unit,quantityAvailable:lot.quantityAvailable,
   })) : demoIngredientCatalog
+  const neededIds = new Set(contextQuery.data?.ingredientDemand?.items.map(item=>item.ingredientId)??[])
   const filteredIngredientCatalog = ingredientCatalog.filter(lot => {
+    if(serverMode&&!showAllLots&&neededIds.size>0&&!neededIds.has(lot.ingredientId))return false
     const query=lotSearch.trim().toLocaleLowerCase('vi')
     return !query || [lot.ingredientName,lot.lotCode,lot.supplierName].some(value=>String(value??'').toLocaleLowerCase('vi').includes(query))
   })
@@ -162,6 +167,8 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
     setEvidenceRef(serverMode && action==='report' ? makeInspectionCode(id) : '')
     setLotSearch('')
     setLotPage(1)
+    setShowAllLots(false)
+    setAllocationNotice('')
     setIntakeStorage('');setIntakeHandling('');setExpandedLotId(null)
     const previousIngredients = checks.find(item => item.id === id)?.history.filter(item => item.action === 'report').at(-1)?.ingredientReceipts
     const inspectionKind=['processing','before_serving','food_sample'].includes(id) ? id as InspectionKind : null
@@ -175,6 +182,24 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
         ? previousIngredients.map(item => createIngredientRow(item.itemId, String(item.displayQuantity ?? item.quantity), item.displayUnit ?? item.unit, item.documentsStatus ?? '', item.sensoryStatus ?? '', item.storageCondition ?? '', item.handling ?? ''))
         : []
       : [])
+  }
+  const suggestMealLots = () => {
+    const demand=contextQuery.data?.ingredientDemand
+    if(!serverMode||!demand?.ready||!demand.items.length){
+      setAllocationNotice('Chưa có nhu cầu đã chốt hoặc tồn kho chưa đủ. Hãy kiểm tra thực đơn, số suất và công thức trước.')
+      return
+    }
+    const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
+    const result=autoAllocateMealLots(demand.items,contextQuery.data?.lots??[],date,today)
+    if(result.issues.length||!result.rows.length){
+      setAllocationNotice(result.issues.join(' ')||'Chưa có lô nguyên liệu phù hợp để gợi ý.')
+      return
+    }
+    if(ingredientRows.length&&!window.confirm('Thay danh sách lô đang chọn bằng gợi ý FEFO? Các đánh giá chưa lưu sẽ bị thay thế.'))return
+    setIngredientRows(result.rows.map(row=>createIngredientRow(row.itemId,String(Number(row.quantity.toFixed(6))),row.unit)))
+    setLotSearch('')
+    setLotPage(1)
+    setAllocationNotice('Đã gợi ý '+result.rows.length+' lô theo hạn sử dụng sớm nhất (FEFO). Hãy kiểm tra số lượng thực tế, chứng từ và cảm quan trước khi lưu. Chưa trừ kho.')
   }
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -375,6 +400,12 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
                 <strong>Chọn lô nguyên liệu</strong>
                 <span>{ingredientRows.filter(row=>row.itemId).length} đã chọn / {ingredientCatalog.length} khả dụng</span>
               </div>
+              {serverMode&&<div className="sif-intake-auto-actions">
+                <button type="button" className="primary" disabled={contextQuery.isFetching||contextQuery.data?.ingredientDemand?.ready!==true} onClick={suggestMealLots}>Gợi ý lô tự động (FEFO)</button>
+                <label><input type="checkbox" checked={showAllLots} onChange={event=>{setShowAllLots(event.target.checked);setLotPage(1)}}/> Hiện tất cả lô trong kho</label>
+                <small>Ưu tiên lô hết hạn sớm nhất, tự chia nhiều lô nếu cần. Không ghi giảm tồn khi gợi ý.</small>
+                {allocationNotice&&<p role="status" className="sif-intake-demand-note">{allocationNotice}</p>}
+              </div>}
               <label className="sif-intake-search">
                 <Search size={17} aria-hidden="true"/>
                 <input type="search" value={lotSearch} onChange={event=>{setLotSearch(event.target.value);setLotPage(1)}}
