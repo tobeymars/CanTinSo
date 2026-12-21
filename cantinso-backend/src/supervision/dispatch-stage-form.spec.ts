@@ -33,3 +33,12 @@ test('photo and transport handover are mandatory',()=>{
 test('cannot report dispatch without approved dish quantities',()=>{
  assert.throws(()=>validateDispatchStageReport(good(),[],0),/thực đơn được duyệt/);
 });
+
+test('alternative dishes with one parent-selected serving each sum to two without false discrepancy',()=>{
+  const result=validateDispatchStageReport({
+    ...good(),actualServings:2,
+    dishChecks:[{dishId:'item-a',status:'PASS',servings:1},{dishId:'item-b',status:'PASS',servings:1}],
+  },dishes,2,true);
+  assert.equal(result.hasIssue,false);
+  assert.equal(result.dishChecks.reduce((sum,row)=>sum+row.servings,0),2);
+});
