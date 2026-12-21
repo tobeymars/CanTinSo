@@ -478,11 +478,11 @@ export class SupervisionService {
         if(['processing','before_serving','food_sample'].includes(itemId)){
           const plan=await tx.mealPlan.findUnique({
             where:{schoolId_serviceDate_mealType:{schoolId:s.schoolId,serviceDate:s.serviceDate,mealType:s.mealType as 'BREAKFAST'|'LUNCH'|'SNACK'}},
-            include:{revisions:{where:{status:'APPROVED'},orderBy:{revisionNo:'desc'},take:1,
+            include:{servingLock:{select:{snapshot:true}},revisions:{where:{status:'APPROVED'},orderBy:{revisionNo:'desc'},take:1,
               include:{items:{include:{dishVersion:{include:{dish:true}}}},ageGroups:{select:{plannedServings:true}}}}}
           });
           const dishes=plan?.revisions[0]?.items.map(item=>({id:item.id,name:item.dishVersion.dish.name}))??[];
-          const plannedServings=plan?.revisions[0]?.ageGroups.reduce((sum,item)=>sum+item.plannedServings,0);
+          const plannedServings=lockedMealDemand(plan?.servingLock).servings;
           inspection=validateFoodSafetyForm(itemId as 'processing'|'before_serving'|'food_sample',body.inspection,dishes,date,plannedServings);
           if(itemId==='food_sample' && inspection.notApplicable!==true){
             const cooking=asObject(checks.processing?.inspection);
@@ -649,13 +649,13 @@ export class SupervisionService {
         if (itemId === 'DISPATCHED') {
           const plan=await tx.mealPlan.findUnique({
             where:{schoolId_serviceDate_mealType:{schoolId:s.schoolId,serviceDate:s.serviceDate,mealType:s.mealType as 'BREAKFAST'|'LUNCH'|'SNACK'}},
-            include:{revisions:{where:{status:'APPROVED'},orderBy:{revisionNo:'desc'},take:1,
-              include:{items:{where:{isDefault:true},include:{dishVersion:{include:{dish:true}}}},ageGroups:{select:{plannedServings:true}}}}},
+            include:{servingLock:{select:{snapshot:true}},revisions:{where:{status:'APPROVED'},orderBy:{revisionNo:'desc'},take:1,
+              include:{items:{include:{dishVersion:{include:{dish:true}}}},ageGroups:{select:{plannedServings:true}}}}},
           });
           const revision=plan?.revisions[0];
           dispatchReport=validateDispatchStageReport(body,
             revision?.items.map(row=>({id:row.id,name:row.dishVersion.dish.name}))??[],
-            revision?.ageGroups.reduce((total,row)=>total+row.plannedServings,0)??0);
+            lockedMealDemand(plan?.servingLock).servings);
           if(dispatchReport.hasIssue)
             throw new ConflictException('Phiếu xuất bếp có chênh lệch/bất thường. Cần xử lý và kiểm tra lại trước khi xuất thực tế.');
           const [hh,mm]=dispatchReport.dispatchTime.split(':').map(Number);
@@ -763,13 +763,13 @@ export class SupervisionService {
         if (itemId==='PLATED' || itemId==='READY') {
           const plan=await tx.mealPlan.findUnique({
             where:{schoolId_serviceDate_mealType:{schoolId:s.schoolId,serviceDate:s.serviceDate,mealType:s.mealType as 'BREAKFAST'|'LUNCH'|'SNACK'}},
-            include:{revisions:{where:{status:'APPROVED'},orderBy:{revisionNo:'desc'},take:1,
+            include:{servingLock:{select:{snapshot:true}},revisions:{where:{status:'APPROVED'},orderBy:{revisionNo:'desc'},take:1,
               include:{items:{include:{dishVersion:{include:{dish:true}}}},ageGroups:{select:{plannedServings:true}}}}},
           });
           const revision=plan?.revisions[0];
           servingReport=validateServingStageReport(body,itemId,
             revision?.items.map(row=>({id:row.id,name:row.dishVersion.dish.name}))??[],
-            revision?.ageGroups.reduce((total,row)=>total+row.plannedServings,0)??0,date);
+            lockedMealDemand(plan?.servingLock).servings,date);
           // Validate against the approved plan AND the actual accepted handover.
           if (itemId==='PLATED' && kitchenKind==='CENTRAL') {
             const accepted=journey.ARRIVED.arrival;
@@ -808,6 +808,7 @@ export class SupervisionService {
         const plan = await tx.mealPlan.findUnique({
           where:{schoolId_serviceDate_mealType:{schoolId:s.schoolId,serviceDate:s.serviceDate,mealType:s.mealType as 'BREAKFAST'|'LUNCH'|'SNACK'}},
           include: {
+            servingLock: { select: { snapshot: true } },
             revisions: {
               where: { status: 'APPROVED' },
               orderBy: { revisionNo: 'desc' },
@@ -821,7 +822,7 @@ export class SupervisionService {
         });
         const revision = plan?.revisions[0];
         const dishes = revision?.items.map(row=>({id:row.id,name:row.dishVersion.dish.name}))??[];
-        const plannedServings=revision?.ageGroups.reduce((sum,row)=>sum+row.plannedServings,0)??0;
+        const plannedServings=lockedMealDemand(plan?.servingLock).servings;
         const arrival = validateArrivalReceipt(body,dishes,plannedServings,date,journey.DISPATCHED.at);
         journey.ARRIVED = {...entry,status:'ARRIVED',
           time:new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'}),
@@ -855,6 +856,7 @@ export class SupervisionService {
           const plan=await tx.mealPlan.findUnique({
             where:{schoolId_serviceDate_mealType:{schoolId:s.schoolId,serviceDate:s.serviceDate,mealType:s.mealType as 'BREAKFAST'|'LUNCH'|'SNACK'}},
             include: {
+            servingLock: { select: { snapshot: true } },
             revisions: {
               where: { status: 'APPROVED' },
               orderBy: { revisionNo: 'desc' },
@@ -868,7 +870,7 @@ export class SupervisionService {
           });
           const revision=plan?.revisions[0];
           arrival=validateArrivalReceipt(body,revision?.items.map(row=>({id:row.id,name:row.dishVersion.dish.name}))??[],
-            revision?.ageGroups.reduce((sum,row)=>sum+row.plannedServings,0)??0,date,journey.DISPATCHED?.at??entry.at);
+            lockedMealDemand(plan?.servingLock).servings,date,journey.DISPATCHED?.at??entry.at);
         }
         journey[itemId] = {...journey[itemId],confirmed:true,confirmedAt:entry.at,confirmedBy:user.sub,confirmationNote:note,...(arrival?{arrival,photos:arrival.photo?[arrival.photo]:[]}: {})};
       } else {
