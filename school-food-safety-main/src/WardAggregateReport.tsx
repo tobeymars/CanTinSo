@@ -67,22 +67,26 @@ export default function WardAggregateReport({overview=false}:{overview?:boolean}
       ['BÁO CÁO TỔNG HỢP UBND – DỮ LIỆU API'],
       ['Ngày báo cáo',new Date(date+'T12:00:00').toLocaleDateString('vi-VN')],
       ['Trường thuộc phường',report.data.schoolsCount],
-      ['Suất dự kiến đã duyệt',report.data.plannedServings],
+      ['Suất đăng ký',report.data.registeredServings],
+      ['Suất đã chốt',report.data.lockedServings],
+      ['Suất thực tế',report.data.actualServings],
       ['Bữa ăn đang triển khai',report.data.mealsInProgress],
       ['Phản ánh trong ngày',report.data.feedbackCount],
       [],
-      ['Trường học','Hình thức','Bữa ăn','Số suất dự kiến','Trạng thái bữa ăn','Đối chiếu thực đơn','Phiên bản'],
+      ['Trường học','Hình thức','Bữa ăn','Suất đăng ký','Suất đã chốt','Suất thực tế','Trạng thái bữa ăn','Đối chiếu thực đơn','Phiên bản'],
       ...filtered.map(row=>[
         row.schoolName,
         row.mode==='ON_SITE'?'Nấu tại trường':row.mode==='CENTRAL_KITCHEN'?'Bếp trung tâm':'Chưa xác định',
         mealLabels[row.mealType??'']??'Chưa có bữa được duyệt',
-        row.plannedServings??'',
+        row.registeredServings??'Chưa đăng ký',
+        row.lockedServings??'Chưa chốt',
+        row.actualServings??'Chưa ghi nhận',
         statusLabels[row.status]??'Chưa xác định',
         row.menuStatus==='APPROVED'?'Đã duyệt':'Chưa có thực đơn được duyệt',
         row.revisionNo??'',
       ]),
       [],
-      ['Ghi chú','Số suất là kế hoạch đã duyệt; trạng thái dựa trên mốc giám sát thực tế đã ghi nhận. Chưa có mốc không có nghĩa là đã bắt đầu phục vụ.']
+      ['Ghi chú','Suất đăng ký từ lựa chọn phụ huynh; suất đã chốt từ bản khóa; suất thực tế từ Ra món đã xác nhận. Chưa có dữ liệu không tương đương 0 suất.']
     ],date);
     setNotice('Đã xuất báo cáo CSV theo ngày và bộ lọc đang xem từ dữ liệu API.');
   };
@@ -91,7 +95,7 @@ export default function WardAggregateReport({overview=false}:{overview?:boolean}
     <div className="admin-stats ward-report-stats" aria-label="Chỉ số điều hành UBND">
       {[
         {icon:School,label:'Trường trong chế độ xem',value:report.data?.schoolsCount},
-        {icon:Utensils,label:'Suất ăn dự kiến',value:report.data?.plannedServings},
+        {icon:Utensils,label:'Suất đã chốt',value:report.data?.lockedServings},
         {icon:Clock3,label:'Bữa ăn đang triển khai',value:report.data?.mealsInProgress},
         {icon:Users,label:'Phản ánh trong ngày',value:report.data?.feedbackCount},
       ].map(item=><div className="card admin-stat" key={item.label}>
@@ -131,11 +135,13 @@ export default function WardAggregateReport({overview=false}:{overview?:boolean}
         </select>
       </div>
       <div className="table-scroll"><table>
-        <thead><tr><th>Trường học</th><th>Hình thức</th><th>Số suất</th><th>Trạng thái bữa ăn</th><th>Đối chiếu thực đơn</th><th>Chi tiết</th></tr></thead>
+        <thead><tr><th>Trường học</th><th>Hình thức</th><th>Đăng ký</th><th>Đã chốt</th><th>Thực tế</th><th>Trạng thái bữa ăn</th><th>Đối chiếu thực đơn</th><th>Chi tiết</th></tr></thead>
         <tbody>{!report.isError&&!report.isPending&&visibleRows.map(row=><tr key={row.id}>
           <td><strong>{row.schoolName}</strong><small>{new Date(date+'T12:00:00').toLocaleDateString('vi-VN')} · {mealLabels[row.mealType??'']??'Chưa có bữa duyệt'}</small></td>
           <td>{row.mode==='ON_SITE'?'Nấu tại trường':row.mode==='CENTRAL_KITCHEN'?'Bếp trung tâm':'Chưa xác định'}</td>
-          <td>{row.plannedServings===null?'—':fmt(row.plannedServings)}</td>
+          <td>{row.registeredServings===null?'—':fmt(row.registeredServings)}</td>
+          <td>{row.lockedServings===null?'Chưa chốt':fmt(row.lockedServings)}</td>
+          <td>{row.actualServings===null?'Chưa ghi nhận':fmt(row.actualServings)}</td>
           <td><span className="admin-status">{statusLabels[row.status]??'Chưa xác định'}</span></td>
           <td><span className={'sync-status '+(row.menuStatus==='APPROVED'?'synced':'missing')}>{row.menuStatus==='APPROVED'?'Đã duyệt':'Chưa có thực đơn duyệt'}</span></td>
           <td><button type="button" className="icon-button" aria-label={'Xem chi tiết '+row.schoolName} onClick={()=>setDetail(row)}><ArrowRight size={17}/></button></td>
@@ -175,7 +181,9 @@ export default function WardAggregateReport({overview=false}:{overview?:boolean}
         <dl>
           <div><dt>Hình thức</dt><dd>{detail.mode==='ON_SITE'?'Nấu tại trường':detail.mode==='CENTRAL_KITCHEN'?'Bếp trung tâm':'Chưa xác định'}</dd></div>
           <div><dt>Bữa ăn</dt><dd>{mealLabels[detail.mealType??'']??'Chưa có bữa được duyệt'}</dd></div>
-          <div><dt>Suất dự kiến</dt><dd>{detail.plannedServings===null?'Chưa ghi nhận':fmt(detail.plannedServings)}</dd></div>
+          <div><dt>Suất đăng ký</dt><dd>{detail.registeredServings===null?'Chưa có dữ liệu':fmt(detail.registeredServings)}</dd></div>
+          <div><dt>Suất đã chốt</dt><dd>{detail.lockedServings===null?'Chưa chốt':fmt(detail.lockedServings)}</dd></div>
+          <div><dt>Suất thực tế</dt><dd>{detail.actualServings===null?'Chưa ghi nhận':fmt(detail.actualServings)}</dd></div>
           <div><dt>Trạng thái</dt><dd>{statusLabels[detail.status]??'Chưa xác định'}</dd></div>
           <div><dt>Thực đơn</dt><dd>{detail.menuStatus==='APPROVED'?'Đã duyệt':'Chưa có thực đơn được duyệt'}</dd></div>
           <div><dt>Phiên bản</dt><dd>{detail.revisionNo??'—'}</dd></div>
