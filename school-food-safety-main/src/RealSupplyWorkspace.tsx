@@ -643,7 +643,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
         </div></td></tr>)}
         </tbody></table></div>
         {matchedLots.length===0&&!!lotSearch.trim()&&<p className="muted" role="status">Không tìm thấy lô nguyên liệu phù hợp với từ khóa.</p>}
-        {matchedLots.length>0&&<p className="supply-list-count" role="status">Hiển thị {visibleLots.length}/{matchedLots.length} lô · Cuộn để xem thêm</p>}
+        {matchedLots.length>0&&<p className="supply-list-count" role="status">Hiển thị {visibleLots.length}/{matchedLots.length} lô{visibleLots.length<matchedLots.length?' · Cuộn để xem thêm':''}</p>}
         {issueLot&&canEdit&&<form className="supply-panel supply-issue-form" onSubmit={submitIssue}>
           <h3><ClipboardList size={18}/>Xuất kho · {issueLot.lotCode} ({readableStockQuantity(issueLot.remainingQty,issueLot.unit)} còn lại)</h3>
           <p className="muted">Chỉ ghi trừ tồn khi có đủ chứng từ và kiểm xuất đạt. Mã phiếu không được trùng trong kho.</p>
@@ -705,7 +705,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
               </tbody>
             </table>
           </div>}
-          {filteredReceipts.length>0&&<p className="supply-list-count" role="status">Hiển thị {visibleReceipts.length}/{filteredReceipts.length} phiếu nhập · Cuộn để xem thêm</p>}
+          {filteredReceipts.length>0&&<p className="supply-list-count" role="status">Hiển thị {visibleReceipts.length}/{filteredReceipts.length} phiếu nhập{visibleReceipts.length<filteredReceipts.length?' · Cuộn để xem thêm':''}</p>}
           {viewedReceipt&&<section className="supply-panel supply-receipt-detail supply-receipt-detail--redesign" aria-label={'Chi tiết phiếu '+viewedReceipt.number}>
             <header className="supply-receipt-detail__header">
               <div className="supply-receipt-detail__header-copy">
@@ -769,7 +769,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
           </tr>)}
           {!vouchers.data?.length&&<tr><td colSpan={5}>Chưa có phiếu theo quy trình chứng từ mới.</td></tr>}
         </tbody></table></div>
-        {traceVouchers.length>0&&<p className="supply-list-count" role="status">Hiển thị {visibleTraceVouchers.length}/{traceVouchers.length} phiếu kho · Cuộn để xem thêm</p>}
+        {traceVouchers.length>0&&<p className="supply-list-count" role="status">Hiển thị {visibleTraceVouchers.length}/{traceVouchers.length} phiếu kho{visibleTraceVouchers.length<traceVouchers.length?' · Cuộn để xem thêm':''}</p>}
         {selectedVoucher&&<SupplyDialog
           title={selectedVoucher.number+' · '+(selectedVoucher.kind==='RECEIPT'?'Nhập kho':selectedVoucher.kind==='RETURN'?'Nhập hoàn':'Xuất kho')}
           eyebrow="QUẢN LÝ KHO · HỒ SƠ CHỨNG TỪ"
@@ -907,7 +907,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
         })}
         </tbody></table></div>
         {matchedMovements.length===0&&!!movementSearch.trim()&&<p className="muted" role="status">Không tìm thấy nhật ký phù hợp với từ khóa.</p>}
-        {matchedMovements.length>0&&<p className="supply-list-count" role="status">Hiển thị {visibleMovements.length}/{matchedMovements.length} nhật ký · Cuộn để xem thêm</p>}
+        {matchedMovements.length>0&&<p className="supply-list-count" role="status">Hiển thị {visibleMovements.length}/{matchedMovements.length} nhật ký{visibleMovements.length<matchedMovements.length?' · Cuộn để xem thêm':''}</p>}
       </>}
       {section==='transfers'&&<div className="supply-panel supply-transfer-section">
         <h3>Chuyển vị trí bảo quản nội bộ</h3>
