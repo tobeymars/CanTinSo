@@ -1,3 +1,5 @@
+import { recordActivity } from './activityClock'
+
 export type ToastKind = 'success' | 'error' | 'info'
 export type ToastMessage = { id: number; kind: ToastKind; title: string; detail?: string }
 type Listener = (toast: ToastMessage) => void
@@ -12,6 +14,7 @@ export function notify(kind: ToastKind, title: string, detail?: string) {
   const time = Date.now()
   if (previous.key === key && time - previous.time < 1200) return
   previous = { key, time }
+  if (kind === 'success') recordActivity('action', title)
   const message = { id: ++sequence, kind, title, detail }
   listeners.forEach(listener => listener(message))
 }
