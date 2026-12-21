@@ -40,6 +40,8 @@ export class SchoolsService {
         where: { school: { wardId }, serviceDate, revisions: { some: { status: "APPROVED" } } },
         select: {
           id: true, schoolId: true, mealType: true, kitchen: { select: { type: true } },
+          _count: {select:{parentChoices:true}},
+          servingLock: {select:{snapshot:true}},
           revisions: { where: { status: "APPROVED" }, orderBy: { revisionNo: "desc" }, take: 1,
             select: { id: true, revisionNo: true, ageGroups: { select: { plannedServings: true } } } },
         },
@@ -91,6 +93,9 @@ export class SchoolsService {
       schoolName: string;
       mode: "CENTRAL_KITCHEN" | "ON_SITE" | "UNKNOWN";
       mealType: string | null;
+      registeredServings: number | null;
+      lockedServings: number | null;
+      actualServings: number | null;
       plannedServings: number | null;
       status: string;
       menuStatus: string;
@@ -103,19 +108,36 @@ export class SchoolsService {
       if (!relevant.length) {
         return [{
           id: school.id + "|none", schoolId: school.id, schoolName: school.name,
-          mode, mealType: null, plannedServings: null, status: "NO_APPROVED_MENU",
+          mode, mealType: null, registeredServings:null,lockedServings:null,actualServings:null,plannedServings: null, status: "NO_APPROVED_MENU",
           menuStatus: "NO_APPROVED_MENU", revisionNo: null,
         }];
       }
       return relevant.map(plan => {
         const revision = plan.revisions[0];
         const steps = supervisionByKey.get(school.id + "|" + plan.mealType);
+        const lockSnapshot=plan.servingLock?.snapshot;
+        const lockData=lockSnapshot && typeof lockSnapshot==='object' && !Array.isArray(lockSnapshot)
+          ? lockSnapshot as Record<string,unknown> : {};
+        const lockedTotal=lockData.totalSelected;
+        const lockedServings=plan.servingLock && typeof lockedTotal==='number' && Number.isSafeInteger(lockedTotal) && lockedTotal>=0
+          ? lockedTotal : null;
+        const plated=steps && typeof steps==='object' && !Array.isArray(steps)
+          ? (steps as Record<string,unknown>).PLATED : null;
+        const platedData=plated && typeof plated==='object' && !Array.isArray(plated)
+          ? plated as Record<string,unknown> : {};
+        const servingData=platedData.serving && typeof platedData.serving==='object' && !Array.isArray(platedData.serving)
+          ? platedData.serving as Record<string,unknown> : {};
+        const actual=servingData.actualServings;
+        const actualServings=platedData.confirmed===true && platedData.revisionRequested!==true && platedData.needsAttention!==true &&
+          typeof actual==='number' && Number.isSafeInteger(actual) && actual>=0 ? actual:null;
         return {
           id: plan.id, schoolId: school.id, schoolName: school.name,
           mode: plan.kitchen?.type === "CENTRAL" ? "CENTRAL_KITCHEN" :
             plan.kitchen?.type === "SCHOOL" ? "ON_SITE" : mode,
           mealType: plan.mealType,
-          plannedServings: revision?.ageGroups.reduce((n,group) => n + group.plannedServings, 0) ?? null,
+          registeredServings: plan._count.parentChoices,
+          lockedServings, actualServings,
+          plannedServings: lockedServings,
           status: stageStatus(steps),
           menuStatus: "APPROVED", revisionNo: revision?.revisionNo ?? null,
         };
@@ -357,6 +379,7 @@ export class SchoolsService {
         where:{schoolId,serviceDate},
         select:{
           id:true,mealType:true,
+          _count:{select:{parentChoices:true}},
           servingLock:{select:{snapshot:true,lockedAt:true}},
           revisions:{orderBy:{revisionNo:'desc'},take:1,select:{status:true,revisionNo:true}},
         },
@@ -397,6 +420,16 @@ export class SchoolsService {
         ? totalSelected : null;
       return {
         id:plan.id,schoolId,schoolName:school.name,mealType:plan.mealType,
+        registeredServings:plan._count.parentChoices,
+        lockedServings:servings,
+        actualServings:(()=>{
+          const raw=stagesByMeal.get(plan.mealType);
+          const stages=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw as Record<string,unknown>:{};
+          const plated=stages.PLATED&&typeof stages.PLATED==='object'&&!Array.isArray(stages.PLATED)?stages.PLATED as Record<string,unknown>:{};
+          const serving=plated.serving&&typeof plated.serving==='object'&&!Array.isArray(plated.serving)?plated.serving as Record<string,unknown>:{};
+          const value=serving.actualServings;
+          return plated.confirmed===true&&plated.needsAttention!==true&&plated.revisionRequested!==true&&typeof value==='number'&&Number.isSafeInteger(value)&&value>=0?value:null;
+        })(),
         plannedServings:servings,
         servingLocked:!!plan.servingLock,
         menuStatus:revision?.status??'NO_MENU',
@@ -408,6 +441,9 @@ export class SchoolsService {
       date,schoolId,schoolName:school.name,feedbackCount,
       mealsCount:rows.length,
       approvedMeals:rows.filter(row=>row.menuStatus==='APPROVED').length,
+      registeredServings:rows.reduce((sum,row)=>sum+row.registeredServings,0),
+      lockedServings:rows.reduce((sum,row)=>sum+(row.lockedServings??0),0),
+      actualServings:rows.reduce((sum,row)=>sum+(row.actualServings??0),0),
       plannedServings:rows.reduce((sum,row)=>sum+(row.plannedServings??0),0),
       mealsInProgress:rows.filter(row=>['DISPATCHED','ARRIVED','PLATED'].includes(row.status)).length,
       readyMeals:rows.filter(row=>row.status==='READY').length,
