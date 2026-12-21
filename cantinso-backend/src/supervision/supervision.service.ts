@@ -300,7 +300,7 @@ export class SupervisionService {
           }))??[],
         offeredDishes:plan.revisions[0]?.items.map(item=>({id:item.id,name:item.dishVersion.dish.name}))??[]} : null,
       lots:lots.filter(lot=>!lot.expiryDate || (lot.expiryDate.toISOString().slice(0,10)>=date && lot.expiryDate.toISOString().slice(0,10)>=today)).map(lot=>({
-        itemId:lot.id,ingredientName:lot.ingredient.name,lotCode:lot.lotCode,
+        itemId:lot.id,ingredientId:lot.ingredientId,ingredientName:lot.ingredient.name,lotCode:lot.lotCode,
         supplierName:lot.supplier.name,supplierContact:lot.supplier.contactName || lot.supplier.phone || '',
         expiresAt:lot.expiryDate?.toISOString().slice(0,10) ?? null,
         quantityAvailable:Number(lot.remainingQty),unit:lot.unit,status:lot.status,
