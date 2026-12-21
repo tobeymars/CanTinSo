@@ -121,7 +121,7 @@ export default function WardSchoolManagement() {
       {schools.isLoading ? <div className="ward-schools-loading"><RefreshCw className="spin" size={18} /> Đang tải danh sách trường...</div>
         : schools.isError ? <div className="ward-schools-error" role="alert">{schools.error.message}</div>
         : filteredSchools.length ? (
-          <div className="ward-schools-table-wrap"><table className="ward-schools-table">
+          <div className="ward-schools-table-wrap ward-schools-continuous" tabIndex={0} role="region" aria-label="Danh sách trường thuộc phường"><table className="ward-schools-table">
             <thead><tr><th>Trường học</th><th>Mã trường</th><th>Địa chỉ</th><th>Người liên hệ</th><th>Điện thoại</th></tr></thead>
             <tbody>{filteredSchools.map((school) => <tr key={school.id}>
               <td><strong>{school.name}</strong><small>{school.ward?.name ?? "Phường đang quản lý"}</small></td>
