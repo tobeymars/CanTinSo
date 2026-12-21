@@ -26,6 +26,7 @@ export default function CentralKitchenManagement() {
   const isWardAdmin = getStoredUser()?.role === "UBND_ADMIN";
   const [kitchens, setKitchens] = useState<CentralKitchen[]>([]);
   const [schools, setSchools] = useState<ManagedSchool[]>([]);
+  const [assignmentSearch, setAssignmentSearch] = useState("");
   const [form, setForm] = useState<FormState>(emptyForm);
   const [showForm, setShowForm] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -255,7 +256,7 @@ export default function CentralKitchenManagement() {
             <p className="muted">Chỉ hủy phân công của trường được chọn. Hồ sơ bếp và lịch sử phục vụ không bị xóa.</p>
             <div className="um-assigned-schools">
               {assigningKitchen.schools.map(item=><div key={item.school.id} className="um-assigned-school">
-                <span><strong>{item.school.name}</strong><small>Đang phân công cho {assigningKitchen.name}</small></span>
+                <span><strong>{item.school.name}</strong><small>Đang được bếp này phục vụ</small></span>
                 <button type="button" className="um-unassign-button" disabled={busy}
                   onClick={()=>{setPendingUnassign({id:item.school.id,name:item.school.name});setError("");}}>Hủy phân công</button>
               </div>)}
@@ -278,10 +279,12 @@ export default function CentralKitchenManagement() {
             </div>
             {(()=>{
               const available = schools.filter(school=>!assignedSchoolIds.has(school.id));
+              const matchingAvailable = available.filter(school=>school.name.toLocaleLowerCase("vi").includes(assignmentSearch.trim().toLocaleLowerCase("vi")) || (school.ward?.name??"").toLocaleLowerCase("vi").includes(assignmentSearch.trim().toLocaleLowerCase("vi")));
               const unavailable = schools.filter(school=>assignedSchoolIds.has(school.id));
               return <>
+                <label className="um-assignment-search"><Search size={17} aria-hidden="true"/><input type="search" value={assignmentSearch} onChange={event=>setAssignmentSearch(event.target.value)} placeholder="Tìm trường theo tên hoặc phường..." aria-label="Tìm trường có thể phân công"/></label>
                 <div className="um-assignment-available" role="group" aria-label="Các trường có thể phân công">
-                  {available.map(school=>{
+                  {matchingAvailable.map(school=>{
                     const checked=extraSchoolIds.includes(school.id);
                     return <label key={school.id} className={`um-assignment-choice${checked?' is-selected':''}`}>
                       <input type="checkbox" checked={checked} disabled={busy||!!pendingUnassign}
@@ -290,10 +293,10 @@ export default function CentralKitchenManagement() {
                         <strong>{school.name}</strong>
                         <small>{school.ward?.name??'Trong phạm vi quản lý'}</small>
                       </span>
-                      <span className="um-assignment-choice-status">{checked?'Đã chọn':'Có thể chọn'}</span>
+                      <span className="um-assignment-choice-status">{checked?"Đã chọn":"Chưa chọn"}</span>
                     </label>;
                   })}
-                  {!available.length&&<p className="um-assignment-empty">Hiện không có trường nào đủ điều kiện phân công thêm.</p>}
+                  {!matchingAvailable.length&&<p className="um-assignment-empty">{available.length?"Không tìm thấy trường phù hợp.":"Hiện không có trường nào đủ điều kiện phân công thêm."}</p>}
                 </div>
                 {unavailable.length>0&&<div className="um-assignment-unavailable">
                   <h5>Trường đã được phân công ({unavailable.length})</h5>
