@@ -17,7 +17,7 @@ export type ServingStageReport = {
 type Dish = { id: string; name: string };
 
 export function validateServingStageReport(body: any, stage: 'PLATED' | 'READY',
-  dishes: Dish[], plannedServings: number, serviceDate: string): ServingStageReport {
+  dishes: Dish[], plannedServings: number, serviceDate: string, alternativeDishes=false): ServingStageReport {
   if (!dishes.length || !Number.isInteger(plannedServings) || plannedServings < 1)
     throw new ConflictException('Chưa có thực đơn được duyệt để đối chiếu khi ra món và phục vụ.');
   const actualServings = body.actualServings;
@@ -77,7 +77,9 @@ export function validateServingStageReport(body: any, stage: 'PLATED' | 'READY',
   }
   const discrepancyNote=typeof body.discrepancyNote==='string'?body.discrepancyNote.trim():'';
   const hasIssue=actualServings!==plannedServings || sanitaryCondition==='ISSUE' || foodCondition==='ISSUE' ||
-    dishChecks.some(d=>d.status==='ISSUE'||(stage==='PLATED'&&d.portions!==actualServings));
+    dishChecks.some(d=>d.status==='ISSUE') || (stage==='PLATED' && (alternativeDishes
+    ? dishChecks.reduce((total,d)=>total+(d.portions??0),0)!==actualServings
+    : dishChecks.some(d=>d.portions!==actualServings)));
   if (hasIssue && discrepancyNote.length<10)
     throw new BadRequestException('Có chênh lệch hoặc bất thường; phải ghi hướng xử lý ít nhất 10 ký tự.');
   if(discrepancyNote.length>1000)
