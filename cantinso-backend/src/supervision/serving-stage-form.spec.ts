@@ -35,3 +35,11 @@ test('ready stage remains backwards compatible with its own fields',()=>{
   void portionStartAt;void distributionArea;void foodCondition;void handHygieneChecked;
   assert.equal(check(rest,'READY').actualServings,100);
 });
+
+test('two different parent-selected dishes each plated once match two locked servings',()=>{
+  const result=validateServingStageReport({
+    ...form(),actualServings:2,
+    dishChecks:[{dishId:'a',status:'PASS',portions:1},{dishId:'b',status:'PASS',portions:1}],
+  },'PLATED',dishes,2,'2026-11-20',true);
+  assert.equal(result.hasIssue,false);
+});
