@@ -301,11 +301,6 @@ export default function SupervisionMealApproval({
             )}
           </div>
         )}
-        <p className="supervision-approval-disclaimer">
-          Đây là trạng thái ghi nhận nội bộ, không thay thế hồ sơ kiểm thực hoặc
-          kết luận của cơ quan có thẩm quyền. Mọi thay đổi sau khi lưu đều có
-          nhật ký điều chỉnh.
-        </p>
       </section>
     );
   return (
