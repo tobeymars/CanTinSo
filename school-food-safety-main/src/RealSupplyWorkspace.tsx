@@ -188,12 +188,9 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
   const [receiptViewId,setReceiptViewId]=useState<string|null>(null)
   const [lotSearch,setLotSearch]=useState('')
   const [lotPage,setLotPage]=useState(1)
-  const [lotPageSize,setLotPageSize]=useState(10)
   const [movementSearch,setMovementSearch]=useState('')
   const [movementPage,setMovementPage]=useState(1)
-  const [movementPageSize,setMovementPageSize]=useState(10)
   const [traceVoucherPage,setTraceVoucherPage]=useState(1)
-  const [traceVoucherPageSize,setTraceVoucherPageSize]=useState(10)
   const [moveLot,setMoveLot]=useState<SupplyLot|null>(null)
   const [newLocation,setNewLocation]=useState('')
   const [moveReason,setMoveReason]=useState('')
@@ -316,9 +313,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
   const matchedLots=(lots.data??[])
     .filter(lot=>(lot.lotCode+' '+lot.ingredient.name+' '+lot.supplier.name).toLocaleLowerCase('vi').includes(lotSearch.toLocaleLowerCase('vi')))
     .sort((a,b)=>lotUrgency[lotVisualState(a)]-lotUrgency[lotVisualState(b)] || (a.expiryDate??'9999').localeCompare(b.expiryDate??'9999'))
-  const lotPageCount=Math.max(1,Math.ceil(matchedLots.length/lotPageSize))
-  const currentLotPage=Math.min(lotPage,lotPageCount)
-  const visibleLots=matchedLots.slice((currentLotPage-1)*lotPageSize,currentLotPage*lotPageSize)
+  const visibleLots=matchedLots.slice(0,lotPage*50)
   // A historical finance receipt may predate the new evidence-backed voucher model.
   // Keep it visible without mislabelling it as a fully documented receipt.
   const receiptVouchers=(vouchers.data??[]).filter(v=>v.kind==='RECEIPT')
@@ -335,18 +330,12 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
     })),
   ].sort((a,b)=>new Date(b.postedAt).getTime()-new Date(a.postedAt).getTime())
   const filteredReceipts=receiptRows.filter(row=>(row.number+' '+row.supplier+' '+row.postedAt).toLocaleLowerCase('vi').includes(receiptSearch.trim().toLocaleLowerCase('vi')))
-  const receiptPageCount=Math.max(1,Math.ceil(filteredReceipts.length/10))
-  const shownReceiptPage=Math.min(receiptPage,receiptPageCount)
-  const visibleReceipts=filteredReceipts.slice((shownReceiptPage-1)*10,shownReceiptPage*10)
+  const visibleReceipts=filteredReceipts.slice(0,receiptPage*50)
   const viewedReceipt=receiptRows.find(r=>r.id===receiptViewId)
   const matchedMovements=(movements.data??[]).filter(item=>(item.lot.lotCode+' '+item.lot.ingredient.name+' '+(item.description??'')+' '+item.actorName+' '+auditText(movementMeta(item.metadata).voucherNumber??movementMeta(item.metadata).receiptNumber??movementMeta(item.metadata).number)).toLocaleLowerCase('vi').includes(movementSearch.toLocaleLowerCase('vi')))
-  const movementPageCount=Math.max(1,Math.ceil(matchedMovements.length/movementPageSize))
-  const currentMovementPage=Math.min(movementPage,movementPageCount)
-  const visibleMovements=matchedMovements.slice((currentMovementPage-1)*movementPageSize,currentMovementPage*movementPageSize)
+  const visibleMovements=matchedMovements.slice(0,movementPage*50)
   const traceVouchers=vouchers.data??[]
-  const traceVoucherPageCount=Math.max(1,Math.ceil(traceVouchers.length/traceVoucherPageSize))
-  const currentTraceVoucherPage=Math.min(traceVoucherPage,traceVoucherPageCount)
-  const visibleTraceVouchers=traceVouchers.slice((currentTraceVoucherPage-1)*traceVoucherPageSize,currentTraceVoucherPage*traceVoucherPageSize)
+  const visibleTraceVouchers=traceVouchers.slice(0,traceVoucherPage*50)
   function confirmMove(e:FormEvent){e.preventDefault();if(!moveLot)return
     void execute(async()=>{await moveSupplyLot(activeId,moveLot.id,newLocation,moveReason);setMoveLot(null);setNewLocation('');setMoveReason('')},'Đã chuyển vị trí bảo quản và ghi nhật ký.')
   }
@@ -639,7 +628,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
         </p>}
 
         {lots.data?.length===0&&<p className="muted">Bếp chưa có lô nguyên liệu thật. Hãy tạo nhà cung cấp và nhập kho.</p>}
-        <div className="supply-table-scroll"><table className="supply-table supply-table--lots"><thead><tr><th>Lô</th><th>Nguyên liệu</th><th>Nhà cung cấp</th><th>Tồn</th><th>Hạn dùng</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+        <div className="supply-table-scroll supply-list-continuous" role="region" tabIndex={0} aria-label="Danh sách lô nguyên liệu" onScroll={event=>{const element=event.currentTarget;if(element.scrollTop+element.clientHeight>=element.scrollHeight-130){if(visibleLots.length<matchedLots.length)setLotPage(page=>page+1)}}}><table className="supply-table supply-table--lots"><thead><tr><th>Lô</th><th>Nguyên liệu</th><th>Nhà cung cấp</th><th>Tồn</th><th>Hạn dùng</th><th>Trạng thái</th><th></th></tr></thead><tbody>
         {visibleLots.map(lot=><tr key={lot.id} className={`supply-lot-row supply-lot-row--${lotVisualState(lot)}`}><td><strong className="supply-lot-code">{lot.lotCode}</strong><small style={{display:'block'}}>{lot.storageLocation||'Chưa cập nhật vị trí'}</small></td><td>{lot.ingredient.name}</td><td>{lot.supplier.name}</td><td><strong>{readableStockQuantity(lot.remainingQty,lot.unit)}</strong></td><td>{date(lot.expiryDate)}</td><td><span className={`supply-lot-status supply-lot-status--${lotVisualState(lot)}`}>
           {lotVisualState(lot)==='expired-warning'?'⚠ Quá hạn · cần cách ly':
            lotVisualState(lot)==='expired-isolated'?'● Quá hạn · đã cách ly':
@@ -654,18 +643,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
         </div></td></tr>)}
         </tbody></table></div>
         {matchedLots.length===0&&!!lotSearch.trim()&&<p className="muted" role="status">Không tìm thấy lô nguyên liệu phù hợp với từ khóa.</p>}
-        {matchedLots.length>0&&<nav className="supply-list-pagination" aria-label="Phân trang danh sách lô nguyên liệu">
-          <span>Hiển thị <strong>{(currentLotPage-1)*lotPageSize+1}–{Math.min(currentLotPage*lotPageSize,matchedLots.length)}</strong> / <strong>{matchedLots.length}</strong> lô</span>
-          <label>Số dòng/trang <select aria-label="Số lô nguyên liệu mỗi trang" value={lotPageSize}
-            onChange={e=>{setLotPageSize(Number(e.target.value));setLotPage(1)}}>
-            <option value={10}>10</option><option value={20}>20</option><option value={50}>50</option>
-          </select></label>
-          <div className="supply-list-pagination__controls">
-            <button type="button" disabled={currentLotPage<=1} onClick={()=>setLotPage(p=>Math.max(1,p-1))}>Trước</button>
-            <span>Trang {currentLotPage}/{lotPageCount}</span>
-            <button type="button" disabled={currentLotPage>=lotPageCount} onClick={()=>setLotPage(p=>Math.min(lotPageCount,p+1))}>Sau</button>
-          </div>
-        </nav>}
+        {matchedLots.length>0&&<p className="supply-list-count" role="status">Hiển thị {visibleLots.length}/{matchedLots.length} lô · Cuộn để xem thêm</p>}
         {issueLot&&canEdit&&<form className="supply-panel supply-issue-form" onSubmit={submitIssue}>
           <h3><ClipboardList size={18}/>Xuất kho · {issueLot.lotCode} ({readableStockQuantity(issueLot.remainingQty,issueLot.unit)} còn lại)</h3>
           <p className="muted">Chỉ ghi trừ tồn khi có đủ chứng từ và kiểm xuất đạt. Mã phiếu không được trùng trong kho.</p>
@@ -710,7 +688,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
             <span className="muted">{filteredReceipts.length} phiếu nhập</span>
           </div>
           {vouchers.isLoading||(canEdit&&finance.isLoading)?<p role="status" className="muted">Đang tải danh sách phiếu nhập…</p>:
-          <div className="supply-table-scroll">
+          <div className="supply-table-scroll supply-list-continuous" role="region" tabIndex={0} aria-label="Danh sách phiếu nhập kho" onScroll={event=>{const element=event.currentTarget;if(element.scrollTop+element.clientHeight>=element.scrollHeight-130){if(visibleReceipts.length<filteredReceipts.length)setReceiptPage(page=>page+1)}}}>
             <table className="supply-table supply-receipt-list">
               <thead><tr><th>Mã phiếu</th><th>Thời gian</th><th>Nhà cung cấp</th><th>Số dòng</th><th>Giá trị</th><th>Hồ sơ</th><th>Thao tác</th></tr></thead>
               <tbody>
@@ -727,11 +705,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
               </tbody>
             </table>
           </div>}
-          <div className="management-pagination supply-receipt-pagination">
-            <span>Trang {shownReceiptPage}/{receiptPageCount} · Hiển thị {visibleReceipts.length}/{filteredReceipts.length} phiếu</span>
-            <button type="button" className="outline" disabled={shownReceiptPage===1} onClick={()=>setReceiptPage(page=>Math.max(1,page-1))}>Trước</button>
-            <button type="button" className="outline" disabled={shownReceiptPage>=receiptPageCount} onClick={()=>setReceiptPage(page=>Math.min(receiptPageCount,page+1))}>Sau</button>
-          </div>
+          {filteredReceipts.length>0&&<p className="supply-list-count" role="status">Hiển thị {visibleReceipts.length}/{filteredReceipts.length} phiếu nhập · Cuộn để xem thêm</p>}
           {viewedReceipt&&<section className="supply-panel supply-receipt-detail supply-receipt-detail--redesign" aria-label={'Chi tiết phiếu '+viewedReceipt.number}>
             <header className="supply-receipt-detail__header">
               <div className="supply-receipt-detail__header-copy">
@@ -787,7 +761,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
       </section>}
       {section==='trace'&&<>
         <h3>Phiếu kho đã ghi sổ · Truy xuất biên bản và tệp minh chứng</h3>
-        <div className="supply-table-scroll"><table className="supply-table"><thead><tr><th>Mã phiếu</th><th>Nghiệp vụ</th><th>Thời điểm</th><th>Minh chứng</th><th>Thao tác</th></tr></thead><tbody>
+        <div className="supply-table-scroll supply-list-continuous" role="region" tabIndex={0} aria-label="Danh sách phiếu kho" onScroll={event=>{const element=event.currentTarget;if(element.scrollTop+element.clientHeight>=element.scrollHeight-130){if(visibleTraceVouchers.length<traceVouchers.length)setTraceVoucherPage(page=>page+1)}}}><table className="supply-table"><thead><tr><th>Mã phiếu</th><th>Nghiệp vụ</th><th>Thời điểm</th><th>Minh chứng</th><th>Thao tác</th></tr></thead><tbody>
           {visibleTraceVouchers.map(v=><tr key={v.id}>
             <td><strong>{v.number}</strong></td><td>{v.kind==='RECEIPT'?'Nhập kho':v.kind==='RETURN'?'Nhập hoàn':'Xuất kho'}</td>
             <td>{new Date(v.postedAt).toLocaleString('vi-VN')}</td><td>{v.evidences.length} tệp</td>
@@ -795,17 +769,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
           </tr>)}
           {!vouchers.data?.length&&<tr><td colSpan={5}>Chưa có phiếu theo quy trình chứng từ mới.</td></tr>}
         </tbody></table></div>
-        {traceVouchers.length>0&&<nav className="supply-list-pagination" aria-label="Phân trang phiếu kho truy xuất">
-          <span>Hiển thị <strong>{(currentTraceVoucherPage-1)*traceVoucherPageSize+1}–{Math.min(currentTraceVoucherPage*traceVoucherPageSize,traceVouchers.length)}</strong> / <strong>{traceVouchers.length}</strong> phiếu kho</span>
-          <label>Số dòng/trang <select aria-label="Số phiếu kho mỗi trang" value={traceVoucherPageSize} onChange={e=>{setTraceVoucherPageSize(Number(e.target.value));setTraceVoucherPage(1)}}>
-            <option value={10}>10</option><option value={20}>20</option><option value={50}>50</option>
-          </select></label>
-          <div className="supply-list-pagination__controls">
-            <button type="button" disabled={currentTraceVoucherPage<=1} onClick={()=>setTraceVoucherPage(p=>Math.max(1,p-1))}>Trước</button>
-            <span>Trang {currentTraceVoucherPage}/{traceVoucherPageCount}</span>
-            <button type="button" disabled={currentTraceVoucherPage>=traceVoucherPageCount} onClick={()=>setTraceVoucherPage(p=>Math.min(traceVoucherPageCount,p+1))}>Sau</button>
-          </div>
-        </nav>}
+        {traceVouchers.length>0&&<p className="supply-list-count" role="status">Hiển thị {visibleTraceVouchers.length}/{traceVouchers.length} phiếu kho · Cuộn để xem thêm</p>}
         {selectedVoucher&&<SupplyDialog
           title={selectedVoucher.number+' · '+(selectedVoucher.kind==='RECEIPT'?'Nhập kho':selectedVoucher.kind==='RETURN'?'Nhập hoàn':'Xuất kho')}
           eyebrow="QUẢN LÝ KHO · HỒ SƠ CHỨNG TỪ"
@@ -915,7 +879,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
         <p className="muted">Nhật ký hiển thị 200 sự kiện mới nhất; dấu “—” nghĩa là dữ liệu lịch sử chưa có số dư tại thời điểm ghi. Phiếu xuất tự động không ghi giảm tồn lần hai.</p>
         <label>Tìm mã lô hoặc nguyên liệu <input value={movementSearch} onChange={e=>{setMovementSearch(e.target.value);setMovementPage(1)}} placeholder="Mã lô / nguyên liệu / diễn giải"/></label>
         {movements.data?.length===0&&<p className="muted">Chưa có nhật ký.</p>}
-        <div className="supply-table-scroll supply-audit-scroll"><table className="supply-table supply-table--events"><thead><tr><th>Thời điểm</th><th>Nguyên liệu</th><th>Mã lô</th><th>Nghiệp vụ</th><th>Thay đổi</th><th>Tồn trước</th><th>Tồn sau</th><th>Người thao tác</th><th>Số phiếu</th><th>Diễn giải</th></tr></thead><tbody>
+        <div className="supply-table-scroll supply-audit-scroll supply-list-continuous" role="region" tabIndex={0} aria-label="Nhật ký nhập xuất kho" onScroll={event=>{const element=event.currentTarget;if(element.scrollTop+element.clientHeight>=element.scrollHeight-130){if(visibleMovements.length<matchedMovements.length)setMovementPage(page=>page+1)}}}><table className="supply-table supply-table--events"><thead><tr><th>Thời điểm</th><th>Nguyên liệu</th><th>Mã lô</th><th>Nghiệp vụ</th><th>Thay đổi</th><th>Tồn trước</th><th>Tồn sau</th><th>Người thao tác</th><th>Số phiếu</th><th>Diễn giải</th></tr></thead><tbody>
         {visibleMovements.map(item=>{
           const occurredAt=new Date(item.occurredAt)
           const movement=readableAuditAmount(item.metadata,item.lot.unit)
@@ -943,17 +907,7 @@ export default function RealSupplyWorkspace({mode,role}:{mode:'suppliers'|'wareh
         })}
         </tbody></table></div>
         {matchedMovements.length===0&&!!movementSearch.trim()&&<p className="muted" role="status">Không tìm thấy nhật ký phù hợp với từ khóa.</p>}
-        {matchedMovements.length>0&&<nav className="supply-list-pagination" aria-label="Phân trang nhật ký truy xuất nguồn gốc">
-          <span>Hiển thị <strong>{(currentMovementPage-1)*movementPageSize+1}–{Math.min(currentMovementPage*movementPageSize,matchedMovements.length)}</strong> / <strong>{matchedMovements.length}</strong> nhật ký</span>
-          <label>Số dòng/trang <select aria-label="Số nhật ký mỗi trang" value={movementPageSize} onChange={e=>{setMovementPageSize(Number(e.target.value));setMovementPage(1)}}>
-            <option value={10}>10</option><option value={20}>20</option><option value={50}>50</option>
-          </select></label>
-          <div className="supply-list-pagination__controls">
-            <button type="button" disabled={currentMovementPage<=1} onClick={()=>setMovementPage(p=>Math.max(1,p-1))}>Trước</button>
-            <span>Trang {currentMovementPage}/{movementPageCount}</span>
-            <button type="button" disabled={currentMovementPage>=movementPageCount} onClick={()=>setMovementPage(p=>Math.min(movementPageCount,p+1))}>Sau</button>
-          </div>
-        </nav>}
+        {matchedMovements.length>0&&<p className="supply-list-count" role="status">Hiển thị {visibleMovements.length}/{matchedMovements.length} nhật ký · Cuộn để xem thêm</p>}
       </>}
       {section==='transfers'&&<div className="supply-panel supply-transfer-section">
         <h3>Chuyển vị trí bảo quản nội bộ</h3>
