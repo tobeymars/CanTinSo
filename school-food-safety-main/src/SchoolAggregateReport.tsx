@@ -32,11 +32,13 @@ export default function SchoolAggregateReport(){
     const content='\uFEFF'+[
       ['BÁO CÁO BỮA ĂN — '+report.data.schoolName],
       ['Ngày phục vụ',date],
-      ['Số suất đã chốt',report.data.plannedServings],
+      ['Suất đăng ký',report.data.registeredServings],
+      ['Suất đã chốt',report.data.lockedServings],
+      ['Suất thực tế đã xác nhận',report.data.actualServings],
       ['Phản ánh trong ngày',report.data.feedbackCount],
       [],
-      ['Trường','Ngày','Bữa ăn','Trạng thái thực đơn','Phiên bản','Số suất đã chốt','Trạng thái vận hành'],
-      ...filtered.map(row=>[row.schoolName,date,meals[row.mealType]??row.mealType,menuStatuses[row.menuStatus]??row.menuStatus,row.revisionNo??'',row.plannedServings??'Chưa chốt',statuses[row.status]??row.status]),
+      ['Trường','Ngày','Bữa ăn','Trạng thái thực đơn','Phiên bản','Suất đăng ký','Suất đã chốt','Suất thực tế','Trạng thái vận hành'],
+      ...filtered.map(row=>[row.schoolName,date,meals[row.mealType]??row.mealType,menuStatuses[row.menuStatus]??row.menuStatus,row.revisionNo??'',row.registeredServings,row.lockedServings??'Chưa chốt',row.actualServings??'Chưa ghi nhận',statuses[row.status]??row.status]),
     ].map(line=>line.map(safeCsv).join(',')).join('\r\n')
     const url=URL.createObjectURL(new Blob([content],{type:'text/csv;charset=utf-8'}))
     const a=document.createElement('a');a.href=url;a.download='CanTinSo-bao-cao-truong-'+date+'.csv';a.click()
@@ -63,10 +65,10 @@ export default function SchoolAggregateReport(){
     </div>}
     <div className="school-report__stats">
       {[
-        {icon:School,label:'Trường đang xem',value:report.data?1:null},
-        {icon:Utensils,label:'Số suất đã chốt',value:report.data?.plannedServings},
+        {icon:Utensils,label:'Suất đăng ký',value:report.data?.registeredServings},
+        {icon:CheckCircle2,label:'Suất đã chốt',value:report.data?.lockedServings},
+        {icon:School,label:'Suất thực tế',value:report.data?.actualServings},
         {icon:Clock3,label:'Bữa ăn đang triển khai',value:report.data?.mealsInProgress},
-        {icon:CheckCircle2,label:'Phản ánh trong ngày',value:report.data?.feedbackCount},
       ].map(item=><article key={item.label}>
         <item.icon size={20}/><strong>{report.isPending?'…':report.isError?'—':number(item.value??0)}</strong><span>{item.label}</span>
       </article>)}
@@ -84,11 +86,13 @@ export default function SchoolAggregateReport(){
         </select>
       </div>
       <div className="school-report__table-wrap">
-        <table><thead><tr><th>Bữa ăn</th><th>Thực đơn</th><th>Số suất đã chốt</th><th>Tiến trình</th><th>Ngày phục vụ</th></tr></thead>
+        <table><thead><tr><th>Bữa ăn</th><th>Thực đơn</th><th>Suất đăng ký</th><th>Suất đã chốt</th><th>Suất thực tế</th><th>Tiến trình</th><th>Ngày phục vụ</th></tr></thead>
         <tbody>{filtered.map(row=><tr key={row.id}>
           <td><strong>{meals[row.mealType]??row.mealType}</strong></td>
           <td>{menuStatuses[row.menuStatus]??row.menuStatus}{row.revisionNo!==null&&<small>Phiên bản {row.revisionNo}</small>}</td>
-          <td>{row.servingLocked&&row.plannedServings!==null?number(row.plannedServings)+' suất':'Chưa chốt'}</td>
+          <td>{number(row.registeredServings)} suất</td>
+          <td>{row.lockedServings!==null?number(row.lockedServings)+' suất':'Chưa chốt'}</td>
+          <td>{row.actualServings!==null?number(row.actualServings)+' suất':'Chưa ghi nhận'}</td>
           <td><span className={row.status==='READY'?'is-ready':'is-pending'}>{statuses[row.status]??row.status}</span></td>
           <td><CalendarDays size={14}/>{date.split('-').reverse().join('/')}</td>
         </tr>)}</tbody></table>
@@ -97,7 +101,7 @@ export default function SchoolAggregateReport(){
         </div>}
         {report.isPending&&<div className="school-report__empty">Đang tải dữ liệu thực tế…</div>}
       </div>
-      <footer>Chỉ tính số suất theo bản chốt của hệ thống; chưa chốt không được quy đổi thành số suất dự kiến.</footer>
+      <footer>Suất đăng ký theo lựa chọn của phụ huynh; suất đã chốt theo bản khóa; suất thực tế theo Ra món đã xác nhận. Chưa có dữ liệu sẽ không được coi là 0.</footer>
     </div>
   </section>
 }
