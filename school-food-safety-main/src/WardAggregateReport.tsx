@@ -112,7 +112,7 @@ export default function WardAggregateReport({overview=false}:{overview?:boolean}
         <div>
           <div className="section-kicker">GIÁM SÁT BỮA ĂN THEO TỪNG TRƯỜNG</div>
           <h2>{overview?'Thực đơn & bữa ăn toàn địa bàn':'Báo cáo thực đơn & bữa ăn toàn địa bàn'}</h2>
-          <p className="muted">Số liệu thực tế từ API theo ngày đang chọn, chỉ gồm các trường thuộc phường quản lý. UBND theo dõi và đối chiếu, không thêm, sửa hoặc xóa dữ liệu.</p>
+
         </div>
         <div className="ward-report-actions">
           {overview&&<Link className="outline ward-report-navigation-link" to="/giam-sat"><Activity size={16}/> Xem giám sát & an toàn</Link>}
@@ -167,7 +167,7 @@ export default function WardAggregateReport({overview=false}:{overview?:boolean}
           </div>
         </div>
       </nav>}
-      <div className="table-note"><AlertCircle size={15}/> Báo cáo dựa trên dữ liệu API của phường đang đăng nhập. Số suất là kế hoạch đã duyệt; mốc vận hành là bản ghi nghiệp vụ, không phải kết luận an toàn thực phẩm.</div>
+
     </section>
     <div className="admin-info-grid ward-report-notes">
       <section className="card admin-note"><h3>Hồ sơ rõ ràng, thông tin minh bạch</h3><p>Tài liệu và hồ sơ an toàn thực phẩm được quản lý riêng, không tự suy diễn trạng thái xác minh từ báo cáo.</p></section>
