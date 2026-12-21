@@ -174,21 +174,56 @@ export default function WardAggregateReport({overview=false}:{overview?:boolean}
       <section className="card admin-note"><h3>Đúng tiến trình từng bữa ăn</h3><p>Bữa ăn từ bếp trung tâm và bếp tại trường có các mốc vận hành khác nhau. Chỉ những mốc đã ghi nhận mới được tổng hợp.</p></section>
     </div>
     {detail&&<div className="ward-report-modal-backdrop" role="presentation" onMouseDown={event=>{if(event.currentTarget===event.target)setDetail(null)}}>
-      <section role="dialog" aria-modal="true" aria-labelledby="ward-report-detail-title" className="ward-report-modal">
-        <header><div><span className="section-kicker">CHI TIẾT BÁO CÁO · CHỈ ĐỌC</span><h2 id="ward-report-detail-title">{detail.schoolName}</h2>
-          <p>Ngày {new Date(date+'T12:00:00').toLocaleDateString('vi-VN')}</p></div>
-          <button type="button" aria-label="Đóng chi tiết" onClick={()=>setDetail(null)}><X size={19}/></button></header>
-        <dl>
-          <div><dt>Hình thức</dt><dd>{detail.mode==='ON_SITE'?'Nấu tại trường':detail.mode==='CENTRAL_KITCHEN'?'Bếp trung tâm':'Chưa xác định'}</dd></div>
-          <div><dt>Bữa ăn</dt><dd>{mealLabels[detail.mealType??'']??'Chưa có bữa được duyệt'}</dd></div>
-          <div><dt>Suất đăng ký</dt><dd>{detail.registeredServings===null?'Chưa có dữ liệu':fmt(detail.registeredServings)}</dd></div>
-          <div><dt>Suất đã chốt</dt><dd>{detail.lockedServings===null?'Chưa chốt':fmt(detail.lockedServings)}</dd></div>
-          <div><dt>Suất thực tế (Ra món)</dt><dd>{detail.actualServings===null?'Chưa ghi nhận':fmt(detail.actualServings)}</dd></div>
-          <div><dt>Chênh lệch (thực tế - đã chốt)</dt><dd>{detail.actualServings!==null&&detail.lockedServings!==null?fmt(detail.actualServings-detail.lockedServings):'Chưa đủ dữ liệu'}</dd></div>
-          <div><dt>Trạng thái</dt><dd>{statusLabels[detail.status]??'Chưa xác định'}</dd></div>
-          <div><dt>Thực đơn</dt><dd>{detail.menuStatus==='APPROVED'?'Đã duyệt':'Chưa có thực đơn được duyệt'}</dd></div>
-          <div><dt>Phiên bản</dt><dd>{detail.revisionNo??'—'}</dd></div>
-        </dl>
+      <section role="dialog" aria-modal="true" aria-labelledby="ward-report-detail-title" aria-describedby="ward-report-detail-subtitle" className="ward-report-modal ward-report-modal--enhanced">
+        <header>
+          <div className="ward-report-modal__identity">
+            <span className="ward-report-modal__eyebrow"><School size={14}/> BÁO CÁO BỮA ĂN · CHỈ ĐỌC</span>
+            <h2 id="ward-report-detail-title">{detail.schoolName}</h2>
+            <p id="ward-report-detail-subtitle"><Clock3 size={14}/> Ngày {new Date(date+'T12:00:00').toLocaleDateString('vi-VN')} <span aria-hidden="true">·</span> {mealLabels[detail.mealType??'']??'Chưa có bữa được duyệt'}</p>
+          </div>
+          <button type="button" aria-label="Đóng chi tiết" onClick={()=>setDetail(null)}><X size={18}/></button>
+        </header>
+        <div className="ward-report-modal__body">
+          <div className="ward-report-modal__context">
+            <span><Utensils size={15}/>{detail.mode==='ON_SITE'?'Nấu tại trường':detail.mode==='CENTRAL_KITCHEN'?'Bếp trung tâm':'Chưa xác định hình thức'}</span>
+            <span className={detail.menuStatus==='APPROVED'?'ward-report-modal__pill ward-report-modal__pill--success':'ward-report-modal__pill ward-report-modal__pill--neutral'}>
+              {detail.menuStatus==='APPROVED'?'Thực đơn đã duyệt':'Chưa có thực đơn duyệt'}
+            </span>
+            {detail.revisionNo!==null&&<span className="ward-report-modal__pill ward-report-modal__pill--neutral">Phiên bản {detail.revisionNo}</span>}
+          </div>
+          <h3 className="ward-report-modal__section-title">Đối chiếu số suất ăn</h3>
+          <div className="ward-report-modal__servings">
+            <article className="ward-report-modal__stat">
+              <span>Suất đăng ký</span>
+              <strong>{detail.registeredServings===null?'—':fmt(detail.registeredServings)}</strong>
+              <small>Phụ huynh lựa chọn</small>
+            </article>
+            <article className="ward-report-modal__stat ward-report-modal__stat--accent">
+              <span>Suất đã chốt</span>
+              <strong>{detail.lockedServings===null?'—':fmt(detail.lockedServings)}</strong>
+              <small>{detail.lockedServings===null?'Chưa chốt số suất':'Bếp chuẩn bị theo chốt'}</small>
+            </article>
+            <article className="ward-report-modal__stat">
+              <span>Suất thực tế</span>
+              <strong>{detail.actualServings===null?'—':fmt(detail.actualServings)}</strong>
+              <small>{detail.actualServings===null?'Chưa ghi nhận Ra món':'Ra món đã xác nhận'}</small>
+            </article>
+          </div>
+          <div className="ward-report-modal__difference">
+            <div><strong>Chênh lệch thực tế so với đã chốt</strong><span>Suất thực tế − Suất đã chốt</span></div>
+            <b className={detail.actualServings!==null&&detail.lockedServings!==null&&detail.actualServings!==detail.lockedServings?'ward-report-modal__difference-value is-different':'ward-report-modal__difference-value'}>
+              {detail.actualServings!==null&&detail.lockedServings!==null?(detail.actualServings-detail.lockedServings>0?'+':'')+fmt(detail.actualServings-detail.lockedServings)+' suất':'Chưa đủ dữ liệu'}
+            </b>
+          </div>
+          <h3 className="ward-report-modal__section-title">Tiến trình thực hiện</h3>
+          <div className="ward-report-modal__progress">
+            <span className={detail.status==='READY'?'ward-report-modal__progress-icon is-ready':'ward-report-modal__progress-icon'}><Activity size={18}/></span>
+            <div><strong>{statusLabels[detail.status]??'Chưa xác định'}</strong>
+              <small>{detail.status==='NOT_RECORDED'?'Chưa có mốc giám sát được xác nhận cho bữa ăn này.':'Trạng thái tổng hợp từ mốc giám sát đã ghi nhận.'}</small>
+            </div>
+          </div>
+          <p className="ward-report-modal__disclaimer"><AlertCircle size={15}/> Suất thực tế chỉ được ghi nhận khi mốc Ra món được xác nhận. Chưa có dữ liệu không đồng nghĩa với 0 suất.</p>
+        </div>
         <footer><button type="button" className="outline" onClick={()=>setDetail(null)}>Đóng</button></footer>
       </section>
     </div>}
