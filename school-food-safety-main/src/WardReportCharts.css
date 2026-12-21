@@ -145,3 +145,21 @@
   .ward-chart-card--timeline .ward-chart-timeline-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
   .ward-chart-card--timeline .ward-chart-timeline-summary>div:last-child{grid-column:1/-1}
 }
+
+/* Semantic night palette */
+
+:root[data-theme="dark"] .ward-chart-dot.is-ready,
+:root[data-theme="dark"] .ward-chart-day-column .is-ready,
+:root[data-theme="dark"] .ward-chart-check-track .is-ready,
+:root[data-theme="dark"] .ward-chart-timeline-track .is-ready,
+:root[data-theme="dark"] .ward-chart-stage .ward-chart-meter>span{background:var(--success)}
+:root[data-theme="dark"] .ward-chart-dot.is-progress,
+:root[data-theme="dark"] .ward-chart-day-column .is-progress,
+:root[data-theme="dark"] .ward-chart-check-track .is-progress,
+:root[data-theme="dark"] .ward-chart-timeline-track .is-progress{background:var(--warning)}
+:root[data-theme="dark"] .ward-chart-dot.is-pending,
+:root[data-theme="dark"] .ward-chart-day-column .is-pending,
+:root[data-theme="dark"] .ward-chart-check-track .is-pending,
+:root[data-theme="dark"] .ward-chart-timeline-track .is-pending{background:#63738e}
+:root[data-theme="dark"] .ward-chart-meter>span{background:var(--info)}
+:root[data-theme="dark"] .ward-chart-day-column{background:color-mix(in srgb,var(--surface-alt) 55%,transparent)}
