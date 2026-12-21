@@ -2983,3 +2983,59 @@ form .feedback-photo-picker.disabled{cursor:not-allowed;opacity:.6}
   .app-shell > .sidebar:hover nav a>.nav-dot,
   .app-shell > .sidebar:focus-within nav a>.nav-dot {display:inline-block}
 }
+
+
+/* CanTinSo navigation palette: align compact rail with the cream-and-blue workspace. */
+@media (min-width:761px) and (hover:hover) and (pointer:fine) {
+  .app-shell > .sidebar {
+    background:linear-gradient(180deg,#115cc2 0%,#0e51b0 60%,#104595 100%);
+    border-right:1px solid #d2e0f2;
+    border-radius:0;
+    box-shadow:2px 0 10px rgba(28,76,141,.07);
+  }
+  .app-shell > .sidebar:not(:hover):not(:focus-within) .brand-symbol {
+    background:#fff;
+    color:#0d4fa9;
+    border-radius:12px;
+    box-shadow:0 3px 10px rgba(4,31,75,.13);
+  }
+  .app-shell > .sidebar:not(:hover):not(:focus-within) .workspace {
+    border-color:rgba(255,255,255,.22);
+    background:rgba(255,255,255,.12);
+  }
+  .app-shell > .sidebar:not(:hover):not(:focus-within) .workspace-icon {
+    color:#fff;
+  }
+  .app-shell > .sidebar:not(:hover):not(:focus-within) nav a {
+    color:#eef5ff;
+    border:1px solid transparent;
+    transition:background-color .16s ease,color .16s ease,box-shadow .16s ease;
+  }
+  .app-shell > .sidebar:not(:hover):not(:focus-within) nav a:hover {
+    background:rgba(255,255,255,.16);
+    color:#fff;
+  }
+  .app-shell > .sidebar:not(:hover):not(:focus-within) nav a.active {
+    background:#fff;
+    color:#1158b8;
+    box-shadow:0 3px 12px rgba(4,38,91,.15);
+  }
+  .app-shell > .sidebar:hover,
+  .app-shell > .sidebar:focus-within {
+    background:var(--sidebar-background,#0d57bb);
+    border-right-color:var(--sidebar-border,#195eb9);
+    box-shadow:6px 0 24px rgba(10,53,119,.13);
+  }
+  .app-shell > .sidebar:hover .brand-symbol,
+  .app-shell > .sidebar:focus-within .brand-symbol {
+    background:#fff;
+    color:#1054af;
+    box-shadow:0 2px 8px rgba(12,50,105,.1);
+  }
+  .app-shell > .sidebar:hover nav a.active,
+  .app-shell > .sidebar:focus-within nav a.active {
+    background:#fff;
+    color:#0d55b3;
+    box-shadow:0 2px 8px rgba(15,61,122,.08);
+  }
+}
