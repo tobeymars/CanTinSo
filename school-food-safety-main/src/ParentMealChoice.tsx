@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { notifyError, notifySuccess } from './lib/toast'
 import { CheckCircle2, Utensils } from 'lucide-react'
 import { boardingMenuRepository, defaultMealDish, gradeForSchool, parentMealChoiceRepository, PARENT_MEAL_CHOICES_EVENT, PARENT_MEAL_CHOICES_KEY, BOARDING_MENU_STORAGE_KEY } from './lib/boardingMenu'
 import type { BoardingDish } from './lib/boardingMenu'
@@ -37,9 +38,10 @@ export default function ParentMealChoice({ schoolId, date }: { schoolId: string;
       parentMealChoiceRepository.select(scope, dishId)
       localStorage.setItem(`demo-student-code-${schoolId}`, scope.studentCode)
       setNotice('Đã lưu lựa chọn tạm thời trên trình duyệt này.')
+      notifySuccess('Đã lưu lựa chọn món ăn', 'Lựa chọn được lưu tạm trên trình duyệt này.')
       setError('')
       setRevision(value => value + 1)
-    } catch (caught) { setError(caught instanceof Error ? caught.message : 'Không lưu được lựa chọn.') }
+    } catch (caught) { const message = caught instanceof Error ? caught.message : 'Không lưu được lựa chọn.'; setError(message); notifyError('Không thể lưu lựa chọn', message) }
   }
   if (role !== 'parent') return null
   return <section className="parent-meal-choice" aria-label="Chọn món cho học sinh">
