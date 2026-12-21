@@ -256,3 +256,17 @@ export const getWardReportInsights=(params:{
   if(params.mealType)query.set('mealType',params.mealType);
   return request<WardReportInsights>('/schools/ward-report/insights?'+query.toString());
 };
+
+/** Real, school-scoped BGH daily report. Backend determines school from JWT. */
+export type SchoolDailyReportRow = {
+  id:string;schoolId:string;schoolName:string;mealType:string;
+  plannedServings:number|null;servingLocked:boolean;
+  menuStatus:string;revisionNo:number|null;status:string;
+};
+export type SchoolDailyReport = {
+  date:string;schoolId:string;schoolName:string;feedbackCount:number;
+  mealsCount:number;approvedMeals:number;plannedServings:number;
+  mealsInProgress:number;readyMeals:number;rows:SchoolDailyReportRow[];
+};
+export const getSchoolDailyReport=(date:string)=>
+  request<SchoolDailyReport>('/schools/me/report?date='+encodeURIComponent(date));
