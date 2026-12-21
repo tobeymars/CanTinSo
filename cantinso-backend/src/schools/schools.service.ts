@@ -339,6 +339,82 @@ export class SchoolsService {
     return school;
   }
 
+  /** School-only daily report. Never take the school ID from browser input. */
+  async schoolDailyReport(user: AuthUser, date: string) {
+    if (user.role !== UserRole.SCHOOL_ADMIN || !user.schoolId)
+      throw new ForbiddenException('Chỉ BGH được xem báo cáo trường của mình.');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date))
+      throw new ForbiddenException('Ngày báo cáo không hợp lệ.');
+    const serviceDate = new Date(date + 'T00:00:00.000Z');
+    if (!Number.isFinite(serviceDate.getTime()) || serviceDate.toISOString().slice(0, 10) !== date)
+      throw new ForbiddenException('Ngày báo cáo không hợp lệ.');
+    const schoolId = user.schoolId;
+    const feedbackStart = new Date(serviceDate.getTime() - 7 * 3600000);
+    const feedbackEnd = new Date(feedbackStart.getTime() + 86400000);
+    const [school, plans, operations, feedbackCount] = await Promise.all([
+      this.prisma.school.findUnique({where:{id:schoolId},select:{id:true,name:true,code:true}}),
+      this.prisma.mealPlan.findMany({
+        where:{schoolId,serviceDate},
+        select:{
+          id:true,mealType:true,
+          servingLock:{select:{snapshot:true,lockedAt:true}},
+          revisions:{orderBy:{revisionNo:'desc'},take:1,select:{status:true,revisionNo:true}},
+        },
+        orderBy:{mealType:'asc'},
+      }),
+      this.prisma.supervisionMeal.findMany({
+        where:{schoolId,serviceDate},
+        select:{mealType:true,stages:true},
+      }),
+      this.prisma.parentSchoolFeedback.count({
+        where:{schoolId,createdAt:{gte:feedbackStart,lt:feedbackEnd}},
+      }),
+    ]);
+    if (!school) throw new ForbiddenException('Không tìm thấy trường được phân quyền.');
+    const stagesByMeal = new Map(operations.map(item=>[item.mealType,item.stages]));
+    const stagesFor = (raw:unknown):string => {
+      const stages = raw && typeof raw === 'object' && !Array.isArray(raw)
+        ? raw as Record<string,unknown> : {};
+      const confirmed = (key:string) => {
+        const value=stages[key];
+        if(!value || typeof value !== 'object' || Array.isArray(value))return false;
+        const item=value as Record<string,unknown>;
+        return item.confirmed===true && item.revisionRequested!==true && item.needsAttention!==true;
+      };
+      if(confirmed('READY'))return 'READY';
+      if(confirmed('PLATED'))return 'PLATED';
+      if(confirmed('ARRIVED'))return 'ARRIVED';
+      if(confirmed('DISPATCHED'))return 'DISPATCHED';
+      return 'NOT_RECORDED';
+    };
+    const rows=plans.map(plan=>{
+      const revision=plan.revisions[0];
+      const snapshot=plan.servingLock?.snapshot;
+      const data=snapshot && typeof snapshot==='object' && !Array.isArray(snapshot)
+        ? snapshot as Record<string,unknown> : {};
+      const totalSelected=Number(data.totalSelected);
+      const servings=plan.servingLock && Number.isFinite(totalSelected) && totalSelected>=0
+        ? totalSelected : null;
+      return {
+        id:plan.id,schoolId,schoolName:school.name,mealType:plan.mealType,
+        plannedServings:servings,
+        servingLocked:!!plan.servingLock,
+        menuStatus:revision?.status??'NO_MENU',
+        revisionNo:revision?.revisionNo??null,
+        status:stagesFor(stagesByMeal.get(plan.mealType)),
+      };
+    });
+    return {
+      date,schoolId,schoolName:school.name,feedbackCount,
+      mealsCount:rows.length,
+      approvedMeals:rows.filter(row=>row.menuStatus==='APPROVED').length,
+      plannedServings:rows.reduce((sum,row)=>sum+(row.plannedServings??0),0),
+      mealsInProgress:rows.filter(row=>['DISPATCHED','ARRIVED','PLATED'].includes(row.status)).length,
+      readyMeals:rows.filter(row=>row.status==='READY').length,
+      rows,
+    };
+  }
+
   async getMyOverview(user: AuthUser, date: string) {
     if (user.role !== UserRole.SCHOOL_ADMIN || !user.schoolId) {
       throw new ForbiddenException("Tài khoản chưa được gán trường để xem tổng quan.");
