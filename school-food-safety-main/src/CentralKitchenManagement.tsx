@@ -17,6 +17,18 @@ type FormState = {
   code: string; name: string; address: string; contactName: string; phone: string;
   capacity: string; adminFullName: string; adminEmail: string; password: string; schoolIds: string[];
 };
+/** Preview the next kitchen code from the codes visible to this account.
+ * The backend still enforces uniqueness, including across concurrent creations. */
+const nextKitchenCode = (kitchens: CentralKitchen[]): string => {
+  const used = new Set(kitchens.map(item => item.code.trim().toUpperCase()));
+  const numeric = kitchens.map(item => /^MB[_-](\\d+)$/i.exec(item.code.trim()))
+    .filter((match): match is RegExpExecArray => match !== null)
+    .map(match => Number(match[1]))
+    .filter(n => Number.isSafeInteger(n) && n >= 0);
+  let next = Math.max(0, ...numeric) + 1;
+  while (used.has(`MB_${String(next).padStart(3, "0")}`)) next++;
+  return `MB_${String(next).padStart(3, "0")}`;
+};
 const emptyForm = (): FormState => ({
   code: "", name: "", address: "", contactName: "", phone: "", capacity: "",
   adminFullName: "", adminEmail: "", password: "", schoolIds: [],
@@ -149,7 +161,7 @@ export default function CentralKitchenManagement() {
       <span className="um-eyebrow"><Factory size={15}/> QUẢN TRỊ ĐƠN VỊ BẾP</span>
       <h2>Quản lý bếp trung tâm</h2>
       <p>{isWardAdmin ? "Quản lý bếp trung tâm và phân công trường trong phường của bạn." : "Quản trị nền tảng: tạo hồ sơ bếp, tài khoản quản trị và phân công trường cùng phường."}</p>
-    </div><button className="um-primary" onClick={() => {setForm(emptyForm());setSchoolKeyword("");setError("");setShowForm(true);}}><Plus size={17}/> Tạo bếp trung tâm</button></div>
+    </div><button className="um-primary" onClick={() => {setForm({...emptyForm(),code:nextKitchenCode(kitchens)});setSchoolKeyword("");setError("");setShowForm(true);}}><Plus size={17}/> Tạo bếp trung tâm</button></div>
     <div className="um-stats">
       <div><Factory/><span><strong>{kitchens.length}</strong><small>Tổng bếp trung tâm</small></span></div>
       <div><UserRound/><span><strong>{kitchens.filter(k=>k.isActive).length}</strong><small>Đang hoạt động</small></span></div>
@@ -190,7 +202,7 @@ export default function CentralKitchenManagement() {
               <div><h4 id="um-central-info-label">Thông tin bếp trung tâm</h4><p>Những trường đánh dấu * là bắt buộc.</p></div>
             </div>
             <div className="um-central-form-grid">
-              <label>Mã bếp <span aria-hidden="true">*</span><input required minLength={2} maxLength={30} autoComplete="off" placeholder="VD: BT-LONGHOA-01" value={form.code} onChange={e=>setForm({...form,code:e.target.value})}/></label>
+              <label>Mã bếp <span className="um-central-auto-code-label">Tự động</span><input required readOnly aria-readonly="true" aria-label="Mã bếp được tạo tự động" value={form.code}/><small>Hệ thống tự cấp mã mới khi mở biểu mẫu.</small></label>
               <label>Tên bếp <span aria-hidden="true">*</span><input required minLength={2} maxLength={160} placeholder="Nhập tên bếp trung tâm" value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></label>
               <label>Người phụ trách <span aria-hidden="true">*</span><input required placeholder="Họ và tên người phụ trách" value={form.contactName} onChange={e=>setForm({...form,contactName:e.target.value})}/></label>
               <label>Số điện thoại<input type="tel" autoComplete="tel" placeholder="Số liên hệ" value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})}/></label>
