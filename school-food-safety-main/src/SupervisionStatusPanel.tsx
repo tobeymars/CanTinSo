@@ -26,6 +26,7 @@ import SupervisionSampleLifecycle from './SupervisionSampleLifecycle'
 import type { InspectionDraft, InspectionKind } from './SupervisionInspectionForm'
 import { supervisionDateKind } from './SupervisionDateNotice'
 import { getStoredUser } from './lib/authApi'
+import { autoAllocateMealLots } from './lib/autoAllocateMealLots'
 
 const labels: Record<CheckStatus, string> = {
   not_reported: 'Chưa cập nhật', reported: 'Chờ BGH xác nhận',
@@ -100,6 +101,8 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
   const [evidenceRef, setEvidenceRef] = useState('')
   const [ingredientRows, setIngredientRows] = useState<IngredientDraftRow[]>([])
   const [lotSearch,setLotSearch]=useState('')
+  const [showAllLots,setShowAllLots]=useState(false)
+  const [allocationNotice,setAllocationNotice]=useState('')
   const [lotPage,setLotPage]=useState(1)
   const [intakeStorage,setIntakeStorage]=useState('')
   const [intakeHandling,setIntakeHandling]=useState('')
@@ -129,11 +132,13 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
   const checks = serverMode ? CHECK_DEFINITIONS.map(def => {const record=serverQuery.data?.checks[def.id];return {id:def.id,status:(record?.status ?? 'not_reported') as CheckStatus,history:(record?.history ?? []).map((event: any) => ({ id: String(event.id), action: event.action === 'request_revision' ? 'request_revision' : event.action, actorLabel: serverQuery.data?.actors?.[event.actorId] ?? (event.actorRole === 'SCHOOL_ADMIN' ? 'Ban Giám hiệu' : 'Bếp'), recordedAt: event.at, note: [event.note, event.lateReason ? 'Lý do ghi muộn: '+event.lateReason : ''].filter(Boolean).join(' · '), evidenceRef: event.evidenceRef ?? '', ingredientReceipts: Array.isArray(event.ingredientReceipts) ? event.ingredientReceipts : [], inspection:event.inspection })) as ReturnType<typeof readSupervisionStatuses>[number]['history']}}) : readSupervisionStatuses(scope)
   const demoIngredientCatalog = useMemo(() => supervisionIngredientCatalog(school.id), [school.id])
   const ingredientCatalog = serverMode ? (contextQuery.data?.lots ?? []).map(lot=>({
-    itemId:lot.itemId, ingredientName:lot.ingredientName,lotCode:lot.lotCode,
+    itemId:lot.itemId,ingredientId:lot.ingredientId, ingredientName:lot.ingredientName,lotCode:lot.lotCode,
     supplierName:lot.supplierName,supplierContact:lot.supplierContact,supplierId:'',
     expiresAt:lot.expiresAt ?? '9999-12-31',unit:lot.unit,quantityAvailable:lot.quantityAvailable,
   })) : demoIngredientCatalog
+  const neededIds = new Set(contextQuery.data?.ingredientDemand?.items.map(item=>item.ingredientId)??[])
   const filteredIngredientCatalog = ingredientCatalog.filter(lot => {
+    if(serverMode&&!showAllLots&&neededIds.size>0&&!neededIds.has('ingredientId' in lot ? String(lot.ingredientId) : ''))return false
     const query=lotSearch.trim().toLocaleLowerCase('vi')
     return !query || [lot.ingredientName,lot.lotCode,lot.supplierName].some(value=>String(value??'').toLocaleLowerCase('vi').includes(query))
   })
@@ -162,6 +167,8 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
     setEvidenceRef(serverMode && action==='report' ? makeInspectionCode(id) : '')
     setLotSearch('')
     setLotPage(1)
+    setShowAllLots(false)
+    setAllocationNotice('')
     setIntakeStorage('');setIntakeHandling('');setExpandedLotId(null)
     const previousIngredients = checks.find(item => item.id === id)?.history.filter(item => item.action === 'report').at(-1)?.ingredientReceipts
     const inspectionKind=['processing','before_serving','food_sample'].includes(id) ? id as InspectionKind : null
@@ -176,6 +183,25 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
         : []
       : [])
   }
+  const suggestMealLots = () => {
+    const demand=contextQuery.data?.ingredientDemand
+    if(!serverMode||!demand?.ready||!demand.items.length){
+      setAllocationNotice('Chưa có nhu cầu đã chốt hoặc tồn kho chưa đủ. Hãy kiểm tra thực đơn, số suất và công thức trước.')
+      return
+    }
+    const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())
+    const result=autoAllocateMealLots(demand.items,contextQuery.data?.lots??[],date,today)
+    if(result.issues.length||!result.rows.length){
+      setAllocationNotice(result.issues.join(' ')||'Chưa có lô nguyên liệu phù hợp để gợi ý.')
+      return
+    }
+    if(ingredientRows.length&&!window.confirm('Thay danh sách lô đang chọn bằng gợi ý FEFO? Các đánh giá chưa lưu sẽ bị thay thế.'))return
+    setIngredientRows(result.rows.map(row=>createIngredientRow(row.itemId,String(Number(row.quantity.toFixed(6))),row.unit)))
+    setLotSearch('')
+    setLotPage(1)
+    setAllocationNotice('Đã gợi ý '+result.rows.length+' lô theo hạn sử dụng sớm nhất (FEFO). Hãy kiểm tra số lượng thực tế, chứng từ và cảm quan trước khi lưu. Chưa trừ kho.')
+  }
+  const hasFailedIngredientRows=editing?.id==='ingredient_receipt'&&editing.action==='report'&&ingredientRows.some(row=>row.itemId&&(row.documentsStatus==='fail'||row.sensoryStatus==='fail'))
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!editing) return
@@ -183,8 +209,8 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
       if (serverMode && (serverQuery.isLoading || contextQuery.isLoading)) throw Error('Dữ liệu giám sát chưa tải xong.')
       if (serverMode && (serverQuery.isError || contextQuery.isError)) throw Error('Không tải được dữ liệu trường và kho thực tế.')
       if(serverMode && editing.id==='ingredient_receipt' && editing.action==='report' &&
-        contextQuery.data?.ingredientDemand?.ready!==true)
-        throw Error('Nguyên liệu chưa đủ theo thực đơn hoặc công thức chưa hoàn chỉnh. Bếp trung tâm cần nhập kho bổ sung rồi kiểm tra lại tồn trước khi lưu.')
+        contextQuery.data?.ingredientDemand?.ready!==true && !hasFailedIngredientRows)
+        throw Error('Nguyên liệu chưa đủ theo thực đơn hoặc công thức chưa hoàn chỉnh. Có thể lưu hồ sơ có lô Không đạt để ghi nhận bất thường; không được xác nhận đạt hoặc xuất bếp.')
       if(editing.id==='ingredient_receipt' && editing.action==='report' && ingredientRows.filter(row=>row.itemId).length===0)
         throw Error('Hãy chọn ít nhất một lô nguyên liệu để kiểm nhận.')
       if(serverMode && editing.id==='ingredient_receipt' && editing.action==='report'){
@@ -215,7 +241,7 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
       } else updateSupervisionStatus({ scope, id: editing.id, action: editing.action as CheckAction, role, schoolMode: school.mode, note, evidenceRef, ingredientReceipts })
       setEditing(null)
       setError('')
-      setMessage(serverMode ? 'Đã lưu trạng thái giám sát cho ' + mealLabel + '.' : 'Đã cập nhật trạng thái DEMO cho ' + mealLabel + '. Chưa phải kết quả kiểm tra ATTP chính thức.')
+      setMessage(serverMode ? (hasFailedIngredientRows ? 'Đã lưu hồ sơ kiểm thực có lô Không đạt. Bữa ăn chưa được xác nhận đủ điều kiện, không thể Xuất bếp. Hãy xử lý/cách ly lô, bổ sung nguyên liệu đạt và mở điều chỉnh để kiểm thực lại.' : 'Đã lưu trạng thái giám sát cho ' + mealLabel + '.') : 'Đã cập nhật trạng thái DEMO cho ' + mealLabel + '. Chưa phải kết quả kiểm tra ATTP chính thức.')
       void queryClient.invalidateQueries({ queryKey: ['supervision-meal-day', school.id, date, mealType] })
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Không thể lưu trạng thái. Vui lòng thử lại.')
@@ -244,9 +270,9 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
       {serverMode && contextQuery.isError && <p className="error" role="alert">Không lấy được dữ liệu kho, thực đơn theo trường và bữa từ hệ thống.</p>}
       {serverMode && contextQuery.data?.menu && (
         <p className="supervision-context-summary">
-          <span><strong>Thực đơn đã duyệt:</strong> {contextQuery.data.menu.dishes.map(dish=>dish.name).join(', ') || 'Chưa có món'}</span>
+          <span><strong>Món đã đăng ký:</strong> {contextQuery.data.menu.dishes.map(dish=>dish.name).join(', ') || 'Chưa có món'}</span>
           <span className="supervision-context-divider" aria-hidden="true">·</span>
-          <span><strong>Số suất dự kiến:</strong> {contextQuery.data.menu.servings.toLocaleString('vi-VN')} suất</span>
+          <span><strong>Số suất đã chốt:</strong> {contextQuery.data.menu.servings.toLocaleString('vi-VN')} suất</span>
         </p>
       )}
       {serverMode && contextQuery.data && (
@@ -314,7 +340,7 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
                   <span className="sif-intake-demand-eyebrow">ĐỐI CHIẾU TỒN KHO · THEO THỰC ĐƠN</span>
                   <strong>Nguyên liệu cho bữa ăn</strong>
                   <small>{contextQuery.data?.menu
-                    ? `${contextQuery.data.ingredientDemand?.servings??contextQuery.data.menu.servings} suất dự kiến · ${date.split('-').reverse().join('/')} · ${mealLabel}`
+                    ? `${contextQuery.data.ingredientDemand?.servings??contextQuery.data.menu.servings} suất đã chốt · ${date.split('-').reverse().join('/')} · ${mealLabel}`
                     :'Chưa có thực đơn được duyệt để đối chiếu'}</small>
                 </div>
                 <button type="button" className="outline sif-intake-demand-refresh" onClick={()=>void contextQuery.refetch()} disabled={contextQuery.isFetching}>
@@ -323,8 +349,8 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
               </div>
               {contextQuery.data?.menu && <div className="sif-intake-scheduled" aria-label="Món ăn đã lên lịch">
                 <div className="sif-intake-scheduled-head">
-                  <strong>Món ăn đã lên lịch</strong>
-                  <span>{contextQuery.data.menu.dishes.length} món · {contextQuery.data.menu.servings.toLocaleString('vi-VN')} suất theo thực đơn</span>
+                  <strong>Món được chọn cho bữa ăn</strong>
+                  <span>{contextQuery.data.menu.dishes.length} món · {contextQuery.data.menu.servings.toLocaleString('vi-VN')} suất đã chốt</span>
                 </div>
                 {contextQuery.data.menu.dishes.length
                   ?<div className="sif-intake-scheduled-list">
@@ -334,6 +360,15 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
                     </div>)}
                   </div>
                   :<p className="sif-intake-demand-note">Chưa có món được ghi nhận trong thực đơn đã duyệt.</p>}
+              </div>}
+              {!!contextQuery.data?.ingredientDemand?.items.length&&<div className="sif-intake-required">
+                <strong>Nguyên liệu cần sử dụng từ công thức</strong>
+                <div className="sif-intake-required-list">{contextQuery.data.ingredientDemand.items.map(item=>
+                  <div key={item.ingredientId}>
+                    <span>{item.name}</span>
+                    <b>{formatDemandAmount(item.required,item.unit)}</b>
+                    {item.shortage>0&&<small className="sif-intake-demand-shortage">Thiếu {formatDemandAmount(item.shortage,item.unit)}</small>}
+                  </div>)}</div>
               </div>}
               {contextQuery.isFetching && !contextQuery.data?.ingredientDemand
                 ?<p className="sif-intake-demand-note">Đang đối chiếu nguyên liệu và tồn kho thực tế…</p>
@@ -373,8 +408,14 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
               </section>}
               <div className="sif-intake-toolbar">
                 <strong>Chọn lô nguyên liệu</strong>
-                <span>{ingredientRows.filter(row=>row.itemId).length} đã chọn / {ingredientCatalog.length} khả dụng</span>
+                <span>{ingredientRows.filter(row=>row.itemId).length} đã chọn / {filteredIngredientCatalog.length} lô đang lọc</span>
               </div>
+              {serverMode&&<div className="sif-intake-auto-actions">
+                <button type="button" className="primary" disabled={contextQuery.isFetching||contextQuery.data?.ingredientDemand?.ready!==true} onClick={suggestMealLots}>Gợi ý lô tự động (FEFO)</button>
+                <label><input type="checkbox" checked={showAllLots} onChange={event=>{setShowAllLots(event.target.checked);setLotPage(1)}}/> Hiện tất cả lô trong kho</label>
+                <small>Ưu tiên lô hết hạn sớm nhất, tự chia nhiều lô nếu cần. Không ghi giảm tồn khi gợi ý.</small>
+                {allocationNotice&&<p role="status" className="sif-intake-demand-note">{allocationNotice}</p>}
+              </div>}
               <label className="sif-intake-search">
                 <Search size={17} aria-hidden="true"/>
                 <input type="search" value={lotSearch} onChange={event=>{setLotSearch(event.target.value);setLotPage(1)}}
@@ -407,6 +448,7 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
                   <button type="button" disabled={currentLotPage===lotTotalPages} onClick={()=>setLotPage(page=>Math.min(lotTotalPages,page+1))}>Sau</button>
                 </div>}
               </nav>}
+              {hasFailedIngredientRows&&<div className="sif-intake-demand-alert" role="alert"><ShieldAlert size={18}/><div><strong>Đã phát hiện nguyên liệu Không đạt</strong><p>Bạn vẫn được lưu phiếu kiểm thực để ghi nhận sai lệch và lý do xử lý. Phiếu sẽ ở trạng thái cần xử lý, không được dùng làm căn cứ xác nhận đạt hoặc Xuất bếp. Hãy cách ly, thay thế nguyên liệu và kiểm thực lại trước khi tiếp tục.</p></div></div>}
               {ingredientRows.length>0&&<div className="sif-intake-compact">
                 <div className="sif-intake-selected-heading"><strong>Kiểm nhận {ingredientRows.length} lô đã chọn</strong><span>Điền từng dòng, không cần mở nhiều biểu mẫu</span></div>
                 {serverMode&&<div className="sif-intake-shared">
@@ -495,7 +537,7 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
             {serverMode && dateKind==='past' && <label>Lý do thực hiện bổ sung cho ngày đã qua *<textarea required minLength={10} maxLength={1000} rows={3} value={lateReason} onChange={event=>setLateReason(event.target.value)} placeholder="Nêu nguyên nhân ghi nhận muộn hoặc điều chỉnh sau ngày phục vụ…"/></label>}
             <label>Ghi chú / nội dung ghi nhận <span aria-hidden="true">*</span><textarea required minLength={serverMode && editing.action==='reopen'?10:5} maxLength={1000} rows={4} value={note} onChange={event => setNote(event.target.value)} placeholder="Nhập thông tin đối chiếu hoặc nội dung cần bổ sung…" /></label>
             {error && <p className="error" role="alert">{error}</p>}
-            <div className="supervision-edit-buttons"><button type="button" className="outline" onClick={() => setEditing(null)}>Hủy</button><button type="submit" className="primary" disabled={serverMode && editing.action==='report' && ['processing','before_serving','food_sample'].includes(editing.id) && !inspectionDraft}>{editing.action === 'report' ? 'Lưu phiếu kiểm thực' : editing.action === 'confirm' ? (serverMode ? 'Xác nhận' : 'Xác nhận DEMO') : editing.action === 'reopen' ? 'Mở điều chỉnh và lưu lịch sử' : 'Gửi yêu cầu bổ sung'}</button></div>
+            <div className="supervision-edit-buttons"><button type="button" className="outline" onClick={() => setEditing(null)}>Hủy</button><button type="submit" className="primary" disabled={serverMode && editing.action==='report' && ['processing','before_serving','food_sample'].includes(editing.id) && !inspectionDraft}>{editing.action === 'report' ? (hasFailedIngredientRows ? 'Lưu hồ sơ Không đạt' : 'Lưu phiếu kiểm thực') : editing.action === 'confirm' ? (serverMode ? 'Xác nhận' : 'Xác nhận DEMO') : editing.action === 'reopen' ? 'Mở điều chỉnh và lưu lịch sử' : 'Gửi yêu cầu bổ sung'}</button></div>
           </form>
         </section>
       </div>}

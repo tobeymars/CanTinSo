@@ -33,13 +33,18 @@ function fixture(options:{stock?:number;expired?:boolean;legacyVoucher?:boolean;
     },
     stockVoucher:{findFirst:async()=>options.legacyVoucher?{id:'voucher-1'}:null},
     school:{findUnique:async()=>({name:'Trường thực hành'})},
-    mealPlan:{findUnique:async()=>({revisions:[{
-      ageGroups:[{ageGroupId:'group-1',plannedServings:100,ageGroup:{name:'Lớp 1–2'}}],
-      items:[{portions:[],dishVersion:{dish:{name:'Cơm gà'},ingredients:[{
-        ingredientId,quantity:new Prisma.Decimal((options.needed??2)/100),unitCode:'kg',
-        ingredient:{name:'Thịt gà',unit:'kg'},
-      }]}}],
-    }]})},
+    mealPlan:{findUnique:async()=>({
+      servingLock:{snapshot:{totalSelected:100,
+        items:[{revisionItemId:'rev-item',servings:100}],
+        ingredients:[{ingredientId,name:'Thịt gà',unitCode:'kg',quantity:options.needed??2}]}},
+      revisions:[{
+        ageGroups:[{ageGroupId:'group-1',ageGroup:{name:'Lớp 1–2'}}],
+        items:[{id:'rev-item',dishVersion:{dish:{name:'Cơm gà'},ingredients:[{
+          ingredientId,quantity:new Prisma.Decimal((options.needed??2)/100),unitCode:'kg',
+          ingredient:{name:'Thịt gà',unit:'kg'},
+        }]}}],
+      }],
+    })},
     inventoryLot:{
       findMany:async()=>[lot()],
       findFirst:async()=>lot(),

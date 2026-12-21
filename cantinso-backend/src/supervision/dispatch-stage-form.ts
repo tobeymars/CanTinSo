@@ -11,6 +11,7 @@ const name=(value:unknown,max=120):value is string=>typeof value==='string'&&val
 const quantity=(value:unknown):value is number=>typeof value==='number'&&Number.isSafeInteger(value)&&value>=0&&value<=1000000;
 export function validateDispatchStageReport(
   body:Record<string,unknown>,dishes:{id:string;name:string}[],plannedServings:number,
+  alternativeDishes=false,
 ):DispatchStageReport{
   if(!clock(body.dispatchTime))throw new BadRequestException('Giờ xuất bếp phải theo định dạng HH:mm.');
   if(!name(body.handlerName))throw new BadRequestException('Cần họ tên nhân viên phụ trách xuất bếp.');
@@ -38,7 +39,9 @@ export function validateDispatchStageReport(
   if(typeof body.photo!=='string'||!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(body.photo)||body.photo.length>1100000)
     throw new BadRequestException('Cần ảnh thực tế khi xuất bếp (JPEG/PNG/WebP, tối đa 750 KB).');
   const hasIssue=body.actualServings!==plannedServings||body.packaging==='ISSUE'||body.sensory==='ISSUE'||
-    checks.some(c=>c.status==='ISSUE'||c.servings!==body.actualServings);
+    checks.some(c=>c.status==='ISSUE') || (alternativeDishes
+    ? checks.reduce((total,c)=>total+c.servings,0)!==body.actualServings
+    : checks.some(c=>c.servings!==body.actualServings));
   const note=typeof body.discrepancyNote==='string'?body.discrepancyNote.trim():'';
   if(hasIssue&&note.length<10)throw new BadRequestException('Có sai lệch: cần ghi lý do và biện pháp xử lý tối thiểu 10 ký tự.');
   if(note.length>1000)throw new BadRequestException('Ghi chú xử lý tối đa 1000 ký tự.');

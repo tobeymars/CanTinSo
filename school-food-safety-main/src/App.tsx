@@ -74,6 +74,7 @@ import MiniCalculator from "./MiniCalculator";
 import UserManagement from "./UserManagement";
 import MobileNavigation from "./MobileNavigation";
 import Select from "./components/ui/Select";
+import ActivityClock from "./components/ActivityClock";
 import CountUp from "./components/react-bits/CountUp";
 import SpotlightCard from "./components/react-bits/SpotlightCard";
 import ClickSpark from "./components/react-bits/ClickSpark";
@@ -777,7 +778,7 @@ function SupervisionMealContent({
     : null;
   const effectiveData:DayData = serverMode ? {
     ...data,servings:contextQuery.data?.menu?.servings??0,
-    dishes:contextQuery.data?.menu?.dishes.map(item=>item.name)??[],
+    dishes:(contextQuery.data?.menu?.offeredDishes??contextQuery.data?.menu?.dishes)?.map(item=>item.name)??[],
     dishDetails:[],events:realEvents,kitchen:contextQuery.data?.kitchen?.name??'Chưa phân công bếp',
     photo:'',publicInspection:null,suppliers:0,transportDistanceKm:contextQuery.data?.transportDistanceKm??null,transportDurationMinutes,mealUseByAt:null,
   } : data;
@@ -792,7 +793,7 @@ function SupervisionMealContent({
       {serverMode && (contextQuery.isLoading || serverQuery.isLoading) && <p className="muted" role="status">Đang tải thực đơn, kho và nhật ký từ hệ thống…</p>}
       {serverMode && (contextQuery.isError || serverQuery.isError) && <p className="error" role="alert">Không đọc được dữ liệu giám sát từ máy chủ. Vui lòng thử lại.</p>}
       <section className="supervision-meal-overview" aria-label={`Tổng quan giám sát ${mealLabel}`}>
-        <div><small>Suất dự kiến · {mealLabel}</small><strong>{effectiveData.servings.toLocaleString("vi-VN")}</strong></div>
+        <div><small>{serverMode&&contextQuery.data?.menu?.locked?'Suất đã chốt':'Suất dự kiến'} · {mealLabel}</small><strong>{effectiveData.servings.toLocaleString("vi-VN")}</strong></div>
         <div><small>Món trong thực đơn</small><strong>{effectiveData.dishes.length.toLocaleString("vi-VN")}</strong></div>
         <div><small>Mốc vận hành xác nhận</small><strong>{visibleEvents.filter(event => event.confirmed).length}/{visibleEvents.length}</strong></div>
         <div><small>Hồ sơ kiểm tra công khai</small><strong>{effectiveData.publicInspection ? "Có hồ sơ tham khảo" : "Chưa có hồ sơ theo bữa"}</strong></div>
@@ -1585,7 +1586,7 @@ function Shell() {
                 </span>
                 <span className="hero-separator" />
                 <span>
-                  <Clock3 size={13} /> Cập nhật {data?.updatedAt ?? "—"}
+                  <ActivityClock />
                 </span>
               </div>
             </div>

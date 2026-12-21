@@ -1,4 +1,5 @@
-const API_BASE_URL = "http://localhost:3000/api/v1";
+import { getAccessToken as getAuthToken } from "./authApi";
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api/v1";
 const TOKEN_KEY = "cantinso_access_token";
 
 export type Student = {
@@ -35,7 +36,7 @@ export function setAccessToken(token: string) {
 }
 
 export function getAccessToken() {
-  return sessionStorage.getItem(TOKEN_KEY);
+  return getAuthToken();
 }
 
 export function clearAccessToken() {
@@ -47,11 +48,13 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 
   if (!token) {
     throw new Error(
-      "Chưa có JWT. Hãy thiết lập token kiểm thử trước khi gọi API.",
+      "Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.",
     );
   }
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
     headers: {
       "Content-Type": "application/json",
@@ -59,6 +62,10 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
       ...options.headers,
     },
   });
+
+  } catch {
+    throw new Error("Không kết nối được API học sinh. Kiểm tra backend và VITE_API_BASE_URL.");
+  }
 
   const result = await response.json().catch(() => null);
 
@@ -74,7 +81,17 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 }
 
 export async function getStudents(): Promise<StudentListResponse> {
-  return request<StudentListResponse>("/students");
+  const first = await request<StudentListResponse>("/students?page=1&limit=100");
+  if (!first.meta || !Array.isArray(first.data)) throw new Error("API học sinh trả về dữ liệu không hợp lệ.");
+  const totalPages = Math.max(1, Math.ceil(Number(first.meta.total) / 100));
+  if (totalPages > 1000) throw new Error("Danh sách học sinh vượt giới hạn tải. Vui lòng liên hệ quản trị.");
+  const data = [...first.data];
+  for (let page = 2; page <= totalPages; page++) {
+    const response = await request<StudentListResponse>(`/students?page=${page}&limit=100`);
+    if (!Array.isArray(response.data)) throw new Error("Dữ liệu phân trang học sinh không hợp lệ.");
+    data.push(...response.data);
+  }
+  return { ...first, data };
 }
 
 export async function createStudent(student: StudentPayload): Promise<Student> {

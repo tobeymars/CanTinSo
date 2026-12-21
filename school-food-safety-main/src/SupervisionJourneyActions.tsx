@@ -124,13 +124,21 @@ export default function SupervisionJourneyActions({ school, date, mealType, data
     Number(receivedServings)!==contextQuery.data.menu.servings
   const isServingReport=(value:Editing)=>serverMode && value.action==='report' && (value.stage==='PLATED'||value.stage==='READY')
   const isDispatchReport=(value:Editing)=>serverMode && value.action==='report' && value.stage==='DISPATCHED'
+  // Each parent selects exactly one alternative dish. Per-dish counts add
+  // up to the total for the meal; unlike a fixed multi-course menu, each
+  // alternative must not be compared to the entire meal's serving count.
+  const dispatchPortionsComplete=plannedDishes.every(dish=>dispatchDishChecks[dish.id]?.servings!=='');
+  const platedPortionsComplete=plannedDishes.every(dish=>dishPortions[dish.id]!=='');
   const dispatchHasIssues=dispatchPackaging==='ISSUE'||dispatchSensory==='ISSUE'||
     (contextQuery.data?.menu && dispatchServings!==''&&Number(dispatchServings)!==contextQuery.data.menu.servings)||
-    plannedDishes.some(dish=>dispatchDishChecks[dish.id]?.status==='ISSUE'||
-      (dispatchServings!=='' && dispatchDishChecks[dish.id]?.servings!==''&&Number(dispatchDishChecks[dish.id]?.servings)!==Number(dispatchServings)))
+    plannedDishes.some(dish=>dispatchDishChecks[dish.id]?.status==='ISSUE')||
+    (dispatchServings!==''&&dispatchPortionsComplete&&
+      plannedDishes.reduce((sum,dish)=>sum+Number(dispatchDishChecks[dish.id]?.servings??0),0)!==Number(dispatchServings))
   const hasServingIssues=sanitaryCondition==='ISSUE' || (editing?.stage==='PLATED' && foodCondition==='ISSUE') ||
     (contextQuery.data?.menu ? actualServings!=='' && Number(actualServings)!==contextQuery.data.menu.servings : false) ||
-    plannedDishes.some(dish=>servingDishChecks[dish.id]==='ISSUE' || (editing?.stage==='PLATED' && dishPortions[dish.id]!=='' && Number(dishPortions[dish.id])!==Number(actualServings)))
+    plannedDishes.some(dish=>servingDishChecks[dish.id]==='ISSUE')||
+    (editing?.stage==='PLATED'&&actualServings!==''&&platedPortionsComplete&&
+      plannedDishes.reduce((sum,dish)=>sum+Number(dishPortions[dish.id]??0),0)!==Number(actualServings))
   const edit = (value: Editing) => {
     setEditing(value);setNote('');setLateReason('');setPhoto('');setPhotoName('');setReceivedServings('');
     setReceiptChecked(false);setError('');
@@ -138,14 +146,14 @@ export default function SupervisionJourneyActions({ school, date, mealType, data
     setHandlerName('');setSanitaryCondition('PASS');setServingAreaChecked(false);setDiscrepancyNote('');
     setPortionStartAt(new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'}));
     setDistributionArea('');setHandHygieneChecked(false);setFoodCondition('PASS');
-    setDishPortions(Object.fromEntries((contextQuery.data?.menu?.dishes??[]).map(dish=>[dish.id,''])));
+    setDishPortions(Object.fromEntries((contextQuery.data?.menu?.dishes??[]).map(dish=>[dish.id,String(dish.servings)])));
     setServingDishChecks(Object.fromEntries((contextQuery.data?.menu?.dishes??[]).map(dish=>[dish.id,'PASS' as const])));
     setArrivalTime(new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'}));
     setDeliveryPerson('');setTransportUnit('');setArrivalResult('ACCEPTED');
     setDispatchTime(new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Ho_Chi_Minh'}));
     setDispatchHandler('');setDispatchRecipient('');setDispatchTransport('');
     setDispatchServings('');setDispatchPackaging('PASS');setDispatchSensory('PASS');
-    setDispatchDishChecks(Object.fromEntries((contextQuery.data?.menu?.dishes??[]).map(dish=>[dish.id,{status:'PASS' as const,servings:''}])));
+    setDispatchDishChecks(Object.fromEntries((contextQuery.data?.menu?.dishes??[]).map(dish=>[dish.id,{status:'PASS' as const,servings:String(dish.servings)}])));
     setDispatchDiscrepancy('');
   }
   const save = async (event: FormEvent<HTMLFormElement>) => {

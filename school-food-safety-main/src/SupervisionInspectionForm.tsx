@@ -34,7 +34,7 @@ export function newInspectionDraft(menu:NonNullable<SupervisionContext['menu']>,
     checkedAt:typeof original?.checkedAt==='string'?original.checkedAt:'',
     dishes:menu.dishes.map(dish=>{
       const found=original?.dishes.find(line=>line.dishId===dish.id)
-      const base=blankLine(dish.id,menu.servings)
+      const base=blankLine(dish.id,dish.servings)
       base.sealCode=sampleLabel()
       if(!found)return base
       return Object.fromEntries(Object.keys(base).map(key=>[key,

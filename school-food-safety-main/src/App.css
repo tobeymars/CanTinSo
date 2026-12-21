@@ -2753,3 +2753,29 @@ form .feedback-photo-picker.disabled{cursor:not-allowed;opacity:.6}
 @media(max-width:550px){
   .supervision-intake-modal .sif-intake-scheduled-list{grid-template-columns:1fr}
 }
+
+
+/* Step-one inspection: proposed FEFO ingredient lots (read-only until verified). */
+.supervision-intake-modal .sif-intake-auto-actions{
+ display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;
+ padding:12px 14px;border-radius:11px;
+ border:1px solid var(--border,#dce5f0);background:var(--surface-alt,#f7faff);
+}
+.supervision-intake-modal .sif-intake-auto-actions>.primary{min-height:39px;padding:9px 15px;white-space:normal;text-align:center}
+.supervision-intake-modal .sif-intake-auto-actions label{
+ display:inline-flex!important;flex-direction:row!important;align-items:center!important;
+ gap:8px!important;font-size:12px;font-weight:650;cursor:pointer;
+}
+.supervision-intake-modal .sif-intake-auto-actions input[type=checkbox]{
+ width:16px!important;height:16px!important;min-height:0!important;flex:none;margin:0!important;
+}
+.supervision-intake-modal .sif-intake-auto-actions>small,
+.supervision-intake-modal .sif-intake-auto-actions>p{flex-basis:100%;margin:0;color:var(--muted-foreground,#60718a);line-height:1.5;font-size:12px}
+.supervision-intake-modal .sif-intake-required{display:grid;gap:10px;padding:13px 15px;border:1px solid var(--border,#dce5ef);border-radius:11px;background:var(--surface,#fff)}
+.supervision-intake-modal .sif-intake-required>strong{font-size:13px;line-height:1.5}
+.supervision-intake-modal .sif-intake-required-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.supervision-intake-modal .sif-intake-required-list>div{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:3px 10px;min-width:0;border-radius:8px;background:var(--surface-alt,#f7faff);padding:9px 11px;font-size:12px}
+.supervision-intake-modal .sif-intake-required-list span{overflow-wrap:anywhere}
+.supervision-intake-modal .sif-intake-required-list b{white-space:nowrap}
+.supervision-intake-modal .sif-intake-required-list small{flex-basis:100%}
+@media(max-width:640px){.supervision-intake-modal .sif-intake-required-list{grid-template-columns:minmax(0,1fr)}.supervision-intake-modal .sif-intake-auto-actions>.primary{width:100%}}

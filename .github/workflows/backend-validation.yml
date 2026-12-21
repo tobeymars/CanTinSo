@@ -66,6 +66,8 @@ jobs:
         run: npx tsx --test src/supply/supplier-registry.spec.ts src/supply/disposal-transactions.spec.ts
       - name: Validate serving-stage operations
         run: npm run test:supervision-serving
+      - name: Validate supervision reads frozen parent-selected servings
+        run: npx tsx --test src/supervision/locked-serving-demand.spec.ts src/supervision/supervision-locked-context.spec.ts
       - name: Validate step-1 warehouse debit and school servings-only handover
         run: npx tsx --test src/supervision/ingredient-intake-transaction.spec.ts src/supervision/arrival-receipt.spec.ts
       - name: Validate kitchen stage ownership

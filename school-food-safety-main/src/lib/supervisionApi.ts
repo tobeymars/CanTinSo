@@ -37,7 +37,7 @@ export type SupervisionContext = {
   ingredientDemand?:{servings:number;ready:boolean;warnings:string[];items:{
     ingredientId:string;name:string;unit:string;required:number;available:number;shortage:number
   }[]}
-  menu:{id:string;servings:number;status:string;dishes:{id:string;name:string}[]}|null
-  lots:{itemId:string;ingredientName:string;lotCode:string;supplierName:string;supplierContact:string;expiresAt:string|null;quantityAvailable:number;unit:string;status:string;receivedAt:string}[]
+  menu:{id:string;servings:number;locked:boolean;status:string;dishes:{id:string;name:string;servings:number}[];offeredDishes?:{id:string;name:string}[]}|null
+  lots:{itemId:string;ingredientId:string;ingredientName:string;lotCode:string;supplierName:string;supplierContact:string;expiresAt:string|null;quantityAvailable:number;unit:string;status:string;receivedAt:string}[]
 }
 export const readSupervisionContext = (scope:SupervisionScope) => call<SupervisionContext>(scope,undefined,'/context')

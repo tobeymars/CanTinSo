@@ -45,7 +45,7 @@ export class DishQrService {
         revisionItem: { include: { dishVersion: { include: { dish: { select: { name: true } } } } } } },
     });
     const latest = plan.revisions[0];
-    const expected = latest?.items.flatMap(item => latest.ageGroups.filter(group => group.plannedServings > 0 && (!item.portions.length || item.portions.some(portion => portion.ageGroupId === group.ageGroupId))).map(group => ({ itemId: item.id, groupId: group.ageGroupId }))) ?? [];
+    const expected = latest?.items.flatMap(item => latest.ageGroups.filter(group => !item.portions.length || item.portions.some(portion => portion.ageGroupId === group.ageGroupId)).map(group => ({ itemId: item.id, groupId: group.ageGroupId }))) ?? [];
     const currentKeys = new Set(records.filter(row => row.revisionId === latest?.id && !row.revokedAt).map(row => `${row.revisionItemId}:${row.ageGroupId}`));
     const missing = latest?.status === 'APPROVED' ? expected.filter(pair => !currentKeys.has(`${pair.itemId}:${pair.groupId}`)).length : 0;
     return { expectedCount: expected.length, missingCount: missing, approvedDishNames: latest?.items.map(item => item.dishVersion.dish.name) ?? [], plan: { id: plan.id, schoolName: plan.school.name, kitchenName: plan.kitchen?.name ?? '',
@@ -64,8 +64,8 @@ export class DishQrService {
     const revision = plan.revisions[0];
     if (!revision || revision.status !== 'APPROVED') throw new BadRequestException('Chỉ phát hành QR cho phiên bản thực đơn mới nhất đã được BGH duyệt.');
     if (!revision.items.length || !revision.ageGroups.length) throw new BadRequestException('Thực đơn thiếu món hoặc nhóm tuổi.');
-    const pairs = revision.items.flatMap(item => revision.ageGroups.filter(group => group.plannedServings > 0 &&
-      (!item.portions.length || item.portions.some(portion => portion.ageGroupId === group.ageGroupId)))
+    const pairs = revision.items.flatMap(item => revision.ageGroups.filter(group =>
+      !item.portions.length || item.portions.some(portion => portion.ageGroupId === group.ageGroupId))
       .map(group => ({ item, group })));
     if (!pairs.length) throw new BadRequestException('Không có món phù hợp nhóm tuổi để phát hành.');
     if (revision.items.some(item => item.dishVersion.dish.kitchenId !== user.kitchenId))

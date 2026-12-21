@@ -26,15 +26,33 @@ const weeklyClose=(serviceDate:string)=>{
  date.setUTCHours(13,0,0,0);
  return date.getTime();
 };
-// Persist only UI filters per account/tab. Never share selections between users.
+// Keep menu filters independent from the week/date. Update storage synchronously
+// on the user's actual selection: changing a week can unmount this component
+// before a React effect has flushed its pending writes.
+type MenuFilters={schoolId:string;ageId:string};
 const filterKey=(userId:string)=>'cantinso:weekly-menu-filters:'+userId;
-const readFilters=(userId?:string)=>{
+const filterCache=new Map<string,MenuFilters>();
+const readFilters=(userId?:string):MenuFilters=>{
  if(!userId||typeof window==='undefined')return {schoolId:'',ageId:''};
+ const cached=filterCache.get(userId);
+ if(cached)return cached;
  try{
-  const value=JSON.parse(sessionStorage.getItem(filterKey(userId))||'null');
-  return {schoolId:typeof value?.schoolId==='string'?value.schoolId:'',
-   ageId:typeof value?.ageId==='string'?value.ageId:''};
+  const raw=sessionStorage.getItem(filterKey(userId)) ??
+    localStorage.getItem(filterKey(userId));
+  const value=JSON.parse(raw||'null');
+  const filters={
+    schoolId:typeof value?.schoolId==='string'?value.schoolId:'',
+    ageId:typeof value?.ageId==='string'?value.ageId:'',
+  };
+  if(raw)filterCache.set(userId,filters);
+  return filters;
  }catch{return {schoolId:'',ageId:''}}
+};
+const writeFilters=(userId:string|undefined,filters:MenuFilters)=>{
+ if(!userId||typeof window==='undefined')return;
+ filterCache.set(userId,filters);
+ try{sessionStorage.setItem(filterKey(userId),JSON.stringify(filters))}
+ catch{/* Keep the in-memory value when storage is disabled. */}
 };
 export default function RealBoardingMenuManager({selectedDate,onSelectDate}:Props){
  const queryClient=useQueryClient();
@@ -47,10 +65,14 @@ export default function RealBoardingMenuManager({selectedDate,onSelectDate}:Prop
  const [schoolId,setSchoolId]=useState(()=>readFilters(user?.id).schoolId||user?.schoolId||''),
   [ageId,setAgeId]=useState(()=>readFilters(user?.id).ageId),
   [week,setWeek]=useState(add(monday(selectedDate),7)),[chosen,setChosen]=useState<Record<string,string[]>>({}),[picker,setPicker]=useState<string|null>(null),[dishQuery,setDishQuery]=useState('');
- useEffect(()=>{
-  if(!user?.id||typeof window==='undefined')return;
-  try{sessionStorage.setItem(filterKey(user.id),JSON.stringify({schoolId,ageId}))}catch{/* Storage disabled: preserve current in-memory state. */}
- },[user?.id,schoolId,ageId]);
+ const chooseSchool=(nextSchool:string)=>{
+  writeFilters(user?.id,{schoolId:nextSchool,ageId});
+  setSchoolId(nextSchool);setChosen({});
+ };
+ const chooseAge=(nextAge:string)=>{
+  writeFilters(user?.id,{schoolId,ageId:nextAge});
+  setAgeId(nextAge);setChosen({});
+ };
  const refresh=async(silent=false)=>{if(!silent){setLoading(true);setError('')}try{const d=await loadMealPlanWorkspace();setGroups(d.ageGroups);setPlans(d.plans);setSchools(d.schools);setDishes(d.dishes);
   // Changing the displayed week must not reset these filters. Fall back only
   // when the previously selected school/age is no longer in the allowed list.
@@ -110,7 +132,7 @@ export default function RealBoardingMenuManager({selectedDate,onSelectDate}:Prop
  const today=iso(new Date()),approvedCount=available.length,submittedCount=visible.filter(p=>revisionForAge(p)?.status==='SUBMITTED').length,approvedPlans=visible.filter(p=>revisionForAge(p)?.status==='APPROVED').length;
  const firstNextWeek=add(monday(today),7);
  return <section className="real-menu">
-  <header className="real-menu-head"><div><span className="real-eyebrow"><CalendarDays size={14}/> KHÔNG GIAN ĐIỀU PHỐI BỮA ĂN</span><h2>Thực đơn & bữa ăn</h2><p>{isReceiver?'Theo dõi thực đơn do Bếp công bố cho trường được phân công.':isKitchen?'Lập thực đơn tuần kế tiếp với 4–5 món cho mỗi bữa. Phụ huynh chọn trước 20:00 thứ Bảy; hệ thống tự động chốt số suất cả tuần, Bếp có thể chốt sớm hoặc để hệ thống tự chốt.':isWardAdmin?'Theo dõi thực đơn đã công bố của các trường thuộc phường.':'Theo dõi thực đơn do Bếp công bố, không cần phê duyệt từng món.'}</p></div><button onClick={()=>void refresh()} disabled={loading}><RefreshCw size={15}/> Làm mới dữ liệu</button></header>
+  <header className="real-menu-head"><div><span className="real-eyebrow"><CalendarDays size={14}/> KHÔNG GIAN ĐIỀU PHỐI BỮA ĂN</span><h2>Thực đơn & bữa ăn</h2><p>{isReceiver?'Theo dõi thực đơn do Bếp công bố cho trường được phân công.':isKitchen?'Lập thực đơn tuần kế tiếp với 4–5 món cho mỗi bữa.':isWardAdmin?'Theo dõi thực đơn đã công bố của các trường thuộc phường.':'Theo dõi thực đơn do Bếp công bố, không cần phê duyệt từng món.'}</p></div><button onClick={()=>void refresh()} disabled={loading}><RefreshCw size={15}/> Làm mới dữ liệu</button></header>
   <div className="real-summary">
    <div className="real-summary-intro"><span className="real-summary-icon"><ClipboardList size={20}/></span><div><strong>{isKitchen?'Lập lịch tuần kế tiếp':isReceiver?'Thực đơn đã công bố của trường':'Tình hình thực đơn trong tuần'}</strong><small>{isReceiver?'Chỉ xem thực đơn của trường mình.':isKitchen?'Công bố trước 20:00 thứ Bảy; hệ thống tự chốt lúc 20:00 thứ Bảy; Bếp cũng có thể chủ động chốt sớm.':isWardAdmin?'Chỉ hiển thị thực đơn đã công bố.':'Dữ liệu đồng bộ từ lịch thực đơn Bếp.'}</small></div></div>
    <div className="real-stat"><strong>{isKitchen?approvedCount:visible.length}</strong><span>{isKitchen?'Món trong thư viện':'Lịch bữa ăn'}</span></div>
@@ -119,7 +141,7 @@ export default function RealBoardingMenuManager({selectedDate,onSelectDate}:Prop
   </div>
   {error&&<div className="real-error" role="alert">{error}</div>}{notice&&<div className="real-notice" role="status"><CheckCircle2 size={16}/>{notice}</div>}
   <div className="real-toolbar">
-   <div className="real-filters">{(isKitchen||isWardAdmin)&&<label>{isWardAdmin?'Trường trong phường':'Trường phục vụ'}<select value={schoolId} onChange={e=>{setSchoolId(e.target.value);setChosen({})}}>{schools.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>}<label>Nhóm tuổi<select value={ageId} onChange={e=>{setAgeId(e.target.value);setChosen({})}}>{groups.map(g=><option key={g.id} value={g.id}>{g.name}</option>)}</select></label></div>
+   <div className="real-filters">{(isKitchen||isWardAdmin)&&<label>{isWardAdmin?'Trường trong phường':'Trường phục vụ'}<select value={schoolId} onChange={e=>chooseSchool(e.target.value)}>{schools.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>}<label>Nhóm tuổi<select value={ageId} onChange={e=>chooseAge(e.target.value)}>{groups.map(g=><option key={g.id} value={g.id}>{g.name}</option>)}</select></label></div>
    <div className="real-week"><button onClick={()=>shift(-1)} aria-label="Tuần trước"><ChevronLeft/></button><strong><CalendarDays size={17}/>{fmt(week)} – {fmt(days[6]!,true)}</strong><button onClick={()=>shift(1)} aria-label="Tuần sau"><ChevronRight/></button><button className="real-today" onClick={()=>{const v=firstNextWeek;setWeek(v);onSelectDate?.(v)}}>Tuần kế tiếp</button></div>
   </div>
   {!loading&&isKitchen&&<div className="real-approved"><ShieldCheck/><div><strong>Thư viện món ăn của Bếp</strong><small>{approvedCount} phiên bản món trong thư viện Bếp · {available.length} món phù hợp nhóm tuổi đang chọn</small></div>{!approvedCount&&<p>Chưa có món phù hợp nhóm lớp. Hãy tạo công thức món trong thư viện Bếp.</p>}</div>}

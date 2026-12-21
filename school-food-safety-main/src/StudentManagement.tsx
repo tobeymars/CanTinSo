@@ -55,86 +55,6 @@ type FaceRecord = {
 
 type TabKey = "overview" | "classes" | "face";
 
-const STORAGE_KEY = "school-students-demo-v1";
-
-const seed: Student[] = [
-  {
-    id: "1",
-    code: "HS001",
-    name: "Nguyễn Minh Anh",
-    className: "1A1",
-    gender: "Nữ",
-    birthDate: "2019-03-12",
-    guardian: "Nguyễn Thị Lan",
-    phone: "0901234567",
-    status: "Đang học",
-  },
-  {
-    id: "2",
-    code: "HS002",
-    name: "Trần Gia Bảo",
-    className: "1A1",
-    gender: "Nam",
-    birthDate: "2019-07-24",
-    guardian: "Trần Văn Hùng",
-    phone: "0912345678",
-    status: "Đang học",
-  },
-  {
-    id: "3",
-    code: "HS003",
-    name: "Lê Khánh Linh",
-    className: "2A2",
-    gender: "Nữ",
-    birthDate: "2018-11-02",
-    guardian: "Lê Thị Hoa",
-    phone: "0933456789",
-    status: "Đang học",
-  },
-  {
-    id: "4",
-    code: "HS004",
-    name: "Phạm Đức Minh",
-    className: "3A1",
-    gender: "Nam",
-    birthDate: "2017-05-19",
-    guardian: "Phạm Quốc Tuấn",
-    phone: "0987654321",
-    status: "Tạm nghỉ",
-  },
-  {
-    id: "5",
-    code: "HS005",
-    name: "Đỗ Ngọc Hà",
-    className: "2A1",
-    gender: "Nữ",
-    birthDate: "2018-08-30",
-    guardian: "Đỗ Thị Mai",
-    phone: "0977123456",
-    status: "Đang học",
-  },
-  {
-    id: "6",
-    code: "HS006",
-    name: "Võ Hoàng Nam",
-    className: "4A1",
-    gender: "Nam",
-    birthDate: "2016-01-15",
-    guardian: "Võ Văn Thành",
-    phone: "0966123456",
-    status: "Đang học",
-  },
-];
-
-const loadStudents = (): Student[] => {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as Student[]) : seed;
-  } catch {
-    return seed;
-  }
-};
-
 const emptyForm = () => ({
   code: "",
   name: "",
@@ -152,27 +72,34 @@ const getInitials = (name: string) =>
 const getToday = () => new Date().toLocaleDateString("vi-VN");
 
 export default function StudentManagement() {
-  const [students, setStudents] = useState<Student[]>(loadStudents);
+  const [students, setStudents] = useState<Student[]>([]);
+  const [studentsLoading, setStudentsLoading] = useState(true);
+  const [studentsLoadError, setStudentsLoadError] = useState("");
+  const [studentsRefresh, setStudentsRefresh] = useState(0);
   useEffect(() => {
     let cancelled = false;
 
+    setStudentsLoading(true);
+    setStudentsLoadError("");
     getStudents()
       .then((result) => {
         if (!cancelled) {
           setStudents(result.data);
-          setNotice("Đã tải danh sách học sinh từ máy chủ.");
+          setStudentsLoadError("");
         }
       })
       .catch((error: Error) => {
         if (!cancelled) {
-          setNotice(`Không tải được dữ liệu: ${error.message}`);
+          setStudents([]);
+          setStudentsLoadError(error.message);
         }
-      });
+      })
+      .finally(() => { if (!cancelled) setStudentsLoading(false); });
 
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [studentsRefresh]);
   const [activeTab, setActiveTab] = useState<TabKey>("overview");
   const [attendanceEvents, setAttendanceEvents] = useState<AttendanceEvent[]>(
     [],
@@ -217,6 +144,8 @@ export default function StudentManagement() {
   const [classFilter, setClassFilter] = useState("all");
   const [statusFilter] = useState("all");
   const [selectedClass, setSelectedClass] = useState("all");
+  const [classPickerOpen, setClassPickerOpen] = useState(false);
+  const [classKeyword, setClassKeyword] = useState("");
 
   const [editing, setEditing] = useState<Student | null>(null);
   const [form, setForm] = useState(emptyForm);
@@ -235,6 +164,13 @@ export default function StudentManagement() {
       ),
     [students],
   );
+
+  const classCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    students.forEach(student => counts.set(student.className, (counts.get(student.className) ?? 0) + 1));
+    return counts;
+  }, [students]);
+  const matchingClasses = classes.filter(name => name.toLocaleLowerCase("vi").includes(classKeyword.trim().toLocaleLowerCase("vi")));
 
   const filtered = students.filter(
     (s) =>
@@ -593,6 +529,10 @@ export default function StudentManagement() {
         </div>
       </header>
 
+      {(studentsLoading || studentsLoadError) && <div className={studentsLoadError ? "student-sync-alert is-error" : "student-sync-alert"} role={studentsLoadError ? "alert" : "status"}>
+        <span>{studentsLoading ? "Đang tải danh sách học sinh từ hệ thống…" : `Không thể đồng bộ danh sách học sinh: ${studentsLoadError}`}</span>
+        {studentsLoadError && <button type="button" className="student-btn student-btn-light" onClick={() => setStudentsRefresh(n => n + 1)}>Thử tải lại</button>}
+      </div>}
       <nav className="student-tabs">
         <button
           className={activeTab === "overview" ? "active" : ""}
@@ -758,37 +698,39 @@ export default function StudentManagement() {
               <span className="student-record-count">{classes.length} lớp</span>
             </div>
 
-            <div className="student-class-grid">
-              <button
-                className={`student-class-card ${selectedClass === "all" ? "selected" : ""}`}
-                onClick={() => setSelectedClass("all")}
-              >
-                <span className="student-class-card-icon">
-                  <School size={20} />
-                </span>
-                <strong>Tất cả lớp</strong>
-                <small>{students.length} học sinh</small>
-              </button>
-
-              {classes.map((className) => {
-                const classStudents = students.filter(
-                  (s) => s.className === className,
-                );
-
-                return (
-                  <button
-                    key={className}
-                    className={`student-class-card ${selectedClass === className ? "selected" : ""}`}
-                    onClick={() => setSelectedClass(className)}
-                  >
-                    <span className="student-class-card-icon">
-                      <GraduationCap size={20} />
-                    </span>
-                    <strong>Lớp {className}</strong>
-                    <small>{classStudents.length} học sinh</small>
-                  </button>
-                );
-              })}
+            <div className="student-class-picker">
+              <div className="student-class-picker-main">
+                <div className="student-class-picker-summary">
+                  <span className="student-class-picker-icon"><School size={19} /></span>
+                  <div><strong>{selectedClass === "all" ? "Tất cả lớp học" : `Lớp ${selectedClass}`}</strong>
+                    <small>{selectedClass === "all" ? students.length : classCounts.get(selectedClass) ?? 0} học sinh đang hiển thị theo lớp</small>
+                  </div>
+                </div>
+                <button type="button" className="student-class-picker-toggle" aria-expanded={classPickerOpen}
+                  aria-controls="student-class-picker-options" onClick={() => setClassPickerOpen(open => !open)}>
+                  <Search size={16} /> {classPickerOpen ? "Đóng danh sách" : "Tìm và chọn lớp"}
+                </button>
+              </div>
+              {classPickerOpen && <div id="student-class-picker-options" className="student-class-picker-panel">
+                <label className="student-class-picker-search"><Search size={17} />
+                  <input autoFocus value={classKeyword} onChange={event => setClassKeyword(event.target.value)}
+                    placeholder="Nhập tên lớp, ví dụ: 1A1..." aria-label="Tìm lớp học" />
+                  {classKeyword && <button type="button" aria-label="Xóa tìm kiếm lớp" onClick={() => setClassKeyword("")}><X size={15}/></button>}
+                </label>
+                <div className="student-class-picker-results" role="group" aria-label="Kết quả lớp học">
+                  {!classKeyword.trim() && <button type="button" className={selectedClass === "all" ? "selected" : ""}
+                    aria-pressed={selectedClass === "all"} onClick={() => {setSelectedClass("all");setClassPickerOpen(false);}}>
+                    <span>Tất cả lớp</span><small>{students.length} học sinh</small>
+                  </button>}
+                  {matchingClasses.map(className => <button type="button" key={className}
+                    className={selectedClass === className ? "selected" : ""} aria-pressed={selectedClass === className}
+                    onClick={() => {setSelectedClass(className);setClassPickerOpen(false);setClassKeyword("");}}>
+                    <span>Lớp {className}</span><small>{classCounts.get(className) ?? 0} học sinh</small>
+                  </button>)}
+                  {!matchingClasses.length && <p className="student-class-picker-empty">Không tìm thấy lớp phù hợp.</p>}
+                </div>
+                <small className="student-class-picker-hint">{matchingClasses.length} / {classes.length} lớp · Cuộn để xem các lớp khác</small>
+              </div>}
             </div>
           </section>
 
