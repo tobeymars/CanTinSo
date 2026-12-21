@@ -524,3 +524,8 @@
  .um-central-create .um-central-school-list>label{gap:9px!important;padding:10px!important}
  .um-central-create .um-central-occupied-row>span:last-child{white-space:normal;text-align:right}
 }
+
+/* Auto-generated central kitchen reference is visible but not editable. */
+.um-central-create .um-central-auto-code-label{display:inline-block;margin-left:7px;padding:2px 7px;border-radius:999px;background:#e8f4ee;color:#177449;font-size:10px;font-weight:750;vertical-align:middle}
+.um-central-create .um-central-form-grid input[readonly]{background:var(--surface-alt,#f4f7fb)!important;border-color:var(--border,#dde4ec);color:var(--text,#18263b);font-weight:750;cursor:default;letter-spacing:.02em}
+.um-central-create .um-central-form-grid input[readonly]:focus{outline:none;border-color:var(--border,#dde4ec)}
