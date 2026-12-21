@@ -37,8 +37,8 @@ export default function SchoolAggregateReport(){
       ['Suất thực tế đã xác nhận',report.data.actualServings],
       ['Phản ánh trong ngày',report.data.feedbackCount],
       [],
-      ['Trường','Ngày','Bữa ăn','Trạng thái thực đơn','Phiên bản','Suất đăng ký','Suất đã chốt','Suất thực tế','Trạng thái vận hành'],
-      ...filtered.map(row=>[row.schoolName,date,meals[row.mealType]??row.mealType,menuStatuses[row.menuStatus]??row.menuStatus,row.revisionNo??'',row.registeredServings,row.lockedServings??'Chưa chốt',row.actualServings??'Chưa ghi nhận',statuses[row.status]??row.status]),
+      ['Trường','Ngày','Bữa ăn','Trạng thái thực đơn','Phiên bản','Suất đăng ký','Suất đã chốt','Suất thực tế','Chênh lệch (thực tế - chốt)','Trạng thái vận hành'],
+      ...filtered.map(row=>[row.schoolName,date,meals[row.mealType]??row.mealType,menuStatuses[row.menuStatus]??row.menuStatus,row.revisionNo??'',row.registeredServings,row.lockedServings??'Chưa chốt',row.actualServings??'Chưa ghi nhận',row.actualServings!==null&&row.lockedServings!==null?row.actualServings-row.lockedServings:'Chưa đủ dữ liệu',statuses[row.status]??row.status]),
     ].map(line=>line.map(safeCsv).join(',')).join('\r\n')
     const url=URL.createObjectURL(new Blob([content],{type:'text/csv;charset=utf-8'}))
     const a=document.createElement('a');a.href=url;a.download='CanTinSo-bao-cao-truong-'+date+'.csv';a.click()
@@ -86,13 +86,14 @@ export default function SchoolAggregateReport(){
         </select>
       </div>
       <div className="school-report__table-wrap">
-        <table><thead><tr><th>Bữa ăn</th><th>Thực đơn</th><th>Suất đăng ký</th><th>Suất đã chốt</th><th>Suất thực tế</th><th>Tiến trình</th><th>Ngày phục vụ</th></tr></thead>
+        <table><thead><tr><th>Bữa ăn</th><th>Thực đơn</th><th>Suất đăng ký</th><th>Suất đã chốt</th><th>Suất thực tế</th><th>Chênh lệch</th><th>Tiến trình</th><th>Ngày phục vụ</th></tr></thead>
         <tbody>{filtered.map(row=><tr key={row.id}>
           <td><strong>{meals[row.mealType]??row.mealType}</strong></td>
           <td>{menuStatuses[row.menuStatus]??row.menuStatus}{row.revisionNo!==null&&<small>Phiên bản {row.revisionNo}</small>}</td>
           <td>{number(row.registeredServings)} suất</td>
           <td>{row.lockedServings!==null?number(row.lockedServings)+' suất':'Chưa chốt'}</td>
           <td>{row.actualServings!==null?number(row.actualServings)+' suất':'Chưa ghi nhận'}</td>
+          <td>{row.actualServings!==null&&row.lockedServings!==null?number(row.actualServings-row.lockedServings)+' suất':'—'}</td>
           <td><span className={row.status==='READY'?'is-ready':'is-pending'}>{statuses[row.status]??row.status}</span></td>
           <td><CalendarDays size={14}/>{date.split('-').reverse().join('/')}</td>
         </tr>)}</tbody></table>
