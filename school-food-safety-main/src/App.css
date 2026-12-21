@@ -3068,3 +3068,51 @@ form .feedback-photo-picker.disabled{cursor:not-allowed;opacity:.6}
     outline-offset:2px;
   }
 }
+
+
+/* Sidebar toggle belongs to the navigation rail, not the main header. */
+.sidebar > .sidebar-toggle {display:none}
+@media (min-width:761px) and (hover:hover) and (pointer:fine) {
+  .app-shell > .sidebar > .sidebar-toggle {
+    display:grid!important;
+    place-items:center;
+    position:relative;
+    flex:0 0 42px;
+    width:42px;
+    height:42px;
+    padding:0;
+    margin:8px auto 0;
+    border-radius:11px;
+    border:1px solid rgba(255,255,255,.2);
+    background:rgba(255,255,255,.12);
+    color:#fff;
+    cursor:pointer;
+    transition:background-color .15s ease, color .15s ease, border-color .15s ease;
+  }
+  .app-shell > .sidebar > .sidebar-toggle:hover {
+    background:rgba(255,255,255,.22);
+  }
+  .app-shell > .sidebar > .sidebar-toggle:focus-visible {
+    outline:2px solid #fff;
+    outline-offset:2px;
+  }
+  .app-shell > .sidebar:is(:hover,.sidebar--pinned,:focus-within) > .sidebar-toggle {
+    position:absolute;
+    top:23px;
+    right:13px;
+    width:36px;
+    height:36px;
+    margin:0;
+    background:rgba(255,255,255,.13);
+  }
+  .app-shell > .sidebar:is(:hover,.sidebar--pinned,:focus-within) > .brand {
+    padding-right:42px;
+  }
+  .app-shell > .sidebar:is(:hover,.sidebar--pinned,:focus-within) > .sidebar-toggle:hover {
+    background:rgba(255,255,255,.24);
+  }
+  /* Reserve sufficient space between the compact pin icon and workspace button. */
+  .app-shell > .sidebar:not(:hover):not(:focus-within):not(.sidebar--pinned) > .workspace {
+    margin-top:15px;
+  }
+}
