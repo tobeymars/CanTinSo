@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { SupplyIngredient } from './lib/supplyApi'
 import { createSupplyMaterial,saveSupplyMaterialPrice } from './lib/supplyApi'
@@ -46,10 +46,17 @@ export default function MaterialCatalog({kitchenId,items,canEdit,onCreated}:{
  const [editingPrice,setEditingPrice]=useState<string|null>(null)
  const [priceDraft,setPriceDraft]=useState('')
  const [priceUnit,setPriceUnit]=useState('kg')
- const [page,setPage]=useState(1)
+ const [visibleCount,setVisibleCount]=useState(60)
+ const scrollRef=useRef<HTMLDivElement>(null)
+ const resetScroll=()=>{setVisibleCount(60);if(scrollRef.current)scrollRef.current.scrollTop=0}
+ const loadMoreOnScroll=()=>{
+  const list=scrollRef.current
+  if(!list||list.scrollTop+list.clientHeight<list.scrollHeight-150)return
+  setVisibleCount(count=>Math.min(filtered.length,count+60))
+ }
  const filtered=useMemo(()=>items.filter(item=>(!category||item.category===category)&&
   normalize(item.code+' '+item.name+' '+(item.category??'')).includes(normalize(search.trim()))),[items,search,category])
- const pageSize=20,pages=Math.max(1,Math.ceil(filtered.length/pageSize))
+ const visible=filtered.slice(0,visibleCount)
  async function save(event:FormEvent){
   event.preventDefault()
   if(saving)return
@@ -127,13 +134,13 @@ export default function MaterialCatalog({kitchenId,items,canEdit,onCreated}:{
   </form>}
   {error&&!adding&&<p className="material-catalog__error" role="alert">{error}</p>}
   <div className="material-catalog__filters">
-   <label>Tìm nguyên vật liệu<input value={search} placeholder="Nhập mã hoặc tên..." onChange={e=>{setSearch(e.target.value);setPage(1)}}/></label>
-   <label>Lọc nhóm<select value={category} onChange={e=>{setCategory(e.target.value);setPage(1)}}><option value="">Tất cả nhóm</option>{groups.map(group=><option key={group}>{group}</option>)}</select></label>
+   <label>Tìm nguyên vật liệu<input value={search} placeholder="Nhập mã hoặc tên..." onChange={e=>{setSearch(e.target.value);resetScroll()}}/></label>
+   <label>Lọc nhóm<select value={category} onChange={e=>{setCategory(e.target.value);resetScroll()}}><option value="">Tất cả nhóm</option>{groups.map(group=><option key={group}>{group}</option>)}</select></label>
    <span>{filtered.length} mặt hàng</span>
   </div>
-  <div className="material-catalog__scroll"><table className="supply-table">
+  <div ref={scrollRef} className="material-catalog__scroll" role="region" aria-label="Danh sách nguyên vật liệu, cuộn để xem thêm" tabIndex={0} onScroll={loadMoreOnScroll}><table className="supply-table">
    <thead><tr><th>Mã</th><th>Tên nguyên vật liệu</th><th>Nhóm</th><th>Đơn vị kho</th><th>Đơn giá mặc định (VND)</th><th>Thiết lập giá</th></tr></thead>
-   <tbody>{filtered.slice((Math.min(page,pages)-1)*pageSize,Math.min(page,pages)*pageSize).map(item=><tr key={item.id}>
+   <tbody>{visible.map(item=><tr key={item.id}>
     <td>{item.code}</td><td>{item.name}</td><td>{item.category||'Chưa phân nhóm'}</td><td>{item.unit}</td><td>{item.defaultUnitPrice?Number(item.defaultUnitPrice).toLocaleString('vi-VN',{maximumFractionDigits:6})+' đ / '+item.unit:'Chưa thiết lập'}</td>
     <td className="material-catalog__price-cell">{canEdit&&(editingPrice===item.id?<div className="material-catalog__price-editor">
       <div className="material-catalog__price-editor-controls">
@@ -148,6 +155,6 @@ export default function MaterialCatalog({kitchenId,items,canEdit,onCreated}:{
    {filtered.length===0&&<tr><td colSpan={6}>Chưa có mặt hàng phù hợp. Chọn “Thêm nguyên vật liệu” để tạo mới.</td></tr>}
    </tbody>
   </table></div>
-  <footer className="material-catalog__pagination"><button type="button" className="outline" disabled={page<=1} onClick={()=>setPage(v=>v-1)}>Trước</button><span>Trang {Math.min(page,pages)}/{pages}</span><button type="button" className="outline" disabled={page>=pages} onClick={()=>setPage(v=>v+1)}>Sau</button></footer>
+  <div className="material-catalog__list-info" role="status">{filtered.length?`Hiển thị ${visible.length}/${filtered.length} nguyên vật liệu${visible.length<filtered.length?" · Cuộn xuống để xem thêm":""}`:"Không có nguyên vật liệu phù hợp"}</div>
  </section>
 }
