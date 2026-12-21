@@ -1350,6 +1350,16 @@ function Shell() {
             Bữa ăn học đường<small>AN TÂM TỪ MỖI BỮA ĂN</small>
           </span>
         </NavLink>
+          <button
+            type="button"
+            className="icon-button sidebar-toggle"
+            aria-label={sidebarPinned ? "Thu gọn sidebar" : "Mở rộng sidebar"}
+            aria-pressed={sidebarPinned}
+            title={sidebarPinned ? "Thu gọn sidebar (Ctrl+Shift+S)" : "Mở rộng sidebar (Ctrl+Shift+S)"}
+            onClick={() => setSidebarPinned(value => !value)}
+          >
+            {sidebarPinned ? <PanelLeftClose size={19}/> : <PanelLeftOpen size={19}/>}
+          </button>
         <div className="workspace">
           <span className="workspace-icon">
             <Users size={19} />
@@ -1412,16 +1422,6 @@ function Shell() {
       <div className="main-wrap">
         <header className="topbar">
           <div className="breadcrumb">
-            <button
-              type="button"
-              className="icon-button sidebar-toggle"
-              aria-label={sidebarPinned ? "Thu gọn sidebar" : "Mở rộng sidebar"}
-              aria-pressed={sidebarPinned}
-              title={sidebarPinned ? "Thu gọn sidebar (Ctrl+Shift+S)" : "Mở rộng sidebar (Ctrl+Shift+S)"}
-              onClick={() => setSidebarPinned(value => !value)}
-            >
-              {sidebarPinned ? <PanelLeftClose size={19}/> : <PanelLeftOpen size={19}/>}
-            </button>
             <button
               className="icon-button mobile-menu"
               aria-label="Mở menu"
