@@ -1,15 +1,18 @@
-.activity-clock{position:relative;display:inline-flex;align-items:center;font-size:12px;font-weight:650;min-width:0;max-width:100%;z-index:3}
-.activity-clock>summary{display:inline-flex;align-items:center;gap:6px;cursor:pointer;list-style:none;white-space:normal;line-height:1.5}
-.activity-clock>summary::-webkit-details-marker{display:none}
-.activity-clock>summary:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:3px}
-.activity-clock__panel{position:absolute;top:calc(100% + 12px);left:0;width:min(390px,calc(100vw - 48px));max-height:340px;overflow:auto;display:grid;gap:11px;padding:16px;border:1px solid #dce5ee;border-radius:12px;box-shadow:0 18px 44px rgba(12,24,45,.2);background:#fff;color:#17233c;z-index:100;text-align:left;font-size:12px;font-weight:500;white-space:normal}
-.activity-clock__panel>strong{font-size:13px;font-weight:800}
-.activity-clock__overview{display:grid;grid-template-columns:1fr auto;gap:8px;color:#5a667a}
+.activity-clock{display:inline-flex;align-items:center;gap:6px;max-width:100%;background:transparent;border:0;padding:0;color:inherit;cursor:pointer;font:inherit;font-size:12px;line-height:1.5;font-weight:650;text-align:left}
+.activity-clock:hover{text-decoration:underline;text-underline-offset:3px}
+.activity-clock:focus-visible{outline:2px solid currentColor;outline-offset:4px;border-radius:4px}
+.activity-clock__backdrop{position:fixed;inset:0;z-index:2147483100;background:rgba(8,19,39,.38);display:grid;place-items:center;padding:20px}
+.activity-clock__panel{box-sizing:border-box;width:min(460px,100%);max-height:min(640px,88vh);overflow:auto;display:grid;gap:13px;padding:19px 20px;border:1px solid #dce5ee;border-radius:15px;box-shadow:0 22px 65px rgba(12,24,45,.28);background:#fff;color:#17233c;text-align:left;font-size:12px;font-weight:500;line-height:1.5}
+.activity-clock__heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.activity-clock__heading strong{font-size:15px;font-weight:800}
+.activity-clock__heading button{border:0;background:transparent;color:#64748b;width:30px;height:30px;display:grid;place-items:center;border-radius:8px;cursor:pointer}
+.activity-clock__heading button:hover{background:#eef2f7}
+.activity-clock__overview{display:grid;grid-template-columns:1fr auto;gap:9px 12px;padding:14px;background:#f6f9fd;border-radius:10px;color:#5a667a}
 .activity-clock__overview b{font-size:11px;color:#17233c;font-weight:750;text-align:right}
-.activity-clock__history-heading{padding-top:9px;border-top:1px solid #e9edf3}
-.activity-clock__panel ol{display:grid;gap:0;padding:0;margin:0;list-style:none;max-height:150px;overflow:auto}
-.activity-clock__panel li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #edf0f4}
+.activity-clock__history-heading{padding-top:10px;border-top:1px solid #e9edf3;font-size:13px}
+.activity-clock__panel ol{display:grid;gap:0;padding:0;margin:0;list-style:none;max-height:280px;overflow:auto}
+.activity-clock__panel li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #edf0f4}
 .activity-clock__panel li span{min-width:0;overflow-wrap:anywhere}
 .activity-clock__panel li time{flex:none;color:#68758a;font-size:10px;white-space:nowrap}
 .activity-clock__panel>small{font-size:10px;line-height:1.6;color:#68758a}
-@media(max-width:600px){.activity-clock__panel{left:auto;right:-20px;width:min(350px,calc(100vw - 32px))}}
+@media(max-width:500px){.activity-clock__panel{padding:15px}.activity-clock__overview{grid-template-columns:1fr;gap:3px}.activity-clock__overview b{margin-bottom:6px;text-align:left}.activity-clock__panel li{flex-direction:column;gap:3px}}
