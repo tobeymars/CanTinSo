@@ -360,6 +360,15 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
                   </div>
                   :<p className="sif-intake-demand-note">Chưa có món được ghi nhận trong thực đơn đã duyệt.</p>}
               </div>}
+              {!!contextQuery.data?.ingredientDemand?.items.length&&<div className="sif-intake-required">
+                <strong>Nguyên liệu cần sử dụng từ công thức</strong>
+                <div className="sif-intake-required-list">{contextQuery.data.ingredientDemand.items.map(item=>
+                  <div key={item.ingredientId}>
+                    <span>{item.name}</span>
+                    <b>{formatDemandAmount(item.required,item.unit)}</b>
+                    {item.shortage>0&&<small className="sif-intake-demand-shortage">Thiếu {formatDemandAmount(item.shortage,item.unit)}</small>}
+                  </div>)}</div>
+              </div>}
               {contextQuery.isFetching && !contextQuery.data?.ingredientDemand
                 ?<p className="sif-intake-demand-note">Đang đối chiếu nguyên liệu và tồn kho thực tế…</p>
                 :contextQuery.data?.ingredientDemand ? <>
@@ -398,7 +407,7 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
               </section>}
               <div className="sif-intake-toolbar">
                 <strong>Chọn lô nguyên liệu</strong>
-                <span>{ingredientRows.filter(row=>row.itemId).length} đã chọn / {ingredientCatalog.length} khả dụng</span>
+                <span>{ingredientRows.filter(row=>row.itemId).length} đã chọn / {filteredIngredientCatalog.length} lô đang lọc</span>
               </div>
               {serverMode&&<div className="sif-intake-auto-actions">
                 <button type="button" className="primary" disabled={contextQuery.isFetching||contextQuery.data?.ingredientDemand?.ready!==true} onClick={suggestMealLots}>Gợi ý lô tự động (FEFO)</button>
