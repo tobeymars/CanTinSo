@@ -75,6 +75,7 @@ import UserManagement from "./UserManagement";
 import MobileNavigation from "./MobileNavigation";
 import Select from "./components/ui/Select";
 import ActivityClock from "./components/ActivityClock";
+import SchoolAggregateReport from "./SchoolAggregateReport";
 import CountUp from "./components/react-bits/CountUp";
 import SpotlightCard from "./components/react-bits/SpotlightCard";
 import ClickSpark from "./components/react-bits/ClickSpark";
@@ -1632,7 +1633,9 @@ function Shell() {
                     </div>
                   }
                 >
-                  {isRealCentralKitchen && location.pathname === "/" ? (
+                  {isRealSchoolAdmin && location.pathname === "/bao-cao" ? (
+                    <SchoolAggregateReport />
+                  ) : isRealCentralKitchen && location.pathname === "/" ? (
                     <CentralKitchenRoleDashboard role={kitchenRole} date={date} />
                   ) : isRealSchoolAdmin && location.pathname === "/" ? (
                     <SchoolDashboard date={date} />
