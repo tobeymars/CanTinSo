@@ -51,7 +51,6 @@ export function installMutationToasts() {
       const response = await original(input, init)
       if (response.ok) {
         const copy = mutationMessage(pathname, method)
-        recordActivity('action', copy.title)
         notifySuccess(copy.title, copy.detail)
       } else {
         const data = await response.clone().json().catch(() => null)
