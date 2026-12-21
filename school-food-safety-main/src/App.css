@@ -3116,3 +3116,95 @@ form .feedback-photo-picker.disabled{cursor:not-allowed;opacity:.6}
     margin-top:15px;
   }
 }
+
+
+/* Polished sidebar header: icon and pin control on first row, uncramped brand copy below. */
+@media (min-width:761px) and (hover:hover) and (pointer:fine) {
+  .app-shell > .sidebar:is(:hover,.sidebar--pinned,:focus-within) > .brand {
+    display:flex;
+    flex-wrap:wrap;
+    align-content:flex-start;
+    align-items:center;
+    column-gap:10px;
+    row-gap:9px;
+    min-height:91px;
+    padding:0 2px;
+    margin:0;
+    text-align:left;
+    line-height:1.3;
+  }
+  .app-shell > .sidebar:is(:hover,.sidebar--pinned,:focus-within) > .brand > .brand-symbol {
+    flex:0 0 40px;
+    width:40px;
+    height:40px;
+    border-radius:12px;
+  }
+  .app-shell > .sidebar:is(:hover,.sidebar--pinned,:focus-within) > .brand > span:last-child {
+    display:block;
+    flex:0 0 100%;
+    width:100%;
+    min-width:0;
+    font-size:15px;
+    font-weight:780;
+    line-height:1.3;
+    letter-spacing:-.25px;
+    white-space:normal;
+    overflow-wrap:normal;
+  }
+  .app-shell > .sidebar:is(:hover,.sidebar--pinned,:focus-within) > .brand small {
+    display:block;
+    margin-top:4px;
+    font-size:9px;
+    font-weight:750;
+    line-height:1.4;
+    letter-spacing:.7px;
+    white-space:normal;
+  }
+  .app-shell > .sidebar:is(:hover,.sidebar--pinned,:focus-within) > .sidebar-toggle {
+    top:25px;
+    right:14px;
+    width:38px;
+    height:38px;
+    z-index:2;
+    border-radius:11px;
+    border:1px solid rgba(255,255,255,.23);
+    background:rgba(255,255,255,.13);
+  }
+  .app-shell > .sidebar:is(:hover,.sidebar--pinned,:focus-within) > .workspace {
+    margin:12px 0 17px;
+    min-height:60px;
+    padding:10px 11px;
+  }
+  .app-shell > .sidebar:is(:hover,.sidebar--pinned,:focus-within) .nav-label {
+    margin:0 13px 8px;
+    font-size:10px;
+  }
+  .app-shell > .sidebar:is(:hover,.sidebar--pinned,:focus-within) nav {
+    gap:2px;
+  }
+  .app-shell > .sidebar:is(:hover,.sidebar--pinned,:focus-within) nav a {
+    min-height:42px;
+    padding:9px 11px;
+    font-size:12.5px;
+    line-height:1.35;
+  }
+  .app-shell > .sidebar:is(:hover,.sidebar--pinned,:focus-within) .sidebar-bottom {
+    padding-top:14px;
+  }
+  .app-shell > .sidebar:is(:hover,.sidebar--pinned,:focus-within) .trust-note {
+    padding:12px;
+    border-radius:12px;
+  }
+  .app-shell > .sidebar:is(:hover,.sidebar--pinned,:focus-within) .trust-note p {
+    font-size:10.5px;
+    line-height:1.45;
+  }
+  .app-shell > .sidebar:is(:hover,.sidebar--pinned,:focus-within) .trust-note strong {
+    font-size:12px;
+    line-height:1.45;
+  }
+  .app-shell > .sidebar:not(:hover):not(:focus-within):not(.sidebar--pinned) > .brand {
+    min-height:46px;
+    padding:2px 0 0;
+  }
+}
