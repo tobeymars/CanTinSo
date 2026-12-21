@@ -4406,3 +4406,48 @@ dialog.receipt-ingredient-picker .receipt-ingredient-picker__footer button{
   }
   .supply-workspace .material-catalog__list-info{text-align:left}
 }
+
+
+/* Warehouse lists: scroll continuously, preserve table header and bounded height. */
+.supply-workspace .supply-list-continuous{
+  height:min(520px,65vh);
+  max-height:min(520px,65vh);
+  min-height:200px;
+  overflow-y:auto!important;
+  overflow-x:auto!important;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  border:1px solid var(--border,#dce5ef);
+  border-radius:11px;
+  position:relative;
+}
+.supply-workspace .supply-list-continuous > table{
+  border-collapse:separate;
+  border-spacing:0;
+}
+.supply-workspace .supply-list-continuous thead th{
+  position:sticky!important;
+  top:0!important;
+  z-index:4!important;
+  background:#f3f7fb!important;
+  box-shadow:0 1px 0 var(--border,#dce5ef);
+}
+.supply-workspace .supply-list-continuous:focus-visible{
+  outline:2px solid var(--primary,#2563eb);
+  outline-offset:2px;
+}
+.supply-workspace .supply-list-count{
+  margin:7px 2px 14px;
+  padding:0;
+  color:var(--supply-muted,#64748b);
+  font-size:12px;
+  line-height:1.5;
+  text-align:right;
+}
+@media(max-width:650px){
+  .supply-workspace .supply-list-continuous{
+    height:min(440px,60vh);
+    max-height:min(440px,60vh);
+  }
+  .supply-workspace .supply-list-count{text-align:left}
+}
