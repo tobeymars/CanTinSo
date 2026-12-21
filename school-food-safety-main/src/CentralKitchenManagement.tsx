@@ -59,6 +59,8 @@ export default function CentralKitchenManagement() {
       .includes(schoolKeyword.trim().toLocaleLowerCase("vi"))
   ), [schools, schoolKeyword]);
   const availableSchoolCount = schools.filter(item => !assignedSchoolIds.has(item.id)).length;
+  const selectableSchools = formSchoolRows.filter(item => !assignedSchoolIds.has(item.id) || form.schoolIds.includes(item.id));
+  const occupiedSchools = formSchoolRows.filter(item => assignedSchoolIds.has(item.id) && !form.schoolIds.includes(item.id));
 
   const filtered = useMemo(() => kitchens.filter(k =>
     `${k.code} ${k.name} ${k.contactName}`.toLocaleLowerCase("vi").includes(keyword.toLocaleLowerCase("vi"))
@@ -211,16 +213,25 @@ export default function CentralKitchenManagement() {
               <span className="um-central-school-availability">{availableSchoolCount} trường khả dụng</span>
             </div>
             <div className="um-central-school-list" role="group" aria-labelledby="um-central-schools-label">
-              {formSchoolRows.map(s=>{
-                const unavailable=assignedSchoolIds.has(s.id) && !form.schoolIds.includes(s.id);
-                return <label key={s.id} className={unavailable?"is-unavailable":form.schoolIds.includes(s.id)?"is-checked":""}>
-                  <input type="checkbox" checked={form.schoolIds.includes(s.id)} disabled={unavailable||busy} onChange={()=>toggleSchool(s.id)}/>
+              {selectableSchools.map(s=>{
+                const checked=form.schoolIds.includes(s.id);
+                return <label key={s.id} className={checked?"is-checked":""}>
+                  <input type="checkbox" checked={checked} disabled={busy} onChange={()=>toggleSchool(s.id)}/>
                   <span className="um-central-school-name"><strong>{s.name}</strong><small>{s.ward?.name??"Chưa cập nhật phường"}</small></span>
-                  <span className="um-central-school-status">{unavailable?"Đã phân công":form.schoolIds.includes(s.id)?<><CheckCircle2 size={14}/> Đã chọn</>:"Có thể chọn"}</span>
+                  <span className="um-central-school-status">{checked?<><CheckCircle2 size={14}/> Đã chọn</>:"Chọn trường"}</span>
                 </label>;
               })}
-              {!formSchoolRows.length&&<p className="um-central-school-empty">{schools.length?"Không tìm thấy trường phù hợp.":"Chưa có trường trong phạm vi quản lý."}</p>}
+              {!selectableSchools.length&&<p className="um-central-school-empty">{schoolKeyword.trim()?"Không có trường khả dụng phù hợp từ khóa.":"Chưa có trường nào đủ điều kiện phân công."}</p>}
             </div>
+            {occupiedSchools.length>0&&<details className="um-central-occupied-schools">
+              <summary><span>{occupiedSchools.length} trường đã được phân công cho bếp khác</span><span>Xem danh sách</span></summary>
+              <div className="um-central-occupied-list">
+                {occupiedSchools.map(s=><div key={s.id} className="um-central-occupied-row">
+                  <span><strong>{s.name}</strong><small>{s.ward?.name??"Chưa cập nhật phường"}</small></span>
+                  <span>Không thể chọn</span>
+                </div>)}
+              </div>
+            </details>}
           </section>
 
           <section className="um-central-section" aria-labelledby="um-central-account-label">
