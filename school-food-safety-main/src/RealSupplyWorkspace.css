@@ -4486,3 +4486,32 @@ dialog.receipt-ingredient-picker .receipt-ingredient-picker__footer button{
     max-height:min(440px,60vh);
   }
 }
+
+
+/* Stock and audit tables inherit the active theme instead of light-only colors. */
+:root[data-theme="dark"] .supply-workspace .supply-table--events{color:var(--text)}
+:root[data-theme="dark"] .supply-workspace .supply-audit-scroll{background:var(--surface);border-color:var(--border)}
+:root[data-theme="dark"] .supply-workspace .supply-table--events th,
+:root[data-theme="dark"] .supply-workspace .material-catalog__scroll .supply-table thead th,
+:root[data-theme="dark"] .supply-workspace .supply-list-continuous thead th,
+:root[data-theme="dark"] .supply-workspace .supply-ingredient-summary__scroll .supply-ingredient-summary__table thead th {
+  background:var(--surface-alt)!important;
+  color:var(--text)!important;
+  box-shadow:0 1px 0 var(--border);
+}
+:root[data-theme="dark"] .supply-workspace .supply-table--events tbody tr:nth-child(even){background:color-mix(in srgb,var(--surface-alt) 38%,var(--surface))}
+:root[data-theme="dark"] .supply-workspace .supply-table--events tbody tr:hover{background:var(--surface-alt)}
+:root[data-theme="dark"] .supply-workspace .supply-table--events td.supply-audit-time small,
+:root[data-theme="dark"] .supply-workspace .supply-audit-code,
+:root[data-theme="dark"] .supply-workspace .supply-audit-description__detail,
+:root[data-theme="dark"] .supply-workspace .supply-chart-caption,
+:root[data-theme="dark"] .supply-workspace .supply-chart-bars__day small{color:var(--muted)}
+:root[data-theme="dark"] .supply-workspace .supply-audit-description__main,
+:root[data-theme="dark"] .supply-workspace .supply-audit-voucher,
+:root[data-theme="dark"] .supply-workspace .supply-table--events td.supply-audit-amount.is-after{color:var(--text)}
+:root[data-theme="dark"] .supply-workspace .supply-audit-kind{background:var(--surface-alt);color:var(--text);border-color:var(--border)}
+:root[data-theme="dark"] .supply-workspace .supply-audit-kind.is-intake{background:var(--info-soft);color:var(--info)}
+:root[data-theme="dark"] .supply-workspace .supply-audit-kind.is-receipt{background:var(--success-soft);color:var(--success)}
+:root[data-theme="dark"] .supply-workspace .supply-audit-kind.is-issue{background:var(--warning-soft);color:var(--warning)}
+:root[data-theme="dark"] .supply-workspace .supply-table--events td.supply-audit-amount.is-minus{color:var(--danger)}
+:root[data-theme="dark"] .supply-workspace .supply-table--events td.supply-audit-amount.is-plus{color:var(--success)}
