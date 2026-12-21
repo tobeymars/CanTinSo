@@ -21,7 +21,7 @@ type FormState = {
  * The backend still enforces uniqueness, including across concurrent creations. */
 const nextKitchenCode = (kitchens: CentralKitchen[]): string => {
   const used = new Set(kitchens.map(item => item.code.trim().toUpperCase()));
-  const numeric = kitchens.map(item => /^MB[_-](\\d+)$/i.exec(item.code.trim()))
+  const numeric = kitchens.map(item => /^MB[_-](\d+)$/i.exec(item.code.trim()))
     .filter((match): match is RegExpExecArray => match !== null)
     .map(match => Number(match[1]))
     .filter(n => Number.isSafeInteger(n) && n >= 0);
