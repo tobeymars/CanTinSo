@@ -371,7 +371,7 @@ export class SchoolsService {
       }),
     ]);
     if (!school) throw new ForbiddenException('Không tìm thấy trường được phân quyền.');
-    const stagesByMeal = new Map(operations.map(item=>[item.mealType,item.stages]));
+    const stagesByMeal = new Map<string,unknown>(operations.map(item=>[item.mealType,item.stages] as const));
     const stagesFor = (raw:unknown):string => {
       const stages = raw && typeof raw === 'object' && !Array.isArray(raw)
         ? raw as Record<string,unknown> : {};
