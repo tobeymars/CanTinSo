@@ -2831,3 +2831,17 @@ form .feedback-photo-picker.disabled{cursor:not-allowed;opacity:.6}
   .app-shell > .sidebar { transition: none; }
   .app-shell > .main-wrap { transition: none; }
 }
+
+/* Keep the content visible while the desktop auto-hide navigation is expanded. */
+@media (min-width: 761px) and (hover: hover) and (pointer: fine) {
+  .app-shell:has(> .sidebar:hover) > .main-wrap,
+  .app-shell:has(> .sidebar:focus-within) > .main-wrap {
+    margin-left: 268px;
+  }
+}
+@media (min-width: 761px) and (max-width: 1200px) and (hover: hover) and (pointer: fine) {
+  .app-shell:has(> .sidebar:hover) > .main-wrap,
+  .app-shell:has(> .sidebar:focus-within) > .main-wrap {
+    margin-left: 228px;
+  }
+}
