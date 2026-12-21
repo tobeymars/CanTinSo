@@ -402,3 +402,48 @@
   .um-accounts-section .um-intro>.um-primary{width:100%}
   .um-accounts-section .um-toolbar .um-filter-tabs{max-width:100%;overflow-x:auto}
 }
+
+
+/* Streamlined school assignment modal: compact rows, fixed-height lists and accessible search. */
+.um-assignment-modal.um-modal{width:min(760px,calc(100vw - 24px));max-height:min(90dvh,860px);border-radius:16px}
+.um-assignment-modal .um-modal-head{padding:20px 24px!important;border-bottom:1px solid var(--border)}
+.um-assignment-modal .um-modal-head h3{font-size:19px;letter-spacing:-.35px;line-height:1.35}
+.um-assignment-modal .um-modal-head p{font-size:12px;line-height:1.5}
+.um-assignment-modal .um-assignment-body{padding:20px 24px 24px;overscroll-behavior:contain}
+.um-assignment-modal .um-assignment-section h4{font-size:13px;line-height:1.5;letter-spacing:0}
+.um-assignment-modal .um-assigned-schools{gap:7px;max-height:155px;overflow-y:auto;scrollbar-width:thin}
+.um-assignment-modal .um-assigned-school{min-height:60px;padding:10px 12px;border-radius:10px;background:var(--surface)}
+.um-assignment-modal .um-assigned-school strong{font-size:12px;line-height:1.5}
+.um-assignment-modal .um-assigned-school small{line-height:1.4}
+.um-assignment-modal .um-unassign-button{min-height:35px;padding:7px 12px;white-space:nowrap}
+.um-assignment-modal .um-assignment-add{margin-top:6px;padding-top:19px}
+.um-assignment-modal .um-assignment-add-heading{align-items:center}
+.um-assignment-modal .um-assignment-selection-count{border-radius:99px;background:color-mix(in srgb,var(--primary) 9%,var(--surface));border-color:transparent;white-space:nowrap}
+.um-assignment-modal .um-assignment-search{display:flex!important;flex-direction:row!important;align-items:center!important;gap:10px!important;width:100%;height:43px;padding:0 12px;margin:0 0 10px!important;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--muted);cursor:text}
+.um-assignment-modal .um-assignment-search:focus-within{border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 12%,transparent)}
+.um-assignment-modal .um-assignment-search svg{flex:0 0 17px}
+.um-assignment-modal .um-assignment-search input{flex:1;display:block!important;width:100%!important;min-width:0!important;min-height:0!important;height:40px!important;margin:0!important;padding:0!important;background:transparent!important;border:0!important;outline:none!important;box-shadow:none!important;color:var(--text);font-size:12px!important;font-weight:500}
+.um-assignment-modal .um-assignment-available{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;max-height:205px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:2px 4px 2px 1px}
+.um-assignment-modal .um-assignment-choice{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important;min-height:61px;margin:0!important;padding:10px 13px!important;border-radius:10px;text-align:left}
+.um-assignment-modal .um-assignment-choice input[type=checkbox]{appearance:auto!important;-webkit-appearance:checkbox!important;display:block!important;position:static!important;flex:0 0 17px!important;width:17px!important;height:17px!important;min-width:17px!important;min-height:17px!important;max-width:17px!important;max-height:17px!important;margin:0!important;padding:0!important;box-shadow:none!important}
+.um-assignment-modal .um-assignment-choice-text{flex:1 1 auto;min-width:0;display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:3px!important}
+.um-assignment-modal .um-assignment-choice-text strong{font-size:12px;line-height:1.45}
+.um-assignment-modal .um-assignment-choice-text small{font-size:11px;line-height:1.4}
+.um-assignment-modal .um-assignment-choice-status{flex:none;font-size:11px;color:var(--muted)}
+.um-assignment-modal .um-assignment-unavailable{padding:13px 14px;margin-top:16px}
+.um-assignment-modal .um-assignment-unavailable>div{max-height:152px;overflow-y:auto;scrollbar-width:thin}
+.um-assignment-modal .um-assignment-unavailable-row{min-height:39px;padding:8px 0}
+.um-assignment-modal .um-assignment-unavailable-row>span{font-size:12px}
+.um-assignment-modal .um-assignment-unavailable-row>small{font-size:11px;text-align:right;white-space:normal}
+.um-assignment-modal .um-assignment-add .um-modal-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:18px 0 0;margin:17px 0 0;border-top:1px solid var(--border)}
+.um-assignment-modal .um-assignment-add .um-modal-actions button{min-height:41px}
+@media(max-width:600px){
+ .um-assignment-modal .um-modal-head{padding:16px!important}
+ .um-assignment-modal .um-assignment-body{padding:14px 16px 18px}
+ .um-assignment-modal .um-assigned-school{flex-direction:row;align-items:center;flex-wrap:wrap}
+ .um-assignment-modal .um-unassign-button{align-self:auto}
+ .um-assignment-modal .um-assignment-add-heading{align-items:flex-start}
+ .um-assignment-modal .um-assignment-choice{min-height:58px}
+ .um-assignment-modal .um-assignment-choice-status{display:none}
+ .um-assignment-modal .um-assignment-add .um-modal-actions button{flex:1;min-width:0;white-space:normal}
+}
