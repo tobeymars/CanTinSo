@@ -2957,3 +2957,29 @@ form .feedback-photo-picker.disabled{cursor:not-allowed;opacity:.6}
   .app-shell > .sidebar nav a>span,
   .app-shell > .sidebar .sidebar-bottom {transition:none}
 }
+
+/* Hidden labels must not take up implicit grid rows in compact icon mode. */
+@media (min-width:761px) and (hover:hover) and (pointer:fine) {
+  .app-shell > .sidebar:not(:hover):not(:focus-within) .brand>span:last-child,
+  .app-shell > .sidebar:not(:hover):not(:focus-within) .workspace>div,
+  .app-shell > .sidebar:not(:hover):not(:focus-within) .workspace .small-dot,
+  .app-shell > .sidebar:not(:hover):not(:focus-within) nav a>span {
+    display:none;
+  }
+  .app-shell > .sidebar:not(:hover):not(:focus-within) nav a {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .app-shell > .sidebar:not(:hover):not(:focus-within) .brand {
+    justify-content:center;
+  }
+  .app-shell > .sidebar:hover .workspace>div,
+  .app-shell > .sidebar:focus-within .workspace>div {display:block}
+  .app-shell > .sidebar:hover .brand>span:last-child,
+  .app-shell > .sidebar:focus-within .brand>span:last-child {display:block}
+  .app-shell > .sidebar:hover nav a>span:not(.nav-dot),
+  .app-shell > .sidebar:focus-within nav a>span:not(.nav-dot) {display:block}
+  .app-shell > .sidebar:hover nav a>.nav-dot,
+  .app-shell > .sidebar:focus-within nav a>.nav-dot {display:inline-block}
+}
