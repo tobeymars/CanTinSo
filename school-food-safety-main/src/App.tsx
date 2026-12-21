@@ -41,6 +41,8 @@ import {
   Leaf,
   LogIn,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   MessageCircle,
   MessageSquareText,
   Moon,
@@ -1011,6 +1013,24 @@ function Shell() {
   const navigate = useNavigate();
   const reducedMotion = useReducedMotionPreference();
   const [drawer, setDrawer] = useState(false);
+  const [sidebarPinned, setSidebarPinned] = useState(() => {
+    try { return localStorage.getItem("cantinso-sidebar-pinned") === "true"; }
+    catch { return false; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem("cantinso-sidebar-pinned", String(sidebarPinned)); }
+    catch { /* Storage may be unavailable in private browsing. */ }
+  }, [sidebarPinned]);
+  useEffect(() => {
+    const toggleShortcut = (event: KeyboardEvent) => {
+      if (event.ctrlKey && event.shiftKey && !event.altKey && event.code === "KeyS") {
+        event.preventDefault();
+        setSidebarPinned(value => !value);
+      }
+    };
+    window.addEventListener("keydown", toggleShortcut);
+    return () => window.removeEventListener("keydown", toggleShortcut);
+  }, []);
   const [modal, setModal] = useState<string | null>(null);
   const [dark, setDark] = useState(() => {
     try {
@@ -1314,14 +1334,14 @@ function Shell() {
     setDate(selectedDate);
   };
   return (
-    <div className="app-shell">
+    <div className={`app-shell${sidebarPinned ? " app-shell--sidebar-pinned" : ""}`}>
       <a className="skip-link" href="#main">
         Đến nội dung chính
       </a>
       {drawer && (
         <div className="sidebar-backdrop" onClick={() => setDrawer(false)} />
       )}
-      <aside className={`sidebar ${drawer ? "open" : ""}`}>
+      <aside className={`sidebar ${drawer ? "open" : ""}${sidebarPinned ? " sidebar--pinned" : ""}`}>
         <NavLink to="/" className="brand" onClick={() => setDrawer(false)}>
           <span className="brand-symbol">
             <Sprout size={26} />
@@ -1392,6 +1412,16 @@ function Shell() {
       <div className="main-wrap">
         <header className="topbar">
           <div className="breadcrumb">
+            <button
+              type="button"
+              className="icon-button sidebar-toggle"
+              aria-label={sidebarPinned ? "Thu gọn sidebar" : "Mở rộng sidebar"}
+              aria-pressed={sidebarPinned}
+              title={sidebarPinned ? "Thu gọn sidebar (Ctrl+Shift+S)" : "Mở rộng sidebar (Ctrl+Shift+S)"}
+              onClick={() => setSidebarPinned(value => !value)}
+            >
+              {sidebarPinned ? <PanelLeftClose size={19}/> : <PanelLeftOpen size={19}/>}
+            </button>
             <button
               className="icon-button mobile-menu"
               aria-label="Mở menu"
