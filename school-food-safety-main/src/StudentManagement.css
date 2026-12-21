@@ -966,3 +966,44 @@
     transition: none;
   }
 }
+
+
+/* Compact, searchable class selection: fixed-height options for large schools. */
+.student-page{--sm-brand:#1458b8;--sm-brand-dark:#104993;--sm-brand-soft:#eaf2fd;--sm-green:#176744;--sm-green-soft:#e7f6ed}
+.student-class-section{padding:18px 20px;background:var(--sm-card);border:1px solid var(--sm-line);border-radius:16px}
+.student-class-section>.student-list-title{padding:0 0 15px}
+.student-class-picker{position:relative;min-width:0}
+.student-class-picker-main{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:14px 16px;border:1px solid var(--sm-line);background:var(--sm-bg);border-radius:12px}
+.student-class-picker-summary{display:flex;gap:12px;align-items:center;min-width:0}
+.student-class-picker-icon{display:grid;place-items:center;width:41px;height:41px;flex:0 0 41px;color:var(--sm-brand-dark);background:var(--sm-brand-soft);border-radius:11px}
+.student-class-picker-summary>div{display:grid;gap:4px;min-width:0}
+.student-class-picker-summary strong{font-size:14px;font-weight:750;color:var(--sm-ink);overflow-wrap:anywhere}
+.student-class-picker-summary small{font-size:12px;color:var(--sm-muted)}
+.student-class-picker-toggle{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:42px;padding:10px 16px;border:1px solid var(--sm-line);border-radius:10px;background:var(--sm-card);color:var(--sm-brand-dark);font-size:12px;font-weight:750}
+.student-class-picker-toggle:hover{border-color:var(--sm-brand);background:var(--sm-brand-soft)}
+.student-class-picker-panel{margin-top:10px;padding:12px;border:1px solid var(--sm-line);border-radius:12px;background:var(--sm-card);box-shadow:0 10px 25px rgba(21,42,75,.05);display:grid;gap:10px}
+.student-class-picker-search{display:flex!important;flex-direction:row!important;align-items:center!important;gap:9px!important;height:43px;padding:0 12px;border:1px solid var(--sm-line);border-radius:9px;color:var(--sm-muted);background:var(--sm-card)}
+.student-class-picker-search:focus-within{border-color:var(--sm-brand);box-shadow:0 0 0 3px var(--sm-brand-soft)}
+.student-class-picker-search input{flex:1;min-width:0;width:100%;height:39px;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;color:var(--sm-ink);font-size:13px}
+.student-class-picker-search button{border:0;background:transparent;color:var(--sm-muted);padding:5px;display:grid;place-items:center}
+.student-class-picker-results{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;max-height:206px;overflow-y:auto;overscroll-behavior:contain;padding:2px 4px 2px 2px;scrollbar-width:thin;align-content:start}
+.student-class-picker-results>button{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;min-height:44px;padding:9px 12px;border:1px solid var(--sm-line);border-radius:9px;background:var(--sm-card);color:var(--sm-ink);text-align:left;font-size:12px;font-weight:700}
+.student-class-picker-results>button:hover{background:var(--sm-bg);border-color:var(--sm-brand)}
+.student-class-picker-results>button.selected{border-color:var(--sm-brand);background:var(--sm-brand-soft);color:var(--sm-brand-dark)}
+.student-class-picker-results>button small{font-size:11px;color:var(--sm-muted);font-weight:550;white-space:nowrap}
+.student-class-picker-hint{font-size:11px;color:var(--sm-muted)}
+.student-class-picker-empty{grid-column:1/-1;padding:14px 10px;font-size:12px;color:var(--sm-muted);margin:0}
+.student-page .student-list-card{box-shadow:0 2px 10px rgba(18,42,72,.025)}
+.student-page .student-table{white-space:normal;min-width:830px}
+.student-page .student-table th{font-size:11px;line-height:1.5;text-transform:none;font-weight:750;letter-spacing:.015em;padding:13px 14px}
+.student-page .student-table td{padding:13px 14px;line-height:1.5;vertical-align:middle}
+.student-page .student-table tbody tr{transition:background .15s}
+.student-page .student-table tbody tr:hover{background:var(--sm-bg)}
+.student-page .student-table .student-person{min-width:170px}
+.student-page .student-search{min-width:0;height:44px}
+.student-page .student-select{height:44px}
+.student-page .student-status.is-active{background:#e7f6ed;color:#167447}
+.student-page .student-status.is-paused{background:#fff4da;color:#9a5b00}
+.student-page .student-row-actions button{border:1px solid transparent}
+.student-page .student-row-actions button:hover{border-color:var(--sm-line)}
+@media(max-width:650px){.student-class-section{padding:14px}.student-class-picker-main{padding:12px}.student-class-picker-toggle{width:100%}.student-class-picker-results{grid-template-columns:repeat(2,minmax(0,1fr));max-height:195px}.student-class-picker-results>button{flex-direction:column;align-items:flex-start;gap:2px}.student-filters{padding:0 14px 14px}.student-list-title{padding:16px 14px 12px}}
