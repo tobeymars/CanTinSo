@@ -39,7 +39,7 @@ export function StockInspectionFields({kind,value,onChange,derivedChecks={}}:{ki
   {key:'weighing' as const,label:'Đã cân thực tế khi nhập hoàn'},
   {key:'transport' as const,label:'Điều kiện bảo quản nguyên liệu hoàn còn đạt'},
  ]
- return <fieldset className={`stock-audit-fieldset${kind==='RECEIPT'?' stock-audit-fieldset--receipt':''}`}>
+ return <fieldset className={`stock-audit-fieldset${kind==='RECEIPT'?' stock-audit-fieldset--receipt':kind==='RETURN'?' stock-audit-fieldset--return':''}`}>
   <legend>Biên bản {kind==='RECEIPT'?'kiểm nhận nguyên liệu':kind==='RETURN'?'kiểm nhận nguyên liệu hoàn':'kiểm xuất nguyên liệu'}</legend>
   <div className="stock-audit-subheading"><strong>Thông tin người kiểm nhận</strong><span>Ghi nhận theo thực tế</span></div>
   <div className="supply-form-grid stock-audit-personnel">
