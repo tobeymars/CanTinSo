@@ -74,6 +74,7 @@ import MiniCalculator from "./MiniCalculator";
 import UserManagement from "./UserManagement";
 import MobileNavigation from "./MobileNavigation";
 import Select from "./components/ui/Select";
+import ActivityClock from "./components/ActivityClock";
 import CountUp from "./components/react-bits/CountUp";
 import SpotlightCard from "./components/react-bits/SpotlightCard";
 import ClickSpark from "./components/react-bits/ClickSpark";
@@ -1585,7 +1586,7 @@ function Shell() {
                 </span>
                 <span className="hero-separator" />
                 <span>
-                  <Clock3 size={13} /> Cập nhật {data?.updatedAt ?? "—"}
+                  <ActivityClock />
                 </span>
               </div>
             </div>
