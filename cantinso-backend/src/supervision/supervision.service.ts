@@ -661,7 +661,7 @@ export class SupervisionService {
           const revision=plan?.revisions[0];
           dispatchReport=validateDispatchStageReport(body,
             revision?.items.filter(row=>lockedMealDemand(plan?.servingLock).items.some(selected=>selected.revisionItemId===row.id&&selected.servings>0)).map(row=>({id:row.id,name:row.dishVersion.dish.name}))??[],
-            lockedMealDemand(plan?.servingLock).servings);
+            lockedMealDemand(plan?.servingLock).servings,true);
           if(dispatchReport.hasIssue)
             throw new ConflictException('Phiếu xuất bếp có chênh lệch/bất thường. Cần xử lý và kiểm tra lại trước khi xuất thực tế.');
           const [hh,mm]=dispatchReport.dispatchTime.split(':').map(Number);
@@ -775,7 +775,7 @@ export class SupervisionService {
           const revision=plan?.revisions[0];
           servingReport=validateServingStageReport(body,itemId,
             revision?.items.filter(row=>lockedMealDemand(plan?.servingLock).items.some(selected=>selected.revisionItemId===row.id&&selected.servings>0)).map(row=>({id:row.id,name:row.dishVersion.dish.name}))??[],
-            lockedMealDemand(plan?.servingLock).servings,date);
+            lockedMealDemand(plan?.servingLock).servings,date,true);
           // Validate against the approved plan AND the actual accepted handover.
           if (itemId==='PLATED' && kitchenKind==='CENTRAL') {
             const accepted=journey.ARRIVED.arrival;
