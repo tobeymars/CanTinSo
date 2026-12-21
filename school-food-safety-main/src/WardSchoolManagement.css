@@ -145,3 +145,6 @@
   color:#3d6b99;
   vertical-align:baseline;
 }
+
+/* Continuous list viewport */
+.ward-schools-continuous{max-height:min(520px,65vh);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}.ward-schools-continuous .ward-schools-table{border-collapse:separate;border-spacing:0}.ward-schools-continuous thead th{position:sticky;top:0;z-index:3;background:#f3f7fb;box-shadow:0 1px 0 var(--line,#e5e7eb)}
