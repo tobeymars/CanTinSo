@@ -533,31 +533,31 @@ export class SupervisionService {
             tx.school.findUnique({where:{id:s.schoolId},select:{name:true}}),
             tx.mealPlan.findUnique({
               where:{schoolId_serviceDate_mealType:{schoolId:s.schoolId,serviceDate:s.serviceDate,mealType:s.mealType as MealType}},
-              select:{revisions:{where:{status:'APPROVED'},orderBy:{revisionNo:'desc'},take:1,select:{
-                ageGroups:{select:{ageGroupId:true,plannedServings:true,ageGroup:{select:{name:true}}}},
-                items:{where:{isDefault:true},select:{
-                  portions:{select:{ageGroupId:true,portionFactor:true}},
-                  dishVersion:{select:{dish:{select:{name:true}},ingredients:{select:{
-                    ingredientId:true,quantity:true,unitCode:true,ingredient:{select:{name:true,unit:true}},
-                  }}}},
+              select:{
+                servingLock:{select:{snapshot:true}},
+                revisions:{where:{status:'APPROVED'},orderBy:{revisionNo:'desc'},take:1,select:{
+                  ageGroups:{select:{ageGroupId:true,ageGroup:{select:{name:true}}}},
+                  items:{select:{
+                    id:true,
+                    dishVersion:{select:{dish:{select:{name:true}},ingredients:{select:{
+                      ingredientId:true,quantity:true,unitCode:true,ingredient:{select:{name:true,unit:true}},
+                    }}}},
+                  }},
                 }},
-              }}},
+              }},
             }),
           ]);
           const revision=plan?.revisions[0];
-          if(!revision || !revision.items.length || !revision.ageGroups.some(g=>g.plannedServings>0))
-            throw new ConflictException('Chưa có thực đơn được duyệt với số suất và công thức đầy đủ. Hãy hoàn thiện thực đơn trước khi tiếp nhận nguyên liệu.');
-          intakeContext={schoolName:school?.name??null,ageGroupNames:revision.ageGroups.filter(g=>g.plannedServings>0).map(g=>g.ageGroup.name)};
+          const locked=lockedMealDemand(plan?.servingLock);
+          if(!revision || !revision.items.length || !locked.locked || locked.servings<=0)
+            throw new ConflictException('Bữa ăn chưa chốt số suất hợp lệ. Bếp cần chốt số suất phụ huynh đã chọn trước khi tiếp nhận nguyên liệu.');
+          intakeContext={schoolName:school?.name??null,ageGroupNames:revision.ageGroups.map(g=>g.ageGroup.name)};
           const required=new Map<string,{name:string;unit:string;quantity:number}>();
-          for(const item of revision.items){
-            let portions=0;
-            for(const age of revision.ageGroups.filter(g=>g.plannedServings>0)){
-              const portion=item.portions.find(p=>p.ageGroupId===age.ageGroupId);
-              const factor=Number(portion?.portionFactor??1);
-              if(!Number.isFinite(factor)||factor<=0)
-                throw new ConflictException('Hệ số khẩu phần trong thực đơn không hợp lệ. Cần kiểm tra định lượng trước khi kiểm nhận.');
-              portions+=age.plannedServings*factor;
-            }
+          // Only the selected dishes in the immutable lock contribute to
+          // requirements. No default dish and no plannedServings fallback.
+          const counts=new Map(locked.items.map(row=>[row.revisionItemId,row.servings]));
+          for(const item of revision.items.filter(row=>(counts.get(row.id)??0)>0)){
+            const portions=counts.get(item.id)??0;
             if(!item.dishVersion.ingredients.length)
               throw new ConflictException('Món '+item.dishVersion.dish.name+' chưa có công thức định lượng. Hãy hoàn thiện công thức trước khi kiểm nhận.');
             for(const ingredient of item.dishVersion.ingredients){
@@ -570,6 +570,8 @@ export class SupervisionService {
               required.set(ingredient.ingredientId,{name:ingredient.ingredient.name,unit:ingredient.ingredient.unit,quantity:(row?.quantity??0)+quantity});
             }
           }
+          if(!required.size)
+            throw new ConflictException('Bản chốt không có nguyên liệu hợp lệ để đối chiếu. Cần kiểm tra công thức món đã được chọn.');
           const ingredientIds=[...required.keys()];
           const eligibleLots=await tx.inventoryLot.findMany({
             where:{kitchenId:s.kitchenId,ingredientId:{in:ingredientIds},status:'AVAILABLE',remainingQty:{gt:0},
