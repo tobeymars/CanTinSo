@@ -1,4 +1,5 @@
 import { notifyError, notifySuccess } from './toast'
+import { recordActivity } from './activityClock'
 
 /** Show a toast only after a server-side data mutation is acknowledged.
  * This shared bridge covers different API clients without changing their error handling.
@@ -40,11 +41,17 @@ export function installMutationToasts() {
     const isMutation = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)
     const isApi = pathname.includes('/api/v1/')
     const excluded = /\/(?:auth|ai-suggestions)(?:\/|$)|\/download(?:\/|$)|\/preview(?:\/|$)/i.test(pathname)
-    if (!isMutation || !isApi || excluded) return original(input, init)
+    if (!isApi || excluded || /\/(?:stream|events)(?:\/|$)/i.test(pathname)) return original(input, init)
+    if (!isMutation) {
+      const response = await original(input, init)
+      if (response.ok && method === 'GET' && (init?.headers || request?.headers)) recordActivity('sync', 'Đồng bộ dữ liệu hệ thống')
+      return response
+    }
     try {
       const response = await original(input, init)
       if (response.ok) {
         const copy = mutationMessage(pathname, method)
+        recordActivity('action', copy.title)
         notifySuccess(copy.title, copy.detail)
       } else {
         const data = await response.clone().json().catch(() => null)
