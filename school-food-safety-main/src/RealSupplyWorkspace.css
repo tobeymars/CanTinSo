@@ -4201,3 +4201,88 @@ dialog.receipt-ingredient-picker .receipt-ingredient-picker__footer button{
   min-height:74px!important;
  }
 }
+
+
+/* Receipt table toolbar: aligned, compact controls on every viewport. */
+.receipt-simple__toolbar{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:12px;
+}
+.receipt-simple__toolbar>div:first-child{margin-right:auto;min-width:170px}
+.receipt-simple__toolbar .receipt-simple__search{
+  order:1;
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:10px!important;
+  flex:0 1 320px;
+  width:320px;
+  max-width:100%;
+  min-width:0;
+  height:44px;
+  min-height:44px!important;
+  margin:0!important;
+  padding:0 13px!important;
+  border:1px solid var(--supply-line)!important;
+  border-radius:10px!important;
+  background:var(--surface,#fff)!important;
+  color:var(--supply-muted);
+  box-shadow:none!important;
+  cursor:text;
+  transition:border-color .18s ease,box-shadow .18s ease;
+}
+.receipt-simple__toolbar .receipt-simple__search:focus-within{
+  border-color:var(--primary,#2563eb)!important;
+  box-shadow:0 0 0 3px rgba(37,99,235,.1)!important;
+}
+.receipt-simple__toolbar .receipt-simple__search>svg{
+  display:block;
+  flex:0 0 17px;
+  width:17px;
+  height:17px;
+}
+.receipt-simple__toolbar .receipt-simple__search input{
+  display:block!important;
+  flex:1 1 auto;
+  width:100%!important;
+  min-width:0!important;
+  height:40px!important;
+  min-height:0!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  outline:none!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  font-size:13px!important;
+  line-height:normal!important;
+}
+.receipt-simple__toolbar .receipt-simple__browse{
+  order:2;
+  flex:0 0 auto;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-height:44px;
+  height:44px;
+  margin:0!important;
+  padding:0 17px;
+  border-radius:10px;
+  font-size:13px;
+  white-space:nowrap;
+  transition:filter .18s ease,transform .18s ease;
+}
+.receipt-simple__toolbar .receipt-simple__browse:hover{filter:brightness(1.1)}
+.receipt-simple__toolbar .receipt-simple__browse svg{flex:none}
+@media(max-width:920px){
+  .receipt-simple__toolbar>div:first-child{flex-basis:100%}
+  .receipt-simple__toolbar .receipt-simple__search{flex:1 1 240px;width:auto}
+}
+@media(max-width:560px){
+  .receipt-simple__toolbar .receipt-simple__search{flex:1 1 100%;width:100%;max-width:none}
+  .receipt-simple__toolbar .receipt-simple__browse{flex:1 1 100%;width:100%;white-space:normal;text-align:center}
+}
