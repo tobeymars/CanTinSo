@@ -459,3 +459,32 @@
 
 /* Continuous list viewport */
 .real-qr-continuous{max-height:min(700px,75vh);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;padding:3px 6px 10px 2px}.real-qr-scroll-count{padding:12px 3px;font-size:12px;text-align:right;color:var(--muted,#64748b)}@media print{.real-qr-continuous{max-height:none!important;overflow:visible!important}}@media(max-width:650px){.real-qr-continuous{max-height:min(600px,72vh)}}
+
+
+/* QR traceability details: light-only text colors replaced in night view. */
+:root[data-theme="dark"] .dish-trace-facts small,
+:root[data-theme="dark"] .dish-trace-section-heading p,
+:root[data-theme="dark"] .dish-trace-table th,
+:root[data-theme="dark"] .dish-trace-table td:first-child,
+:root[data-theme="dark"] .dish-trace-nutrient small,
+:root[data-theme="dark"] .dish-trace-nutrient strong span,
+:root[data-theme="dark"] .dish-trace-empty,
+:root[data-theme="dark"] .dish-trace-footer,
+:root[data-theme="dark"] .dish-trace-state p,
+:root[data-theme="dark"] .dish-trace-nutrition-details {color:var(--muted)}
+:root[data-theme="dark"] .dish-trace-facts strong,
+:root[data-theme="dark"] .dish-trace-section-heading h2,
+:root[data-theme="dark"] .dish-trace-table td,
+:root[data-theme="dark"] .dish-trace-state h2{color:var(--text)}
+:root[data-theme="dark"] .dish-trace-table td strong,
+:root[data-theme="dark"] .dish-trace-nutrient strong,
+:root[data-theme="dark"] .dish-trace-nutrition-details summary{color:var(--info)}
+:root[data-theme="dark"] .dish-trace-section-icon,
+:root[data-theme="dark"] .dish-trace-total,
+:root[data-theme="dark"] .dish-trace-factor,
+:root[data-theme="dark"] .dish-trace-state-icon,
+:root[data-theme="dark"] .dish-trace-disclaimer{background:var(--info-soft);color:var(--info)}
+:root[data-theme="dark"] .dish-trace-disclaimer strong,
+:root[data-theme="dark"] .dish-trace-disclaimer>svg{color:var(--info)}
+:root[data-theme="dark"] .dish-trace-table thead{background:var(--surface-alt)}
+:root[data-theme="dark"] .dish-trace-revoked-note{background:var(--danger-soft);color:var(--danger)}
