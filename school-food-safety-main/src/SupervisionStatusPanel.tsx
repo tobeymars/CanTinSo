@@ -201,6 +201,7 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
     setLotPage(1)
     setAllocationNotice('Đã gợi ý '+result.rows.length+' lô theo hạn sử dụng sớm nhất (FEFO). Hãy kiểm tra số lượng thực tế, chứng từ và cảm quan trước khi lưu. Chưa trừ kho.')
   }
+  const hasFailedIngredientRows=editing?.id==='ingredient_receipt'&&editing.action==='report'&&ingredientRows.some(row=>row.itemId&&(row.documentsStatus==='fail'||row.sensoryStatus==='fail'))
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!editing) return
@@ -208,8 +209,8 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
       if (serverMode && (serverQuery.isLoading || contextQuery.isLoading)) throw Error('Dữ liệu giám sát chưa tải xong.')
       if (serverMode && (serverQuery.isError || contextQuery.isError)) throw Error('Không tải được dữ liệu trường và kho thực tế.')
       if(serverMode && editing.id==='ingredient_receipt' && editing.action==='report' &&
-        contextQuery.data?.ingredientDemand?.ready!==true)
-        throw Error('Nguyên liệu chưa đủ theo thực đơn hoặc công thức chưa hoàn chỉnh. Bếp trung tâm cần nhập kho bổ sung rồi kiểm tra lại tồn trước khi lưu.')
+        contextQuery.data?.ingredientDemand?.ready!==true && !hasFailedIngredientRows)
+        throw Error('Nguyên liệu chưa đủ theo thực đơn hoặc công thức chưa hoàn chỉnh. Có thể lưu hồ sơ có lô Không đạt để ghi nhận bất thường; không được xác nhận đạt hoặc xuất bếp.')
       if(editing.id==='ingredient_receipt' && editing.action==='report' && ingredientRows.filter(row=>row.itemId).length===0)
         throw Error('Hãy chọn ít nhất một lô nguyên liệu để kiểm nhận.')
       if(serverMode && editing.id==='ingredient_receipt' && editing.action==='report'){
@@ -240,7 +241,7 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
       } else updateSupervisionStatus({ scope, id: editing.id, action: editing.action as CheckAction, role, schoolMode: school.mode, note, evidenceRef, ingredientReceipts })
       setEditing(null)
       setError('')
-      setMessage(serverMode ? 'Đã lưu trạng thái giám sát cho ' + mealLabel + '.' : 'Đã cập nhật trạng thái DEMO cho ' + mealLabel + '. Chưa phải kết quả kiểm tra ATTP chính thức.')
+      setMessage(serverMode ? (hasFailedIngredientRows ? 'Đã lưu hồ sơ kiểm thực có lô Không đạt. Bữa ăn chưa được xác nhận đủ điều kiện, không thể Xuất bếp. Hãy xử lý/cách ly lô, bổ sung nguyên liệu đạt và mở điều chỉnh để kiểm thực lại.' : 'Đã lưu trạng thái giám sát cho ' + mealLabel + '.') : 'Đã cập nhật trạng thái DEMO cho ' + mealLabel + '. Chưa phải kết quả kiểm tra ATTP chính thức.')
       void queryClient.invalidateQueries({ queryKey: ['supervision-meal-day', school.id, date, mealType] })
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Không thể lưu trạng thái. Vui lòng thử lại.')
@@ -447,6 +448,7 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
                   <button type="button" disabled={currentLotPage===lotTotalPages} onClick={()=>setLotPage(page=>Math.min(lotTotalPages,page+1))}>Sau</button>
                 </div>}
               </nav>}
+              {hasFailedIngredientRows&&<div className="sif-intake-demand-alert" role="alert"><ShieldAlert size={18}/><div><strong>Đã phát hiện nguyên liệu Không đạt</strong><p>Bạn vẫn được lưu phiếu kiểm thực để ghi nhận sai lệch và lý do xử lý. Phiếu sẽ ở trạng thái cần xử lý, không được dùng làm căn cứ xác nhận đạt hoặc Xuất bếp. Hãy cách ly, thay thế nguyên liệu và kiểm thực lại trước khi tiếp tục.</p></div></div>}
               {ingredientRows.length>0&&<div className="sif-intake-compact">
                 <div className="sif-intake-selected-heading"><strong>Kiểm nhận {ingredientRows.length} lô đã chọn</strong><span>Điền từng dòng, không cần mở nhiều biểu mẫu</span></div>
                 {serverMode&&<div className="sif-intake-shared">
@@ -535,7 +537,7 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
             {serverMode && dateKind==='past' && <label>Lý do thực hiện bổ sung cho ngày đã qua *<textarea required minLength={10} maxLength={1000} rows={3} value={lateReason} onChange={event=>setLateReason(event.target.value)} placeholder="Nêu nguyên nhân ghi nhận muộn hoặc điều chỉnh sau ngày phục vụ…"/></label>}
             <label>Ghi chú / nội dung ghi nhận <span aria-hidden="true">*</span><textarea required minLength={serverMode && editing.action==='reopen'?10:5} maxLength={1000} rows={4} value={note} onChange={event => setNote(event.target.value)} placeholder="Nhập thông tin đối chiếu hoặc nội dung cần bổ sung…" /></label>
             {error && <p className="error" role="alert">{error}</p>}
-            <div className="supervision-edit-buttons"><button type="button" className="outline" onClick={() => setEditing(null)}>Hủy</button><button type="submit" className="primary" disabled={serverMode && editing.action==='report' && ['processing','before_serving','food_sample'].includes(editing.id) && !inspectionDraft}>{editing.action === 'report' ? 'Lưu phiếu kiểm thực' : editing.action === 'confirm' ? (serverMode ? 'Xác nhận' : 'Xác nhận DEMO') : editing.action === 'reopen' ? 'Mở điều chỉnh và lưu lịch sử' : 'Gửi yêu cầu bổ sung'}</button></div>
+            <div className="supervision-edit-buttons"><button type="button" className="outline" onClick={() => setEditing(null)}>Hủy</button><button type="submit" className="primary" disabled={serverMode && editing.action==='report' && ['processing','before_serving','food_sample'].includes(editing.id) && !inspectionDraft}>{editing.action === 'report' ? (hasFailedIngredientRows ? 'Lưu hồ sơ Không đạt' : 'Lưu phiếu kiểm thực') : editing.action === 'confirm' ? (serverMode ? 'Xác nhận' : 'Xác nhận DEMO') : editing.action === 'reopen' ? 'Mở điều chỉnh và lưu lịch sử' : 'Gửi yêu cầu bổ sung'}</button></div>
           </form>
         </section>
       </div>}
