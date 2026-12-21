@@ -100,3 +100,4 @@ export default function SchoolAggregateReport(){
       <footer>Chỉ tính số suất theo bản chốt của hệ thống; chưa chốt không được quy đổi thành số suất dự kiến.</footer>
     </div>
   </section>
+}
