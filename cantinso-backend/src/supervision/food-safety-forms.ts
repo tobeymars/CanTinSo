@@ -22,6 +22,12 @@ const moment=(value:unknown,label:string,serviceDate:string):string=>{
 };
 const result=(value:unknown,label:string):'pass'|'fail'=>value==='pass'||value==='fail'?value:fail('Phải đánh giá đạt/không đạt cho '+label+'.');
 const status=(value:unknown,label:string)=>result(value,label);
+const correctiveNote=(value:unknown,dishName:string,failed:boolean):string=>{
+  const note=str(value,'biện pháp xử lý / ghi chú '+dishName,1000);
+  if(failed && (note.length<10 || ['không có','khong co','none','n/a'].includes(note.toLowerCase())))
+    fail('Món '+dishName+' Không đạt: cần ghi biện pháp xử lý cụ thể tối thiểu 10 ký tự, không ghi Không có.');
+  return note;
+};
 const uniqueDish=(items:unknown,dishes:Dish[])=>{
   if(!dishes.length)fail('Chưa có thực đơn được duyệt cho trường, ngày và bữa.');
   if(!Array.isArray(items)||items.length!==dishes.length)fail('Phải kiểm tra đầy đủ từng món trong thực đơn đã duyệt.');
@@ -60,7 +66,7 @@ export function validateFoodSafetyForm(kind:FoodSafetyKind,raw:unknown,approvedD
       const toolsHygiene=status(line.toolsHygiene,'dụng cụ '+dish.name);
       const areaHygiene=status(line.areaHygiene,'khu vực '+dish.name);
       const sensory=status(line.sensory,'cảm quan '+dish.name);
-      const disposition=str(line.disposition,'biện pháp xử lý / ghi chú '+dish.name,1000);
+      const disposition=correctiveNote(line.disposition,dish.name,[workerHygiene,toolsHygiene,areaHygiene,sensory].includes('fail'));
       return {dishId:dish.id,dishName:dish.name,servings,ingredients:str(line.ingredients,'nguyên liệu chính '+dish.name,1000),
         prepFinishedAt,cookedAt,workerHygiene,toolsHygiene,areaHygiene,sensory,disposition};
     }
@@ -70,7 +76,7 @@ export function validateFoodSafetyForm(kind:FoodSafetyKind,raw:unknown,approvedD
       if(platedAt>checkedAt||checkedAt>servedAt)fail('Thời gian không đúng thứ tự: phải chia món xong → kiểm tra trước khi ăn → bắt đầu ăn. Món: '+dish.name);
       return {dishId:dish.id,dishName:dish.name,servings,platedAt,servedAt,
         utensils:status(line.utensils,'dụng cụ chia/che đậy '+dish.name),sensory:status(line.sensory,'cảm quan '+dish.name),
-        disposition:str(line.disposition,'biện pháp xử lý / ghi chú '+dish.name,1000)};
+        disposition:correctiveNote(line.disposition,dish.name,line.utensils==='fail'||line.sensory==='fail')};
     }
     const foodType=line.foodType==='solid'?'solid':line.foodType==='liquid'?'liquid':fail('Phải chọn thức ăn đặc hoặc lỏng: '+dish.name);
     const amount=Number(line.amount);
