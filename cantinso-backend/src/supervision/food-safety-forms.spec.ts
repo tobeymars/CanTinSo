@@ -65,3 +65,10 @@ test('sample exemption is explicit and only permitted for approved meals with 1�
   assert.throws(()=>validateFoodSafetyForm('food_sample',raw,dishes,date,0),/1 đến 29/);
   assert.throws(()=>validateFoodSafetyForm('food_sample',raw,[],date,20),/1 đến 29/);
 });
+
+test('failed inspection requires meaningful corrective action',()=>{
+  const invalid={...processing,dishes:[{...processing.dishes[0],sensory:'fail',disposition:'Không có'},processing.dishes[1]]};
+  assert.throws(()=>validateFoodSafetyForm('processing',invalid,dishes,date),/biện pháp xử lý cụ thể/);
+  const revised={...processing,dishes:[{...processing.dishes[0],sensory:'fail',disposition:'Đã cách ly món và thông báo bếp trưởng'},processing.dishes[1]]};
+  assert.equal(validateFoodSafetyForm('processing',revised,dishes,date).isPass,false);
+});
