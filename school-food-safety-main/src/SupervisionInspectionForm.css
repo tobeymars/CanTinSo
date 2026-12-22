@@ -304,3 +304,13 @@
   color:var(--warning);
   border-color:color-mix(in srgb,var(--warning) 28%,var(--border));
 }
+
+/* Ingredient figures are a recipe reference, not a measured production total. */
+.sif-form .sif-recipe-hint {
+  grid-column:1 / -1;
+  margin:-5px 0 2px;
+  font-size:11px;
+  line-height:1.5;
+  font-weight:550;
+  color:var(--muted);
+}
