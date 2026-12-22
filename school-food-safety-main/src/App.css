@@ -3523,3 +3523,64 @@ form .feedback-photo-picker.disabled{cursor:not-allowed;opacity:.6}
   }
   .supervision-sample-dialog .supervision-edit-buttons button {flex:1}
 }
+
+
+/* Explain backend 409 safety holds at the beginning of the dispatch form. */
+.supervision-dispatch-dialog .supervision-dispatch-prerequisites {
+  display:grid;
+  gap:11px;
+  padding:15px 17px;
+  background:var(--surface-alt);
+  color:var(--text);
+  border:1px solid var(--border);
+  border-radius:12px;
+}
+.supervision-dispatch-prerequisites > strong {font-size:13px;font-weight:800}
+.supervision-dispatch-prerequisites > p {margin:0;color:var(--muted);font-size:12px;line-height:1.55}
+.supervision-dispatch-prerequisite-list {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.supervision-dispatch-prerequisite {
+  display:flex;
+  align-items:flex-start;
+  gap:9px;
+  padding:10px;
+  border:1px solid var(--border);
+  border-radius:9px;
+  background:var(--surface);
+}
+.supervision-dispatch-prerequisite > span {
+  flex:none;
+  font-size:10px;
+  font-weight:800;
+  white-space:nowrap;
+  border-radius:6px;
+  padding:4px 6px;
+}
+.supervision-dispatch-prerequisite .is-ready {color:var(--success);background:var(--success-soft)}
+.supervision-dispatch-prerequisite .is-missing {color:var(--warning);background:var(--warning-soft)}
+.supervision-dispatch-prerequisite b {display:block;color:var(--text);font-size:11px;line-height:1.45}
+.supervision-dispatch-prerequisite small {display:block;margin-top:3px;font-size:10px;line-height:1.45;color:var(--muted)}
+.supervision-dispatch-prerequisite-alert {
+  padding:10px 12px;
+  background:var(--warning-soft);
+  border:1px solid color-mix(in srgb,var(--warning) 30%,var(--border));
+  border-radius:8px;
+  color:var(--warning)!important;
+  font-size:11.5px!important;
+  font-weight:700;
+}
+.supervision-dispatch-error-top {
+  display:flex;
+  align-items:flex-start;
+  gap:10px;
+  border:1px solid color-mix(in srgb,var(--danger) 35%,var(--border));
+  background:var(--danger-soft);
+  color:var(--danger);
+  padding:12px 14px;
+  border-radius:10px;
+}
+.supervision-dispatch-error-top strong {display:block;font-size:13px}
+.supervision-dispatch-error-top p {margin:4px 0;color:inherit;font-size:12px;font-weight:650;line-height:1.6}
+.supervision-dispatch-error-top small {font-size:11px;line-height:1.4;color:inherit}
+@media(max-width:780px) {
+  .supervision-dispatch-prerequisite-list {grid-template-columns:1fr}
+}
