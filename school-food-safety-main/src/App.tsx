@@ -1386,7 +1386,9 @@ function Shell() {
               onClick={() => setDrawer(false)}
             >
               <item.icon size={19} />
-              <span>{item.label}</span>
+              {item.label === "Hồ sơ pháp lý & điều kiện bếp"
+                ? <span className="sidebar-legal-label"><span>Hồ sơ pháp lý &</span><span>điều kiện bếp</span></span>
+                : <span>{item.label}</span>}
               {item.path === "/phan-anh" && <span className="nav-dot" />}
             </NavLink>
           ))}
