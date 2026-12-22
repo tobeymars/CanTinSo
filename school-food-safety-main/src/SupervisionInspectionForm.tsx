@@ -118,7 +118,7 @@ export function InspectionEditor({kind,menu,value,onChange}:{
           <label>Biện pháp xử lý / ghi chú (ghi “Không có” nếu tất cả đạt) *
             <textarea required maxLength={1000} rows={2} value={item.disposition} onChange={e=>change(dish.id,'disposition',e.target.value)} placeholder="Ghi rõ biện pháp xử lý khi có chỉ tiêu không đạt…"/>
           </label>
-          {([item.workerHygiene,item.toolsHygiene,item.areaHygiene,item.utensils,item.sensory].includes('fail'))&&<p className="sif-warning">Có chỉ tiêu Không đạt: BGH không thể xác nhận hồ sơ này là đạt. Phải xử lý và bổ sung kiểm tra.</p>}
+          {([item.workerHygiene,item.toolsHygiene,item.areaHygiene,item.utensils,item.sensory].includes('fail'))&&<p className="sif-warning">Có tiêu chí Không đạt: tạm dừng xuất bếp/phục vụ món liên quan. Ghi rõ nguyên nhân, cách ly hoặc xử lý món ăn, thông báo người phụ trách; sau khắc phục phải mở điều chỉnh và kiểm tra lại. Kết quả cũ vẫn lưu trong lịch sử.</p>}
         </>}
       </section>
     })}
