@@ -322,7 +322,7 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
         {(canReport || canConfirm || serverMode) && <button type="button" className="text-button" aria-expanded={showHistory} onClick={() => setShowHistory(value => !value)}>{showHistory ? 'Ẩn lịch sử cập nhật' : 'Xem lịch sử cập nhật'}</button>}
       </div>
       {editing && selected && <div className="supervision-edit-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setEditing(null) }}>
-        <section role="dialog" aria-modal="true" aria-labelledby="supervision-edit-title" className={editing.id==='ingredient_receipt'&&editing.action==='report'?'supervision-edit-dialog supervision-intake-modal':['processing','before_serving','food_sample'].includes(editing.id)&&editing.action==='report'?'supervision-edit-dialog supervision-inspection-modal':'supervision-edit-dialog'}>
+        <section role="dialog" aria-modal="true" aria-labelledby="supervision-edit-title" className={editing.id==='ingredient_receipt'&&editing.action==='report'?'supervision-edit-dialog supervision-intake-modal':['processing','before_serving','food_sample'].includes(editing.id)&&editing.action==='report'?'supervision-edit-dialog supervision-inspection-modal'+(editing.id==='food_sample'?' supervision-sample-dialog':''):'supervision-edit-dialog'}>
           <div className="dialog-head"><div className="supervision-edit-heading">{editing.id==='ingredient_receipt'&&editing.action==='report'&&<small>KIỂM THỰC BA BƯỚC · BƯỚC 1</small>}<h2 id="supervision-edit-title">{editing.action === 'report' ? (editing.id==='ingredient_receipt'?'Tiếp nhận nguyên liệu':'Bếp ghi nhận kiểm thực') : editing.action === 'confirm' ? 'Xác nhận trạng thái' : editing.action === 'reopen' ? 'Bếp mở điều chỉnh kiểm thực' : 'Yêu cầu bổ sung'}</h2>{editing.id==='ingredient_receipt'&&editing.action==='report'&&<p>Đối chiếu lô nguyên liệu, số lượng thực nhận, chứng từ và cảm quan.</p>}</div><button type="button" className="icon-button" aria-label="Đóng" onClick={() => setEditing(null)}><X size={20}/></button></div>
           <p className="supervision-edit-context">{school.name} · {date} · {mealLabel} · <strong>{selected.label}</strong></p>
           <form onSubmit={submit} className="supervision-edit-form">
@@ -525,17 +525,27 @@ export default function SupervisionStatusPanel({ school, date, mealType, role }:
               return Array.isArray(lines) && lines.length > 0 ? <IngredientReceiptDetails lines={lines} serviceDate={date}/> : <p className="error" role="alert">Bản báo cáo chưa có danh sách nguyên liệu để đối chiếu.</p>
             })()}
             {serverMode && editing.action==='report' && ['processing','before_serving','food_sample'].includes(editing.id) && <>
-              {editing.id==='food_sample' && contextQuery.data?.menu && contextQuery.data.menu.servings>0 && contextQuery.data.menu.servings<30 && <label className="sif-skip"> <input type="checkbox" checked={skipSample} onChange={event=>setSkipSample(event.target.checked)}/>
-                Bữa ăn dưới 30 suất ({contextQuery.data.menu.servings} suất): ghi nhận không bắt buộc lưu mẫu theo Quyết định 1246/QĐ-BYT
-              </label>}
-              {skipSample && editing.id==='food_sample'?<label>Lý do không áp dụng lưu mẫu (1–29 suất) *
-                <textarea required minLength={1} maxLength={1000} rows={3} value={skipReason} onChange={event=>setSkipReason(event.target.value)} placeholder="Ghi rõ số suất thực tế, căn cứ và người chịu trách nhiệm..."/></label>
+              {editing.id==='food_sample' && contextQuery.data?.menu && contextQuery.data.menu.servings>0 && contextQuery.data.menu.servings<30 && <section className="sif-sample-exemption" aria-label="Phương án lưu mẫu thức ăn">
+                <div className="sif-sample-exemption-head">
+                  <span className="sif-sample-exemption-icon"><ShieldCheck size={20} aria-hidden="true"/></span>
+                  <div><strong>Phương án lưu mẫu thức ăn</strong><p>Bữa ăn có <b>{contextQuery.data.menu.servings} suất</b> · Dưới ngưỡng 30 suất</p></div>
+                </div>
+                <label className="sif-sample-exemption-choice">
+                  <input type="checkbox" checked={skipSample} onChange={event=>setSkipSample(event.target.checked)}/>
+                  <span><strong>Ghi nhận không bắt buộc lưu mẫu</strong><small>Áp dụng cho bữa ăn 1–29 suất theo Quyết định 1246/QĐ-BYT. Bỏ chọn nếu vẫn thực hiện lưu mẫu tự nguyện.</small></span>
+                </label>
+                <p className="sif-sample-exemption-state">{skipSample?'Đang chọn: ghi nhận miễn áp dụng lưu mẫu. Cần nêu lý do để lưu hồ sơ.':'Đang chọn: thực hiện lưu mẫu thức ăn đầy đủ theo từng món.'}</p>
+              </section>}
+              {skipSample && editing.id==='food_sample'?<label className="sif-sample-reason">Lý do không áp dụng lưu mẫu (1–29 suất) *
+                <textarea required minLength={1} maxLength={1000} rows={3} value={skipReason} onChange={event=>setSkipReason(event.target.value)} placeholder="Ví dụ: Bữa ăn có 2 suất đã chốt, thuộc trường hợp không bắt buộc lưu mẫu theo Quyết định 1246/QĐ-BYT."/>
+                <small>Nêu rõ số suất và căn cứ miễn áp dụng; nội dung này được lưu trong hồ sơ.</small>
+              </label>
               :contextQuery.data?.menu && inspectionDraft ? <InspectionEditor kind={editing.id as InspectionKind} menu={contextQuery.data.menu} value={inspectionDraft} onChange={setInspectionDraft}/>
               :<p role="alert" className="error">Chưa có thực đơn được duyệt cho trường, ngày và bữa này. Cần duyệt thực đơn trước khi ghi kiểm thực.</p>}
             </>}
             {serverMode && editing.action!=='report' && ['processing','before_serving','food_sample'].includes(editing.id) && <InspectionReadout inspection={serverQuery.data?.checks[editing.id]?.inspection}/>}
-            {serverMode && dateKind==='past' && <label>Lý do thực hiện bổ sung cho ngày đã qua *<textarea required minLength={10} maxLength={1000} rows={3} value={lateReason} onChange={event=>setLateReason(event.target.value)} placeholder="Nêu nguyên nhân ghi nhận muộn hoặc điều chỉnh sau ngày phục vụ…"/></label>}
-            <label>Ghi chú / nội dung ghi nhận <span aria-hidden="true">*</span><textarea required minLength={serverMode && editing.action==='reopen'?10:5} maxLength={1000} rows={4} value={note} onChange={event => setNote(event.target.value)} placeholder="Nhập thông tin đối chiếu hoặc nội dung cần bổ sung…" /></label>
+            {serverMode && dateKind==='past' && <label className="sif-sample-late-reason">Lý do thực hiện bổ sung cho ngày đã qua *<textarea required minLength={10} maxLength={1000} rows={3} value={lateReason} onChange={event=>setLateReason(event.target.value)} placeholder="Nêu lý do hồ sơ được ghi nhận sau ngày phục vụ, tối thiểu 10 ký tự…"/><small>Ghi rõ nguyên nhân cập nhật muộn; đây là thông tin khác với lý do miễn lưu mẫu.</small></label>}
+            <label className={editing.id==='food_sample'&&editing.action==='report'?'sif-sample-general-note':undefined}>Ghi chú / nội dung ghi nhận <span aria-hidden="true">*</span><textarea required minLength={serverMode && editing.action==='reopen'?10:5} maxLength={1000} rows={editing.id==='food_sample'?3:4} value={note} onChange={event => setNote(event.target.value)} placeholder={editing.id==='food_sample'?'Ghi nhận người phụ trách, kết quả đối chiếu và nội dung xác nhận hồ sơ…':'Nhập thông tin đối chiếu hoặc nội dung cần bổ sung…'} /><small>{editing.id==='food_sample'&&editing.action==='report'?'Ghi chú nghiệp vụ sẽ được lưu cùng thời điểm và người ghi nhận hồ sơ.':''}</small></label>
             {error && <p className="error" role="alert">{error}</p>}
             <div className="supervision-edit-buttons"><button type="button" className="outline" onClick={() => setEditing(null)}>Hủy</button><button type="submit" className="primary" disabled={serverMode && editing.action==='report' && ['processing','before_serving','food_sample'].includes(editing.id) && !inspectionDraft}>{editing.action === 'report' ? (hasFailedIngredientRows ? 'Lưu hồ sơ Không đạt' : 'Lưu phiếu kiểm thực') : editing.action === 'confirm' ? (serverMode ? 'Xác nhận' : 'Xác nhận DEMO') : editing.action === 'reopen' ? 'Mở điều chỉnh và lưu lịch sử' : 'Gửi yêu cầu bổ sung'}</button></div>
           </form>
