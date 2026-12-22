@@ -137,6 +137,11 @@ export default function SupervisionJourneyActions({ school, date, mealType, data
   // alternative must not be compared to the entire meal's serving count.
   const dispatchPortionsComplete=plannedDishes.every(dish=>dispatchDishChecks[dish.id]?.servings!=='');
   const platedPortionsComplete=plannedDishes.every(dish=>dishPortions[dish.id]!=='');
+  const dispatchDishesReady=plannedDishes.length>0 && plannedDishes.every(dish=>{
+    const value=dispatchDishChecks[dish.id]?.servings
+    return value!==undefined && value!=='' && Number.isSafeInteger(Number(value)) && Number(value)>=0
+  });
+
   const dispatchHasIssues=dispatchPackaging==='ISSUE'||dispatchSensory==='ISSUE'||
     (contextQuery.data?.menu && dispatchServings!==''&&Number(dispatchServings)!==contextQuery.data.menu.servings)||
     plannedDishes.some(dish=>dispatchDishChecks[dish.id]?.status==='ISSUE')||
@@ -421,6 +426,7 @@ export default function SupervisionJourneyActions({ school, date, mealType, data
             </fieldset>
             <fieldset className="arrival-section"><legend>B. Chia suất và kiểm tra từng món</legend>
               <p className="arrival-help">Nhập số suất đã chia của mỗi món. Nếu thiếu, nhầm món hoặc phát hiện dấu hiệu bất thường, đánh dấu và ghi rõ cách xử lý.</p>
+              {dispatchDishesReady && <p className="arrival-help" role="status">Đã nhập {plannedDishes.reduce((total,dish)=>total+Number(dispatchDishChecks[dish.id]?.servings??0),0).toLocaleString('vi-VN')} / {Number(dispatchServings||0).toLocaleString('vi-VN')} suất. {dispatchHasIssues?'Còn sai lệch hoặc tiêu chí chưa đạt; vui lòng đối chiếu trước khi lưu.':'Số suất đã khớp.'}</p>}
               {plannedDishes.map(dish=><div className="arrival-dish arrival-portion-dish" key={dish.id}>
                 <strong>{dish.name}</strong>
                 {editing.stage==='PLATED' && <label>Số suất của món *<input type="number" min="0" max="1000000" step="1" required value={dishPortions[dish.id]??''} onChange={event=>setDishPortions(old=>({...old,[dish.id]:event.target.value}))} placeholder="Số suất"/></label>}
@@ -469,7 +475,7 @@ export default function SupervisionJourneyActions({ school, date, mealType, data
                 <label>Người nhận bàn giao vận chuyển *<input required minLength={2} maxLength={120} value={dispatchRecipient} onChange={e=>setDispatchRecipient(e.target.value)} placeholder="Họ và tên người nhận"/></label></div>
               <label>Đơn vị / phương tiện vận chuyển *<input required minLength={2} maxLength={160} value={dispatchTransport} onChange={e=>setDispatchTransport(e.target.value)} placeholder="VD: Xe vận chuyển suất ăn chuyên dụng"/></label>
             </fieldset>
-            <fieldset className="arrival-section"><legend>B. Đối chiếu từng món thành phẩm</legend><p className="arrival-help">Kiểm đếm số suất cho từng món theo thực đơn đã duyệt. Nếu có bất thường, phải xử lý trước khi hoàn thành xuất bếp.</p>
+            <fieldset className="arrival-section"><legend>B. Đối chiếu từng món thành phẩm</legend><p className="arrival-help">Nhập số suất của từng món. Nếu thực đơn có nhiều món lựa chọn, <strong>tổng số suất của các món phải bằng tổng suất thực xuất</strong>; không cần mỗi món bằng tổng suất.</p>
               {plannedDishes.map(dish=><div className="arrival-dish arrival-portion-dish" key={dish.id}><strong>{dish.name}</strong>
                 <label>Số suất xuất của món *<input type="number" required min="0" max="1000000" step="1" value={dispatchDishChecks[dish.id]?.servings??''} onChange={e=>setDispatchDishChecks(old=>({...old,[dish.id]:{status:old[dish.id]?.status??'PASS',servings:e.target.value}}))}/></label>
                 <label>Kết quả kiểm tra<select value={dispatchDishChecks[dish.id]?.status??'PASS'} onChange={e=>setDispatchDishChecks(old=>({...old,[dish.id]:{status:e.target.value as 'PASS'|'ISSUE',servings:old[dish.id]?.servings??''}}))}><option value="PASS">Đạt, đúng món</option><option value="ISSUE">Thiếu / có bất thường</option></select></label>
@@ -504,8 +510,9 @@ export default function SupervisionJourneyActions({ school, date, mealType, data
             (isDispatchReport(editing) && (dispatchHasIssues || !plannedDishes.length || !dispatchTime ||
               !dispatchHandler.trim() || !dispatchRecipient.trim() || !dispatchTransport.trim() ||
               !photo || !Number.isSafeInteger(Number(dispatchServings)) || Number(dispatchServings)<1 ||
-              plannedDishes.some(d=>!Number.isSafeInteger(Number(dispatchDishChecks[d.id]?.servings)) ||
-                dispatchDishChecks[d.id]?.servings==='' || Number(dispatchDishChecks[d.id]?.servings)!==Number(dispatchServings)))) || (isArrivalReceipt(editing) && (!receiptChecked || !plannedDishes.length || !arrivalTime || !deliveryPerson.trim() || !Number.isSafeInteger(Number(receivedServings)) || Number(receivedServings) < 0 || (Number(receivedServings) === 0 && arrivalResult === 'ACCEPTED') || (hasArrivalIssues && arrivalResult==='ACCEPTED')))} type="submit">{saving ? 'Đang lưu phiếu…' : editing.action === 'report' ? (isServingReport(editing)?'Bếp lưu phiếu vận hành':isDispatchReport(editing)?'Bếp lưu phiếu xuất bếp':'Bếp lưu mốc') : editing.action==='reopen'?'Mở điều chỉnh và lưu lịch sử':isArrivalReceipt(editing)?(arrivalResult==='ACCEPTED'?'Lưu phiếu và xác nhận Đến trường':'Lưu phiếu và tạm dừng phục vụ'):serverMode ? 'Xác nhận' : 'Xác nhận DEMO'}</button></div>
+              plannedDishes.some(d=>dispatchDishChecks[d.id]?.servings===undefined ||
+                dispatchDishChecks[d.id]?.servings==='' || !Number.isSafeInteger(Number(dispatchDishChecks[d.id]?.servings)) ||
+                Number(dispatchDishChecks[d.id]?.servings)<0))) || (isArrivalReceipt(editing) && (!receiptChecked || !plannedDishes.length || !arrivalTime || !deliveryPerson.trim() || !Number.isSafeInteger(Number(receivedServings)) || Number(receivedServings) < 0 || (Number(receivedServings) === 0 && arrivalResult === 'ACCEPTED') || (hasArrivalIssues && arrivalResult==='ACCEPTED')))} type="submit">{saving ? 'Đang lưu phiếu…' : editing.action === 'report' ? (isServingReport(editing)?'Bếp lưu phiếu vận hành':isDispatchReport(editing)?'Bếp lưu phiếu xuất bếp':'Bếp lưu mốc') : editing.action==='reopen'?'Mở điều chỉnh và lưu lịch sử':isArrivalReceipt(editing)?(arrivalResult==='ACCEPTED'?'Lưu phiếu và xác nhận Đến trường':'Lưu phiếu và tạm dừng phục vụ'):serverMode ? 'Xác nhận' : 'Xác nhận DEMO'}</button></div>
         </form>
       </section>
     </div>}
