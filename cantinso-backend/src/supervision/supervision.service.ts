@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuthUser } from '../common/current-user.decorator';
 import { validateSupervisionWriteDate, vietnamServiceDate } from './supervision-date-policy';
 import { validateFoodSafetyForm } from './food-safety-forms';
+import { requireSafeMealForStage, requireRemediationEvidence } from './food-safety-incident-policy';
 import { verifySamplesBeforeDispatch } from './dispatch-sample-policy';
 import { canonicalQuantity } from '../supply/quantity-units';
 import { lockedMealDemand } from './locked-serving-demand';
@@ -622,6 +623,9 @@ export class SupervisionService {
         const evidence={evidenceRef:evidenceReference,ingredientReceipts:body.ingredientReceipts??[],...(inspection?{inspection}:{}),...(ingredientPass!==undefined?{ingredientPass}:{}),...inventoryReceiptFlags};
         if (checks[itemId] && checks[itemId].status !== 'revision_requested')
           throw new ConflictException('Hồ sơ đã được lưu. Hãy mở điều chỉnh và ghi lý do trước khi cập nhật.');
+        if(checks[itemId]?.status==='revision_requested' && !((ingredientPass===false)||(inspection?.isPass===false))) {
+          requireRemediationEvidence(checks[itemId],inspection,note);
+        }
         const hasIssue=ingredientPass===false || inspection?.isPass===false;
         const status=hasIssue?'reported':'confirmed';
         checks[itemId] = {status,recordedAt:entry.at,recordedBy:user.sub,recordedByRole:user.role,
@@ -649,6 +653,7 @@ export class SupervisionService {
         const status = action === 'check_confirm' ? 'confirmed' : 'revision_requested';
         checks[itemId] = {...checks[itemId],status,history:[...checks[itemId].history,{...entry,action:action==='check_confirm'?'confirm':'request_revision',status}]};
       } else if (action === 'stage_report') {
+        requireSafeMealForStage(itemId,checks);
         const previousStage=journey[itemId];
         if (previousStage && !previousStage.revisionRequested) throw new ConflictException('Mốc đã lưu. Hãy mở điều chỉnh và nêu lý do trước khi báo cáo lại.');
         const kitchenKind=(await tx.kitchen.findUnique({where:{id:s.kitchenId},select:{type:true}}))?.type;
