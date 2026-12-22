@@ -3331,3 +3331,12 @@ form .feedback-photo-picker.disabled{cursor:not-allowed;opacity:.6}
 @media (max-width:760px) {
   .sidebar nav a .sidebar-legal-label {font-size:12px}
 }
+
+
+/* Consistent breathing room between the assigned kitchen/school hero and each page section. */
+.school-hero {
+  margin-bottom:18px;
+}
+@media (max-width:760px) {
+  .school-hero {margin-bottom:14px}
+}
