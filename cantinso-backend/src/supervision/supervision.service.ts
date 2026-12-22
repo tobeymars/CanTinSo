@@ -298,6 +298,15 @@ export class SupervisionService {
           .map(item=>({
             id:item.id,name:item.dishVersion.dish.name,
             servings:frozen.items.find(row=>row.revisionItemId===item.id)?.servings??0,
+            // Recipe-version ingredients, not a kitchen-measured actual or the
+            // aggregated stock demand across multiple dishes and age groups.
+            recipeIngredients:item.dishVersion.ingredients
+              .filter(line=>Number(line.quantity)>0)
+              .map(line=>({
+                name:line.ingredient.name,
+                quantity:Number(line.quantity),
+                unit:line.unitCode,
+              })),
           }))??[],
         offeredDishes:plan.revisions[0]?.items.map(item=>({id:item.id,name:item.dishVersion.dish.name}))??[]} : null,
       lots:lots.filter(lot=>!lot.expiryDate || (lot.expiryDate.toISOString().slice(0,10)>=date && lot.expiryDate.toISOString().slice(0,10)>=today)).map(lot=>({
