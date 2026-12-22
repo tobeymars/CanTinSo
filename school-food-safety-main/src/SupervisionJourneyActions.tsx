@@ -106,6 +106,14 @@ export default function SupervisionJourneyActions({ school, date, mealType, data
   const hasSample = ['reported','confirmed'].includes(sampleRecord?.status ?? '') && sampleDetails?.isPass===true &&
     (sampleDetails.notApplicable===true || (Array.isArray(sampleDetails.dishes) && sampleDetails.dishes.length>0))
   const dispatchReady = hasProcessing && hasSample
+  const receiptRecord=serverQuery.data?.checks.ingredient_receipt
+  const receiptReady=receiptRecord?.status==='confirmed' && (receiptRecord as {ingredientPass?:boolean}|undefined)?.ingredientPass===true
+  const dispatchPrerequisites=[
+    {label:'Kiểm thực bước 1 · Nguyên liệu',ready:receiptReady,action:'Hoàn tất kiểm nhận nguyên liệu đạt'},
+    {label:'Kiểm thực bước 2 · Chế biến',ready:hasProcessing,action:'Kiểm tra và ghi nhận chế biến đạt'},
+    {label:'Lưu mẫu thức ăn',ready:hasSample,action:'Ghi nhận mẫu hợp lệ hoặc miễn lưu mẫu theo số suất'},
+  ]
+
   const shouldExplainDispatch=serverMode && role==='central_kitchen' && !saved?.events.some(event=>event.status==='DISPATCHED')
   const isBoard = role === 'school_board'
   const canConfirmArrival = serverMode && role==='central_kitchen' && centralDelivery && !locked && !mealApproved && !!serverQuery.data?.stages.DISPATCHED?.confirmed && !serverQuery.data?.stages.DISPATCHED?.revisionRequested && !serverQuery.data?.stages.ARRIVED
@@ -341,6 +349,7 @@ export default function SupervisionJourneyActions({ school, date, mealType, data
         <div className="dialog-head"><h2 id="edit-stage-title">{isArrivalReceipt(editing) ? (editing.action==='arrival_resolve'?'Phiếu kiểm tra lại giao nhận':'Phiếu xác nhận món đã giao đến') : editing.action === 'report' ? 'Cập nhật mốc vận hành' : editing.action === 'reopen' ? 'Mở điều chỉnh mốc vận hành' : 'Xác nhận mốc vận hành'}</h2><button className="icon-button" type="button" aria-label="Đóng" onClick={() => setEditing(null)}><X size={20}/></button></div>
         <p className="supervision-edit-context">{school.name} · {date} · {mealLabel} · <strong>{stageNames[editing.stage]}</strong></p>
         <form className="supervision-edit-form" onSubmit={save}>
+          {error && <div className="supervision-dispatch-error-top" role="alert"><ShieldCheck size={19} aria-hidden="true"/><div><strong>Không thể lưu hồ sơ</strong><p>{error}</p><small>Thông tin đã nhập vẫn được giữ để bạn kiểm tra và chỉnh sửa.</small></div></div>}
           {isArrivalReceipt(editing) && <>
             <p className="supervision-edit-guidance">Bếp xác nhận suất ăn thành phẩm đã đến trường, không nhận hoặc kiểm thực nguyên liệu sống. Đối chiếu số suất thực nhận với số suất theo kế hoạch; nếu chênh lệch phải ghi lý do và yêu cầu xử lý trước khi phục vụ.</p>
             {contextQuery.isLoading && <p className="supervision-edit-guidance">Đang tải thực đơn và thông tin bếp để đối chiếu…</p>}
@@ -440,7 +449,18 @@ export default function SupervisionJourneyActions({ school, date, mealType, data
             void readPhoto(file).then(result => {setPhoto(result);setPhotoName(file.name)}).catch(caught => setError(caught instanceof Error ? caught.message : 'Không đọc được ảnh.')).finally(() => setLoadingPhoto(false))
           }}/>{photoName && <small>Đã chọn: {photoName}</small>}</label>}
           {isDispatchReport(editing) && <>
-            <p className="supervision-edit-guidance">Bếp kiểm thực và lưu mẫu trước khi xuất bếp. Phiếu chỉ ghi nhận khi số suất, món ăn, bao gói và cảm quan đã đối chiếu đạt; người giao nhận và ảnh hiện trường được lưu trong lịch sử.</p>
+            <div className="supervision-dispatch-prerequisites" aria-label="Điều kiện trước khi xuất bếp">
+              <strong>Điều kiện trước khi lưu phiếu xuất bếp</strong>
+              <p>Hệ thống đối chiếu các hồ sơ kiểm thực của đúng trường, ngày và bữa ăn. Hồ sơ chưa đạt phải được xử lý trước khi xuất bếp.</p>
+              <div className="supervision-dispatch-prerequisite-list">
+                {dispatchPrerequisites.map(row=><div className="supervision-dispatch-prerequisite" key={row.label}>
+                  <span className={row.ready?'is-ready':'is-missing'}>{row.ready?'Đã đạt':'Chưa đạt'}</span>
+                  <div><b>{row.label}</b>{!row.ready&&<small>{row.action}</small>}</div>
+                </div>)}
+              </div>
+              {dispatchPrerequisites.some(row=>!row.ready)&&<p className="supervision-dispatch-prerequisite-alert" role="status">Chưa đủ điều kiện xuất bếp. Đóng phiếu, vào mục Kiểm thực để xử lý các bước còn thiếu rồi mở lại phiếu.</p>}
+            </div>
+            <p className="supervision-edit-guidance">Phiếu xuất bếp chỉ ghi nhận khi số suất, từng món, bao gói, cảm quan và thời điểm lấy mẫu đều hợp lệ. Ảnh hiện trường và người giao nhận được lưu cùng hồ sơ.</p>
             <fieldset className="arrival-section"><legend>A. Thông tin xuất bếp và bàn giao</legend>
               <div className="arrival-grid"><div><small>Trường nhận</small><strong>{school.name}</strong></div><div><small>Suất theo thực đơn đã duyệt</small><strong>{contextQuery.data?.menu?.servings.toLocaleString('vi-VN')??'Đang tải…'}</strong></div></div>
               <div className="arrival-grid"><label>Giờ xuất bếp thực tế *<input type="time" required value={dispatchTime} onChange={e=>setDispatchTime(e.target.value)}/></label>
