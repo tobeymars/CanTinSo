@@ -13,6 +13,18 @@ export type InspectionDraft = {inspector:string;location:string;checkedAt:string
 export const isDetailedInspection=(value:unknown):value is {kind:InspectionKind;inspector:string;location:string;checkedAt:string;isPass:boolean;notApplicable?:boolean;reason?:string;dishes:(Record<string,unknown>&{dishId:string;dishName:string;servings:number})[]} =>
   !!value&&typeof value==='object'&&Array.isArray((value as {dishes?:unknown}).dishes)
 
+/** Suggested recipe amounts come from the exact approved dish version.
+ * They are reference quantities, not automatically multiplied by servings or
+ * silently presented as measured kitchen usage.
+ */
+export function recipeIngredientSuggestion(dish:NonNullable<SupervisionContext['menu']>['dishes'][number]):string {
+  return (dish.recipeIngredients??[])
+    .filter(line=>typeof line.name==='string' && line.name.trim() &&
+      Number.isFinite(line.quantity) && line.quantity>0 && typeof line.unit==='string' && line.unit.trim())
+    .map(line=>`${line.name.trim()}: ${line.quantity.toLocaleString('vi-VN',{maximumFractionDigits:3})} ${line.unit.trim()}`)
+    .join('; ')
+}
+
 const blankLine=(dishId:string,servings:number):InspectionLine=>({
   dishId,servings:servings>0?String(servings):'',ingredients:'',prepFinishedAt:'',cookedAt:'',
   workerHygiene:'',toolsHygiene:'',areaHygiene:'',sensory:'',disposition:'',
@@ -35,6 +47,7 @@ export function newInspectionDraft(menu:NonNullable<SupervisionContext['menu']>,
     dishes:menu.dishes.map(dish=>{
       const found=original?.dishes.find(line=>line.dishId===dish.id)
       const base=blankLine(dish.id,dish.servings)
+      base.ingredients=recipeIngredientSuggestion(dish)
       base.sealCode=sampleLabel()
       if(!found)return base
       return Object.fromEntries(Object.keys(base).map(key=>[key,
@@ -86,7 +99,8 @@ export function InspectionEditor({kind,menu,value,onChange}:{
         <div className="sif-grid">
           {field(dish.id,'servings','Số suất ăn',{type:'number',min:'1',step:'1'})}
           {kind==='processing'&&<>
-            {field(dish.id,'ingredients','Nguyên liệu chính (tên, số lượng)')}
+            {field(dish.id,'ingredients','Nguyên liệu chính (tên, số lượng)',{placeholder:'Chưa có công thức nguyên liệu. Nhập tên và số lượng thực tế.'})}
+            {recipeIngredientSuggestion(dish)&&<p className="sif-recipe-hint">Gợi ý từ công thức đã duyệt (định lượng tham chiếu, không phải tổng lượng thực tế). Kiểm tra và chỉnh sửa số lượng theo chế biến thực tế trước khi lưu.</p>}
             {field(dish.id,'prepFinishedAt','Thời gian sơ chế xong',{type:'datetime-local'})}
             {field(dish.id,'cookedAt','Thời gian chế biến xong',{type:'datetime-local'})}
           </>}
