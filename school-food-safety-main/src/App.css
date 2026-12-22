@@ -3340,3 +3340,186 @@ form .feedback-photo-picker.disabled{cursor:not-allowed;opacity:.6}
 @media (max-width:760px) {
   .school-hero {margin-bottom:14px}
 }
+
+
+/* Food sample inspection: compact, clearly separated choices and audit notes. */
+.supervision-edit-dialog.supervision-sample-dialog {
+  width:min(100%,880px)!important;
+  max-height:min(94dvh,940px)!important;
+  padding:0!important;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  border-radius:18px!important;
+}
+.supervision-sample-dialog > .dialog-head {
+  position:sticky;
+  top:0;
+  z-index:8;
+  padding:19px 25px 16px!important;
+  margin:0!important;
+  background:var(--surface)!important;
+  border-bottom:1px solid var(--border)!important;
+}
+.supervision-sample-dialog > .dialog-head h2 {
+  font-size:21px!important;
+  line-height:1.3;
+}
+.supervision-sample-dialog > .supervision-edit-context {
+  margin:17px 25px 0!important;
+  padding:11px 15px!important;
+  border:1px solid var(--border);
+  border-radius:10px;
+}
+.supervision-sample-dialog > .supervision-edit-form {
+  margin:0!important;
+  padding:18px 25px 0!important;
+  gap:17px!important;
+}
+.supervision-sample-dialog .supervision-reference-field {
+  margin:0!important;
+}
+.supervision-sample-dialog .supervision-reference-field input[readonly] {
+  background:var(--surface-alt)!important;
+  border-color:var(--border)!important;
+  color:var(--text)!important;
+  font-weight:700!important;
+  letter-spacing:.2px;
+}
+.supervision-sample-dialog .sif-sample-exemption {
+  display:grid;
+  gap:13px;
+  margin:0;
+  padding:16px;
+  border:1px solid color-mix(in srgb,var(--primary) 23%,var(--border));
+  background:color-mix(in srgb,var(--primary-soft) 34%,var(--surface));
+  border-radius:13px;
+}
+.supervision-sample-dialog .sif-sample-exemption-head {
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+.supervision-sample-dialog .sif-sample-exemption-icon {
+  display:grid;
+  place-items:center;
+  flex:0 0 41px;
+  width:41px;
+  height:41px;
+  background:var(--primary-soft);
+  color:var(--heading);
+  border-radius:11px;
+}
+.supervision-sample-dialog .sif-sample-exemption-head strong {
+  display:block;
+  color:var(--text);
+  font-size:14px;
+  font-weight:800;
+}
+.supervision-sample-dialog .sif-sample-exemption-head p {
+  margin-top:3px;
+  font-size:11.5px;
+  line-height:1.55;
+  color:var(--muted);
+}
+.supervision-sample-dialog .sif-sample-exemption-head p b {color:var(--text)}
+.supervision-sample-dialog .sif-sample-exemption-choice {
+  display:flex!important;
+  align-items:flex-start;
+  gap:12px!important;
+  margin:0!important;
+  padding:13px!important;
+  border:1px solid var(--border);
+  border-radius:10px;
+  background:var(--surface);
+  cursor:pointer;
+}
+.supervision-sample-dialog .sif-sample-exemption-choice input[type="checkbox"] {
+  flex:0 0 18px;
+  width:18px!important;
+  height:18px!important;
+  min-height:18px;
+  padding:0!important;
+  margin:2px 0 0!important;
+  accent-color:var(--primary);
+}
+.supervision-sample-dialog .sif-sample-exemption-choice > span {
+  display:grid;
+  gap:4px;
+  min-width:0;
+}
+.supervision-sample-dialog .sif-sample-exemption-choice strong {
+  font-weight:750;
+  font-size:12.5px;
+  color:var(--text);
+}
+.supervision-sample-dialog .sif-sample-exemption-choice small,
+.supervision-sample-dialog .sif-sample-reason small,
+.supervision-sample-dialog .sif-sample-late-reason small,
+.supervision-sample-dialog .sif-sample-general-note small {
+  display:block;
+  font-weight:500;
+  font-size:11px;
+  line-height:1.55;
+  color:var(--muted);
+}
+.supervision-sample-dialog .sif-sample-exemption-state {
+  margin:0;
+  font-size:11px;
+  font-weight:650;
+  line-height:1.5;
+  color:var(--heading);
+}
+.supervision-sample-dialog :is(.sif-sample-reason,.sif-sample-late-reason,.sif-sample-general-note) {
+  gap:8px!important;
+  margin:0!important;
+  font-size:12.5px!important;
+}
+.supervision-sample-dialog :is(.sif-sample-reason,.sif-sample-late-reason,.sif-sample-general-note) textarea {
+  min-height:76px!important;
+  padding:12px 14px!important;
+  line-height:1.6;
+  border:1px solid var(--border)!important;
+  border-radius:10px!important;
+  background:var(--surface)!important;
+  color:var(--text)!important;
+  resize:vertical;
+}
+.supervision-sample-dialog .sif-sample-late-reason {
+  padding:14px!important;
+  background:var(--surface-alt);
+  border:1px solid var(--border);
+  border-radius:11px;
+}
+.supervision-sample-dialog .supervision-edit-buttons {
+  position:sticky!important;
+  bottom:0;
+  z-index:7;
+  justify-content:flex-end;
+  gap:10px;
+  margin:4px -25px 0!important;
+  padding:14px 25px!important;
+  background:var(--surface)!important;
+  border-top:1px solid var(--border)!important;
+  box-shadow:0 -5px 14px rgba(7,24,55,.06);
+}
+.supervision-sample-dialog .supervision-edit-buttons button {
+  min-height:40px;
+  padding:9px 16px!important;
+  border-radius:10px!important;
+}
+@media(max-width:680px) {
+  .supervision-edit-dialog.supervision-sample-dialog {
+    width:calc(100vw - 14px)!important;
+    max-height:calc(100dvh - 14px)!important;
+    border-radius:14px!important;
+  }
+  .supervision-sample-dialog > .dialog-head {padding:15px!important}
+  .supervision-sample-dialog > .supervision-edit-context {margin:12px 15px 0!important}
+  .supervision-sample-dialog > .supervision-edit-form {padding:14px 15px 0!important}
+  .supervision-sample-dialog .sif-sample-exemption {padding:12px}
+  .supervision-sample-dialog .supervision-edit-buttons {
+    margin:2px -15px 0!important;
+    padding:12px 15px!important;
+  }
+  .supervision-sample-dialog .supervision-edit-buttons button {flex:1}
+}
